@@ -1,3 +1,4 @@
+// no output
 // Starts a browser with remote debugging, finds a request through the DevTools protocol, and saves a stream with yt-dlp or ffmpeg.
 // On an iPhone the browser is a hidden WebKit view and the downloads are done in the app. Compiled only: it needs the network.
 using System;
