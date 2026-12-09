@@ -422,6 +422,8 @@ class CSScreen: ObservableObject {
     /// The last form can close too: what the program prints is shown again.
     static func close(_ form: CSForm) { onMain { shared.forms.removeAll { $0 === form } } }
     @discardableResult static func message(_ text: String, _ title: String = "") -> DialogResult {
+        // Also in the printed text, so it is still there after OK.
+        print(title.isEmpty ? text : title + ": " + text)
         onMain { shared.messages.append(CSMessage(text: text, title: title)) }
         return .ok
     }
@@ -441,7 +443,9 @@ struct CSMessage {
 struct CSScreenView: View {
     @ObservedObject private var screen = CSScreen.shared
     var body: some View {
-        Group {
+        // A ZStack that fills the screen, so that a message box can show when no window is open.
+        ZStack {
+            Color.clear.allowsHitTesting(false)
             // Opaque: what the program prints is underneath.
             if let form = screen.forms.last { CSFormView(form: form, canClose: screen.forms.count > 1).id(ObjectIdentifier(form)).background(Rectangle().fill(.background).ignoresSafeArea()) }
         }

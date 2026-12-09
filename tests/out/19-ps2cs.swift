@@ -4915,11 +4915,13 @@ import WebKit
 import UIKit
 #endif
 /// The in-app browser: a hidden WKWebView that answers DevTools commands.
-final class CSBrowser: NSObject, WKNavigationDelegate, WKScriptMessageHandler, @unchecked Sendable {
+final class CSBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, @unchecked Sendable {
     let port: Int
     let browserId = UUID().uuidString.lowercased()
     let targetId = UUID().uuidString.replacingOccurrences(of: "-", with: "").uppercased()
     private var web: WKWebView?
+    /// Windows the page opened (window.open, target=_blank): hidden too, and their requests are reported.
+    private var popups = [WKWebView]()
     private let lock = NSLock()
     private var sessions = [CSDevToolsSession]()
     private var url = "about:blank", title = ""
@@ -4976,6 +4978,7 @@ final class CSBrowser: NSObject, WKNavigationDelegate, WKScriptMessageHandler, @
             config.userContentController.addUserScript(WKUserScript(source: CSBrowser.watch, injectionTime: .atDocumentStart, forMainFrameOnly: false))
             let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 1280, height: 800), configuration: config)
             w.navigationDelegate = self
+            w.uiDelegate = self
             #if canImport(UIKit)
             // In a window, but too small to see: pages and their timers run as in a visible browser.
             let holder = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
@@ -5125,18 +5128,35 @@ final class CSBrowser: NSObject, WKNavigationDelegate, WKScriptMessageHandler, @
         }
         decisionHandler(.allow)
     }
+    /// A new window, as Chrome would open a new tab. Its user script and message handler come with the configuration.
+    func webView(_ w: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = action.request.url?.absoluteString, u.hasPrefix("http") { request(u, "Document", action.request.httpMethod ?? "GET", main: false) }
+        let v = WKWebView(frame: w.frame, configuration: configuration)
+        v.navigationDelegate = self
+        v.uiDelegate = self
+        w.superview?.addSubview(v)
+        popups.append(v)
+        return v
+    }
+    func webViewDidClose(_ w: WKWebView) {
+        guard w !== web else { return }
+        w.removeFromSuperview()
+        popups.removeAll { $0 === w }
+    }
     func webView(_ w: WKWebView, didCommit n: WKNavigation!) {
+        guard w === web else { return }
         lock.lock(); let nav = navigation; navigation = nil; url = w.url?.absoluteString ?? url; lock.unlock()
         if let n = nav { reply(n.session, n.id, n.sessionId, result: ["frameId": targetId, "loaderId": targetId]) }
         event("Page.frameNavigated", ["frame": ["id": targetId, "loaderId": targetId, "url": url, "securityOrigin": "", "mimeType": "text/html"]])
     }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        guard w === web else { return }
         lock.lock(); title = w.title ?? ""; url = w.url?.absoluteString ?? url; lock.unlock()
         event("Page.domContentEventFired", ["timestamp": now])
         event("Page.loadEventFired", ["timestamp": now])
     }
-    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { failed(e) }
-    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed(e) }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { if w === web { failed(e) } }
+    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { if w === web { failed(e) } }
     private func failed(_ e: Error) {
         lock.lock(); let nav = navigation; navigation = nil; lock.unlock()
         if (e as NSError).code == NSURLErrorCancelled { if let n = nav { reply(n.session, n.id, n.sessionId, result: ["frameId": targetId]) }; return }
@@ -5149,6 +5169,8 @@ final class CSBrowser: NSObject, WKNavigationDelegate, WKScriptMessageHandler, @
         for s in all { s.close() }
         CSDevTools.forget(port)
         CSBrowser.onMain {
+            for p in self.popups { p.stopLoading(); p.removeFromSuperview() }
+            self.popups = []
             self.web?.stopLoading()
             self.web?.configuration.userContentController.removeScriptMessageHandler(forName: "csNetwork")
             #if canImport(UIKit)
