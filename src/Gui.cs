@@ -134,8 +134,44 @@ namespace Cs2Swift
                         icon = o.FileName;
                     }
                 var errors = IPhoneProject.Write(home, last, d.FileName, BaseName(), icon);
-                MessageBox.Show(this, errors.Count == 0 ? "Made " + d.FileName + "\n\nWindows cannot compile iPhone apps. README.md in that folder says how GitHub does it for you." : string.Join("\n", errors.Take(12)), "cs2swift");
+                if (errors.Count > 0) { MessageBox.Show(this, string.Join("\n", errors.Take(12)), "cs2swift"); return; }
+                Send(d.FileName);
             }
+        }
+
+        /// <summary>Sends the project to GitHub and starts the build: the first time it asks for the repository, then it remembers it.</summary>
+        void Send(string folder)
+        {
+            string remote = GitHubSend.Remote(folder);
+            string ask = "Made " + folder + "\n\nSend it to GitHub and start the build of the .ipa?" + (remote != null ? "\n\nRepository: " + remote : "");
+            if (MessageBox.Show(this, ask, "cs2swift", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            string url = null;
+            if (remote == null)
+            {
+                url = AskText("Address of your private GitHub repository for this app\n(make an empty one on github.com first), like https://github.com/you/MyApp", "https://github.com/");
+                if (string.IsNullOrWhiteSpace(url) || url.Trim().TrimEnd('/') == "https://github.com") return;
+                url = url.Trim();
+            }
+            Cursor = Cursors.WaitCursor;
+            System.Collections.Generic.List<string> log;
+            bool ok;
+            try { log = GitHubSend.Send(folder, url, out ok); }
+            catch (Exception e) { log = new System.Collections.Generic.List<string> { "Could not run git: " + e.Message + "\nIs Git for Windows installed?" }; ok = false; }
+            finally { Cursor = Cursors.Default; }
+            MessageBox.Show(this, string.Join("\n", log), "cs2swift", MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+
+        string AskText(string question, string start)
+        {
+            using var f = new Form { Text = "cs2swift", Width = 560, Height = 190, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false };
+            var label = new Label { Text = question, Left = 12, Top = 12, Width = 520, Height = 48 };
+            var box = new TextBox { Text = start, Left = 12, Top = 66, Width = 520 };
+            var okButton = new Button { Text = "OK", Left = 356, Top = 104, Width = 84, DialogResult = DialogResult.OK };
+            var cancel = new Button { Text = "Cancel", Left = 448, Top = 104, Width = 84, DialogResult = DialogResult.Cancel };
+            f.Controls.AddRange(new Control[] { label, box, okButton, cancel });
+            f.AcceptButton = okButton; f.CancelButton = cancel;
+            f.Shown += (s, e) => { box.Focus(); box.SelectionStart = box.Text.Length; };
+            return f.ShowDialog(this) == DialogResult.OK ? box.Text : null;
         }
 
         [STAThread]

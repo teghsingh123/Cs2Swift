@@ -10,6 +10,7 @@ Open `Cs2SwiftWindow.exe` (you can keep it outside this folder, right beside it)
 ```
 cs2swift file.cs                     writes file.swift
 cs2swift file.cs --project folder    also makes an iPhone project (add --icon my.ico for an icon)
+    --push [repository address]      and sends it to GitHub and starts the build (the address only the first time)
 cs2swift --text "int x = 5;"         converts one line
 cs2swift --check file.cs             only reports what cannot be converted, and the notes
 cs2swift --list [word]               lists the mappings in the database
@@ -27,8 +28,8 @@ Open the main file as a file (not as pasted text) and the other .cs files it nee
 Windows cannot compile iPhone apps, so **Make iPhone project...** replaces "Build .exe" of the PowerShell converter. You need no Mac.
 
 1. Convert the C#, then click **Make iPhone project...**. It writes a folder with everything an app needs.
-2. Upload that folder to a new **private** repository on github.com.
-3. In the **Actions** tab, start **Build iPhone app** and download the `.ipa`. GitHub builds it on one of its Macs.
+2. Say **Yes** to "Send it to GitHub". The first time, make an empty **private** repository on github.com and paste its address; after that the folder remembers it. This does git init, add, commit and push for you, and starts the build if the GitHub command line (`gh`) is installed and signed in.
+3. In the **Actions** tab, wait for **Build iPhone app** and download the `.ipa`. GitHub builds it on one of its Macs. (Without `gh`, start it there with Run workflow.)
 4. Install the `.ipa` from your PC with Sideloadly or AltStore. They sign it with your own Apple ID.
 
 The README.md in the folder has every step. Two limits to know:

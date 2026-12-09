@@ -88,4 +88,72 @@ namespace Cs2Swift
             return full;
         }
     }
+
+    /// <summary>
+    /// Sends the project folder to its GitHub repository and starts the build there, so that
+    /// git init, add, commit, remote, push and the Actions tab are one step.
+    /// </summary>
+    public static class GitHubSend
+    {
+        /// <summary>The repository the folder was sent to before, or null.</summary>
+        public static string Remote(string folder)
+        {
+            if (!Directory.Exists(Path.Combine(folder, ".git"))) return null;
+            var (code, text) = Run("git", "remote get-url origin", folder);
+            return code == 0 && text.Trim() != "" ? text.Trim() : null;
+        }
+
+        /// <param name="url">The repository, like https://github.com/you/MyApp; null keeps the one it has.</param>
+        /// <returns>What happened, line by line; ok is false if the push failed.</returns>
+        public static List<string> Send(string folder, string url, out bool ok)
+        {
+            var log = new List<string>();
+            ok = false;
+            bool Step(string exe, string args, bool mustWork = true)
+            {
+                var (code, text) = Run(exe, args, folder);
+                if (code != 0 && mustWork) { log.Add(exe + " " + args + " failed:"); log.Add(text.Trim()); }
+                return code == 0;
+            }
+            if (!Directory.Exists(Path.Combine(folder, ".git")) && !Step("git", "init -b main")) return log;
+            if (url != null)
+            {
+                Step("git", "remote remove origin", false);
+                if (!Step("git", "remote add origin \"" + url + "\"")) return log;
+            }
+            url = Remote(folder);
+            if (url == null) { log.Add("No GitHub repository given."); return log; }
+            if (!Step("git", "add -A")) return log;
+            Step("git", "commit -q -m \"Converted " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\"", false);
+            Step("git", "branch -M main", false);
+            if (!Step("git", "push -u origin main --force")) return log;
+            ok = true;
+            log.Add("Sent to " + url);
+            // The build, if the GitHub command line is there and signed in. The new workflow takes a moment to be seen.
+            var m = Regex.Match(url, @"github\.com[/:]([^/]+/[^/]+?)(\.git)?/?$");
+            if (m.Success)
+            {
+                string repo = m.Groups[1].Value;
+                bool started = false;
+                for (int i = 0; i < 5 && !started; i++)
+                {
+                    if (i > 0) System.Threading.Thread.Sleep(3000);
+                    try { started = Run("gh", "workflow run build.yml --repo " + repo + " --ref main", folder).code == 0; } catch (Exception) { break; }
+                }
+                log.Add(started ? "Started the build. When it is done, the .ipa is on: https://github.com/" + repo + "/actions"
+                                : "Start the build yourself: https://github.com/" + repo + "/actions (Build iPhone app, Run workflow).");
+            }
+            return log;
+        }
+
+        static (int code, string text) Run(string exe, string args, string folder)
+        {
+            var p = new System.Diagnostics.ProcessStartInfo(exe, args) { WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+            using var proc = System.Diagnostics.Process.Start(p);
+            var err = proc.StandardError.ReadToEndAsync();
+            string output = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit();
+            return (proc.ExitCode, output + err.Result);
+        }
+    }
 }

@@ -15,6 +15,8 @@ namespace Cs2Swift
   cs2swift file.cs                   convert; writes file.swift next to it
   cs2swift file.cs -o out.swift      choose the output file (-o - prints it)
   cs2swift file.cs --project folder  also make an iPhone project (--icon my.ico for an icon)
+     --push [https://github.com/you/App]  then send it to that GitHub repository and start the build
+                                           (the address is needed only the first time)
   cs2swift --text ""int x = 1;""       convert one line and print it
   cs2swift --check file.cs           only report what cannot be converted, and the notes
   cs2swift --list [word]             list the mappings in the database
@@ -35,7 +37,7 @@ Things that are not in the database yet are also collected in unknown-mappings.t
         static int Run(string[] args)
         {
             if (args.Length == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "/?") { Console.WriteLine(Help); return 0; }
-            string home = Database.Home, file = null, text = null, output = null, project = null, icon = null;
+            string home = Database.Home, file = null, text = null, output = null, project = null, icon = null, push = null;
             bool check = false;
             var db = Database.Load(home);
             for (int i = 0; i < args.Length; i++)
@@ -46,6 +48,7 @@ Things that are not in the database yet are also collected in unknown-mappings.t
                     case "-o": output = Next(); break;
                     case "--project": project = Next(); break;
                     case "--icon": icon = Next(); break;
+                    case "--push": push = i + 1 < args.Length && (args[i + 1].StartsWith("http") || args[i + 1].StartsWith("git@")) ? args[++i] : ""; break;
                     case "--text": text = Next(); break;
                     case "--check": check = true; break;
                     case "--list": return List(db, i + 1 < args.Length ? args[i + 1] : "");
@@ -77,6 +80,12 @@ Things that are not in the database yet are also collected in unknown-mappings.t
                 foreach (var e in errors) Console.Error.WriteLine(e);
                 if (errors.Count > 0) return 2;
                 Console.Error.WriteLine("Made the iPhone project in " + project);
+                if (push != null)
+                {
+                    var lines = GitHubSend.Send(Path.GetFullPath(project), push == "" ? null : push, out bool sent);
+                    foreach (var line in lines) Console.Error.WriteLine(line);
+                    if (!sent) return 2;
+                }
             }
             return r.Code == null ? 2 : r.Complete ? 0 : 1;
         }
