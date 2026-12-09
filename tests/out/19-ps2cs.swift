@@ -137,7 +137,7 @@ class Block {
 
     func run(_ item: Any?, _ args: [Any] = []) throws -> Any {
         let o = PSOutput()
-        try self.body(args, item!, o)
+        try self.body(args, item, o)
         return o.result()
     }
 
@@ -1304,7 +1304,7 @@ enum PS {
         if a is CSItems && !(a is String) && !(a is CSMap) && !(a is XmlNode) {
             return try PS.each(a).filter(test)
         }
-        return try test(a!)
+        return try test(a)
     }
 
     static func ne(_ a: Any?, _ b: Any?, _ caseSensitive: Bool = false) throws -> Bool {
@@ -1789,7 +1789,7 @@ enum PS {
                 let from: Any? = o
                 for p in try PS.props(props, from) {
                     if (no == nil || !no!.contains(where: { n in n.isMatch(p.name) })) {
-                        r[p.name] = try p.value(from!)
+                        r[p.name] = try p.value(from)
                     }
                 }
                 result = [r]
@@ -1828,7 +1828,7 @@ enum PS {
         if a is CSItems && !(a is String) && !(a is CSMap) && !(a is XmlNode) {
             return try PS.each(a).contains(where: test)
         }
-        return try test(a!)
+        return try test(a)
     }
 
     private static func same(_ a: Any?, _ b: Any?, _ caseSensitive: Bool) throws -> Bool {
@@ -2136,7 +2136,7 @@ enum PS {
             let w: Int = try cols.count == 0 ? 0 : CS.max(cols, { c in CS.length(c.name) })
             items2.append("")
             for c in cols {
-                items2.append(try "\(CS.padRight(c.name, w)) : \(PS.cell(c.value(row!), c))")
+                items2.append(try "\(CS.padRight(c.name, w)) : \(PS.cell(c.value(row), c))")
             }
         }
         items2.append("")

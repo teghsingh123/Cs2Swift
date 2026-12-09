@@ -605,7 +605,8 @@ namespace Cs2Swift
                 var target = viaInvoke ? selfNode : v.Expression;
                 var what = viaInvoke ? self : Unwrap(Expr(v.Expression));
                 if (target != null && Sym(target) is IEventSymbol ev && IsSource(ev)) return Raise(new E("self").With((ev.IsStatic ? TypeName(ev.ContainingType) : "self") + "." + MemberName(ev)), m, v);
-                var given = Bind(m, v.ArgumentList.Arguments).Select((a, i) => ArgFor(a, m.Parameters[i], false)).ToArray();
+                // An object parameter of a delegate is Any? in Swift, so a null is passed on as it is.
+                var given = Bind(m, v.ArgumentList.Arguments).Select((a, i) => a.Node != null && a.Raw == null && a.Many == null && m.Parameters[i].RefKind == RefKind.None && m.Parameters[i].Type.SpecialType == SpecialType.System_Object && !IsNull(a.Node) ? Conv(a.Node) : ArgFor(a, m.Parameters[i], false)).ToArray();
                 bool task = TaskResult(m.ReturnType, out _);
                 return new E(what.In(Primary) + "(" + string.Join(", ", given.Select(g => g.S)) + ")") { Throws = delegatesThrow || task || m.ContainingType is { } dt && !IsSource(dt) && db.Type(dt)?.Has("throws") == true, Async = task }.Plus(given).Plus(what);
             }
