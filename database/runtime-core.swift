@@ -391,3 +391,9 @@ class HttpRequestException: Exception, @unchecked Sendable {
 
 //## JsonException
 class JsonException: Exception, @unchecked Sendable { }
+
+//# hasFlag
+static func hasFlag<T: RawRepresentable>(_ value: T, _ flag: T) -> Bool where T.RawValue == Int { return value.rawValue & flag.rawValue == flag.rawValue }
+
+//# check
+static func check(_ ok: Bool, _ text: String? = nil) { assert(ok, text ?? "") }

@@ -1,0 +1,3 @@
+// How C# formats round: half of a double goes to the even digit, half of a decimal away from zero.
+using System; using System.Globalization;
+class P { static void Main(){ foreach (var d in new[]{0.5,1.5,2.5,3.5,4.5,-2.5}) Console.Write(d.ToString("F0")+" "); foreach (var d in new[]{0.125,0.375,0.625,0.875,2.675,1.005}) Console.Write(d.ToString("F2")+" "+d.ToString("N2")+" "+d.ToString("0.00")+" "+d.ToString("P0")+" | "); foreach (var d in new[]{0.5m,1.5m,2.5m,0.125m}) Console.Write(d.ToString("F0")+" "+d.ToString("F2")+" "+d.ToString("0")+" "); Console.WriteLine((2.5f).ToString("F0")+" "+(0.125).ToString("E1")+" "+(0.25).ToString("G1")+" "+(2.5).ToString("C0")+" "+(2.5).ToString("0")+" "+(3.5).ToString("0")+" "+(12.5).ToString("E1")+" "+Math.Round(2.5)); } }

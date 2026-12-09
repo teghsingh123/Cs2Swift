@@ -273,7 +273,7 @@ enum CS {
         guard kind.isLetter, let given = format.count == 1 ? -1 : Int(format.dropFirst()) else { return CS.customNumber(v, format) }
         let minus = digits.hasPrefix("-")
         func places(_ text: String, _ n: Int, _ group: Bool) -> String {
-            let t = CS.roundText(text, n)
+            let t = CS.roundText(text, n, even: v is Double || v is Float)
             let zero = !t.contains(where: { $0 != "0" && $0 != "." && $0 != "-" })
             let plain = t.hasPrefix("-") ? String(t.dropFirst()) : t
             return (t.hasPrefix("-") && !zero ? "-" : "") + (group ? CS.grouped(plain) : plain)
@@ -287,11 +287,11 @@ enum CS {
             return t.hasPrefix("-") ? "-$" + t.dropFirst() : "$" + t
         case "D", "d":
             let whole = minus ? String(digits.dropFirst()) : digits
-            return (minus ? "-" : "") + String(repeating: "0", count: max(0, given - whole.count)) + whole
+            return (minus ? "-" : "") + String(repeating: "0", count: Swift.max(0, given - whole.count)) + whole
         case "X", "x":
             guard let n = CS.bits(v) else { return CS.str(v) }
             let h = String(n, radix: 16, uppercase: kind == "X")
-            return String(repeating: "0", count: max(0, given - h.count)) + h
+            return String(repeating: "0", count: Swift.max(0, given - h.count)) + h
         case "E", "e":
             let t = String(format: "%.\(given < 0 ? 6 : given)e", Double(digits) ?? 0)
             let parts = t.components(separatedBy: "e")
@@ -476,13 +476,15 @@ enum CS {
         return (minus && !nothing ? "-" : "") + front + whole + fraction + back
     }
 
-    /// Rounds a written number; 5 goes away from zero, like in C# formats.
-    static func roundText(_ text: String, _ places: Int) -> String {
+    /// Rounds a written number. Exactly half goes away from zero; with "even" to the even digit, like a double with F, N, P or C in C#.
+    static func roundText(_ text: String, _ places: Int, even: Bool = false) -> String {
         let minus = text.hasPrefix("-") ? "-" : ""
         let parts = (minus == "" ? text : String(text.dropFirst())).components(separatedBy: ".")
         let fraction = parts.count > 1 ? Array(parts[1]) : []
         var digits = Array(parts[0]) + (0..<places).map { $0 < fraction.count ? fraction[$0] : "0" }
-        if fraction.count > places && fraction[places] >= "5" {
+        var up = fraction.count > places && fraction[places] >= "5"
+        if up && even && fraction[places] == "5" && !fraction[(places + 1)...].contains(where: { $0 != "0" }), let last = digits.last { up = last.wholeNumberValue! % 2 == 1 }
+        if up {
             var i = digits.count - 1
             while i >= 0 && digits[i] == "9" { digits[i] = "0"; i -= 1 }
             if i < 0 { digits.insert("1", at: 0) } else { digits[i] = Character(String(digits[i].wholeNumberValue! + 1)) }

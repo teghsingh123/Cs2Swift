@@ -629,4 +629,4 @@ swift: print({0:s})
 [Debug.Assert(bool)]
 swift: assert({0})
 [Debug.Assert(bool, string)]
-swift: assert({0}, {1})
+swift: CS.check({0}, {1?})

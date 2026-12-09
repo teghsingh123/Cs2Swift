@@ -549,7 +549,8 @@ namespace Cs2Swift
             }
             var x = Call(v, m);
             if (!TaskResult(m.ReturnType, out var r) || awaited || m.MethodKind == MethodKind.DelegateInvoke && x.S.StartsWith("Task")) return x;
-            return !x.Async ? x : new E("Task<" + (r == null ? "Void" : TypeName(r)) + ", Error> { " + (x.Throws ? "try " : "") + "await " + x.S + " }");
+            bool ready = m.Name == "FromResult" && m.ContainingType.Name == "Task";
+            return !x.Async && !ready ? x : new E("Task<" + (r == null ? "Void" : TypeName(r)) + ", Error> { " + (x.Throws ? "try " : "") + (x.Async ? "await " : "") + x.S + " }");
         }
 
         E Call(InvocationExpressionSyntax v, IMethodSymbol m)
@@ -713,7 +714,7 @@ namespace Cs2Swift
                         return c;
                     }
                     if (Model(bare).GetTypeInfo(bare).Type == null && Sym(bare) is IMethodSymbol g) { var c = Group(g, bare is MemberAccessExpressionSyntax gm ? Receiver(gm) : null, (bare as MemberAccessExpressionSyntax)?.Expression, bare, true); if (swallow) c.Throws = false; return c; }
-                    if (Type(bare)?.TypeKind == TypeKind.Delegate && delegatesThrow && !swallow) parts.Add(new E("") { Throws = true });
+                    if (Type(bare) is { TypeKind: TypeKind.Delegate } dt && !swallow && (delegatesThrow || TypeName(dt).Contains("throws"))) parts.Add(new E("") { Throws = true });
                     if (ps[i].RefKind is RefKind.Out or RefKind.Ref) return ByRef(a.Node, ps[i]);
                     if (kind == ":s") return Str(Expr(a.Node), Type(a.Node));
                     var x = Conv(a.Node);
@@ -776,12 +777,13 @@ namespace Cs2Swift
         /// <summary>The template without the ( ) around all of it; they come back when they are needed.</summary>
         static string Bared(string t)
         {
-            if (!t.StartsWith("(") || !t.EndsWith(")") || t.Contains(" as ")) return t;
+            if (!t.StartsWith("(") || !t.EndsWith(")") || t.Contains(" as ") || t == "()") return t;
             int depth = 0;
             for (int i = 0; i < t.Length; i++)
             {
                 if (t[i] == '(') depth++;
                 else if (t[i] == ')' && --depth == 0 && i < t.Length - 1) return t;
+                else if (t[i] == ',' && depth == 1) return t;      // a tuple
             }
             return t[1..^1];
         }

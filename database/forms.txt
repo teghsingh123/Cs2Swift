@@ -92,9 +92,11 @@ swift: CSScreen.show({0})
 note: The form is shown and the code after this line runs at once. In C# it runs after the window is closed.
 [Application.EnableVisualStyles]
 [Application.SetCompatibleTextRenderingDefault]
-[Application.SetHighDpiMode]
 [Application.DoEvents]
 swift: CS.unused(nil)
+note: Not needed on an iPhone. It does nothing.
+[Application.SetHighDpiMode]
+swift: true
 note: Not needed on an iPhone. It does nothing.
 [Application.Exit()]
 unsupported: An iPhone app must not close itself.

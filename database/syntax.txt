@@ -97,7 +97,7 @@ instead: Give the method the number of items to make.
 # ---- attributes ----
 
 [syntax [Flags]]
-note: The enum becomes a Swift OptionSet. "a | b" is a.union(b) and HasFlag is contains.
+note: The enum becomes a Swift OptionSet. "a | b" is a.union(b).
 [syntax [JsonPropertyName]]
 [syntax [JsonProperty]]
 [syntax [JsonIgnore]]

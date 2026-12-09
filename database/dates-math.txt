@@ -343,7 +343,7 @@ swift: ({0} != {1})
 [Enum.ToString()]
 swift: {this}.description
 [Enum.HasFlag]
-swift: {this}.contains({0})
+swift: CS.hasFlag({this}, {0})
 [Enum.Parse(string)]
 swift: CS.parseEnum({0}, {T0}.self)
 flags: throws

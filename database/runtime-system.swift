@@ -264,7 +264,8 @@ static func createFolder(_ path: String) throws {
 //# deleteFolder
 static func deleteFolder(_ path: String, _ all: Bool) throws {
     if !CS.folderExists(path) { throw DirectoryNotFoundException("Could not find a part of the path '" + path + "'.") }
-    if !all && !(try FileManager.default.contentsOfDirectory(atPath: path)).isEmpty { throw IOException("The directory is not empty. : '" + path + "'") }
+    let inside = try FileManager.default.contentsOfDirectory(atPath: path)
+    if !all && !inside.isEmpty { throw IOException("The directory is not empty. : '" + path + "'") }
     try FileManager.default.removeItem(atPath: path)
 }
 

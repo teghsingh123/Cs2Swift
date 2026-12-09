@@ -36,7 +36,7 @@ enum Calls {
     }
 
     static func call8(_ a0: Int) {
-        let r: Task<Int, Error> = a0
+        let r: Task<Int, Error> = Task<Int, Error> { a0 }
     }
 
     static func call9() {
@@ -513,7 +513,7 @@ enum Calls {
     }
 
     static func call128(_ a0: Int, _ a1: String) {
-        let r = key: a0, value: a1
+        let r: (key: Int, value: String) = (key: a0, value: a1)
     }
 
     static func call129() {
@@ -1232,7 +1232,7 @@ enum Calls {
     }
 
     static func call307(_ me: DayOfWeek, _ a0: DayOfWeek) {
-        let r: Bool = me.contains(a0)
+        let r: Bool = CS.hasFlag(me, a0)
     }
 
     static func call308(_ a0: String) throws {
@@ -1949,7 +1949,7 @@ enum Calls {
     }
 
     static func call494() {
-        let r: Void = 
+        let r: Void = ()
     }
 
     static func call495(_ a: Void) {
@@ -2064,11 +2064,11 @@ enum Calls {
     }
 
     static func call530() {
-        let r: Bool = CS.unused(nil)
+        CS.unused(nil)
     }
 
     static func call531() {
-        CS.unused(nil)
+        let r: Bool = true
     }
 
     static func call532() {
@@ -3980,8 +3980,8 @@ enum Calls {
         let r: String = me.replace(a0, a1)
     }
 
-    static func call1017(_ me: CSRegex, _ a0: String, _ a1: @escaping (CSMatch) throws -> String) {
-        let r: String = me.replace(a0, a1)
+    static func call1017(_ me: CSRegex, _ a0: String, _ a1: @escaping (CSMatch) throws -> String) throws {
+        let r: String = try me.replace(a0, a1)
     }
 
     static func call1018(_ a0: String, _ a1: String) throws {
@@ -5166,11 +5166,11 @@ enum Calls {
     }
 
     static func call1312(_ a0: Bool) {
-        assert(a0, nil)
+        CS.check(a0, nil)
     }
 
     static func call1313(_ a0: Bool, _ a1: String) {
-        assert(a0, a1)
+        CS.check(a0, a1)
     }
 
     static func call1314(_ a: Int) {
@@ -5464,7 +5464,7 @@ enum CS {
         guard kind.isLetter, let given = format.count == 1 ? -1 : Int(format.dropFirst()) else { return CS.customNumber(v, format) }
         let minus = digits.hasPrefix("-")
         func places(_ text: String, _ n: Int, _ group: Bool) -> String {
-            let t = CS.roundText(text, n)
+            let t = CS.roundText(text, n, even: v is Double || v is Float)
             let zero = !t.contains(where: { $0 != "0" && $0 != "." && $0 != "-" })
             let plain = t.hasPrefix("-") ? String(t.dropFirst()) : t
             return (t.hasPrefix("-") && !zero ? "-" : "") + (group ? CS.grouped(plain) : plain)
@@ -5478,11 +5478,11 @@ enum CS {
             return t.hasPrefix("-") ? "-$" + t.dropFirst() : "$" + t
         case "D", "d":
             let whole = minus ? String(digits.dropFirst()) : digits
-            return (minus ? "-" : "") + String(repeating: "0", count: max(0, given - whole.count)) + whole
+            return (minus ? "-" : "") + String(repeating: "0", count: Swift.max(0, given - whole.count)) + whole
         case "X", "x":
             guard let n = CS.bits(v) else { return CS.str(v) }
             let h = String(n, radix: 16, uppercase: kind == "X")
-            return String(repeating: "0", count: max(0, given - h.count)) + h
+            return String(repeating: "0", count: Swift.max(0, given - h.count)) + h
         case "E", "e":
             let t = String(format: "%.\(given < 0 ? 6 : given)e", Double(digits) ?? 0)
             let parts = t.components(separatedBy: "e")
@@ -5594,6 +5594,8 @@ enum CS {
         return u
     }
 
+    static func hasFlag<T: RawRepresentable>(_ value: T, _ flag: T) -> Bool where T.RawValue == Int { return value.rawValue & flag.rawValue == flag.rawValue }
+
     static func parseEnum<T: CSEnum>(_ text: String, _ type: T.Type, ignoreCase: Bool = false) throws -> T {
         let name = text.trimmingCharacters(in: .whitespaces)
         if let n = Int(name), let value = T(rawValue: n) { return value }
@@ -5684,7 +5686,8 @@ enum CS {
 
     static func deleteFolder(_ path: String, _ all: Bool) throws {
         if !CS.folderExists(path) { throw DirectoryNotFoundException("Could not find a part of the path '" + path + "'.") }
-        if !all && !(try FileManager.default.contentsOfDirectory(atPath: path)).isEmpty { throw IOException("The directory is not empty. : '" + path + "'") }
+        let inside = try FileManager.default.contentsOfDirectory(atPath: path)
+        if !all && !inside.isEmpty { throw IOException("The directory is not empty. : '" + path + "'") }
         try FileManager.default.removeItem(atPath: path)
     }
 
@@ -6089,6 +6092,8 @@ enum CS {
 
     static func inputKey() -> ConsoleKeyInfo { return ConsoleKeyInfo(keyChar: CS.inputLine()?.unicodeScalars.first ?? "\r") }
 
+    static func check(_ ok: Bool, _ text: String? = nil) { assert(ok, text ?? "") }
+
     /// The value without any optionals around it.
     static func plain(_ value: Any?) -> Any? {
         guard let v = value else { return nil }
@@ -6183,13 +6188,15 @@ enum CS {
         return (minus && !nothing ? "-" : "") + front + whole + fraction + back
     }
 
-    /// Rounds a written number; 5 goes away from zero, like in C# formats.
-    static func roundText(_ text: String, _ places: Int) -> String {
+    /// Rounds a written number. Exactly half goes away from zero; with "even" to the even digit, like a double with F, N, P or C in C#.
+    static func roundText(_ text: String, _ places: Int, even: Bool = false) -> String {
         let minus = text.hasPrefix("-") ? "-" : ""
         let parts = (minus == "" ? text : String(text.dropFirst())).components(separatedBy: ".")
         let fraction = parts.count > 1 ? Array(parts[1]) : []
         var digits = Array(parts[0]) + (0..<places).map { $0 < fraction.count ? fraction[$0] : "0" }
-        if fraction.count > places && fraction[places] >= "5" {
+        var up = fraction.count > places && fraction[places] >= "5"
+        if up && even && fraction[places] == "5" && !fraction[(places + 1)...].contains(where: { $0 != "0" }), let last = digits.last { up = last.wholeNumberValue! % 2 == 1 }
+        if up {
             var i = digits.count - 1
             while i >= 0 && digits[i] == "9" { digits[i] = "0"; i -= 1 }
             if i < 0 { digits.insert("1", at: 0) } else { digits[i] = Character(String(digits[i].wholeNumberValue! + 1)) }
