@@ -1561,7 +1561,7 @@ enum PS {
         static func fullPath(_ path: Any?) throws -> String {
             var s: String = PS.str(path)
             if let ps = path as? PSObj { s = PS.str(CS.plain(ps["PSPath"]) ?? CS.plain(ps["FullName"]) ?? CS.plain(ps["Path"]) ?? ps["Name"]) }
-            s = try CSRegex("^(Microsoft\.PowerShell\.Core\\)?FileSystem::", RegexOptions.ignoreCase).replace(s, "")
+            s = try CSRegex(#"^(Microsoft\.PowerShell\.Core\\)?FileSystem::"#, RegexOptions.ignoreCase).replace(s, "")
             if try PS.isRegistry(s) || CSRegex("^env:", RegexOptions.ignoreCase).isMatch(s) { return s }
             if s == "" { throw ArgumentException("The path is empty.") }
             s = s.replacingOccurrences(of: "\\", with: "/")
