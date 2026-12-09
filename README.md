@@ -81,7 +81,7 @@ These are not refused: they get a stand-in that works inside the app.
 - **WebSockets** (`ClientWebSocket`): URLSessionWebSocketTask.
 - **bcrypt.dll AES-GCM** through `DllImport`, `GCHandle` and `Marshal`: CryptoKit. Some kernel32 and user32 calls (console window, `SetThreadExecutionState`, `GetTickCount`) have stand-ins too.
 - **Dictionary or HashSet with `StringComparer.OrdinalIgnoreCase`**: the keys are kept in lower case.
-- **Ps2Cs output**: the `PS` helper class that the PowerShell converter writes is replaced by Swift written by hand (`database\runtime-ps.swift`). Properties and methods are found by name with Mirror and tables, and the program's own classes that `typeof` names get a table of their static methods.
+- **Ps2Cs output**: the `PS` helper class that the PowerShell converter writes is replaced by Swift written by hand (`database\runtime-ps.swift`). Properties and methods are found by name with Mirror and tables, and the program's own classes that `typeof` names get a table of their static methods. The program's own objects get a table too, so PowerShell can set their properties and call their methods by name. Paths use `/`, as an iPhone has no `\` paths.
 
 Swift written by hand can replace a member or class of the program: a `//% Type.Member` section in a `database\*.swift` file. `//% Type.Member ps2cs` applies only to Ps2Cs programs.
 
