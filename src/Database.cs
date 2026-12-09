@@ -41,6 +41,9 @@ namespace Cs2Swift
 
         public IEnumerable<Entry> All => Entries.Values.SelectMany(x => x);
 
+        /// <summary>The folder that has "database" in it: next to the program, or in a Cs2Swift folder next to it.</summary>
+        public static string Home { get; } = new[] { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "Cs2Swift") }.FirstOrDefault(d => File.Exists(Path.Combine(d, "database", "runtime-core.swift"))) ?? AppContext.BaseDirectory;
+
         public static Database Load(string dir)
         {
             var db = new Database();

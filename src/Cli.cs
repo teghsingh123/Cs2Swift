@@ -35,7 +35,7 @@ Things that are not in the database yet are also collected in unknown-mappings.t
         static int Run(string[] args)
         {
             if (args.Length == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "/?") { Console.WriteLine(Help); return 0; }
-            string home = AppContext.BaseDirectory, file = null, text = null, output = null, project = null, icon = null;
+            string home = Database.Home, file = null, text = null, output = null, project = null, icon = null;
             bool check = false;
             var db = Database.Load(home);
             for (int i = 0; i < args.Length; i++)

@@ -11,7 +11,7 @@ namespace Cs2Swift
     {
         readonly TextBox source = Box(), code = Box(), bad = Box(), notes = Box();
         readonly Label status = new Label { AutoSize = true, Margin = new Padding(12, 9, 0, 0) };
-        readonly string home = AppContext.BaseDirectory;
+        readonly string home = Database.Home;
         string file;
         Result last;
 

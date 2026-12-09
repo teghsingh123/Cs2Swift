@@ -1,11 +1,11 @@
 # cs2swift: C# to Swift, offline
 
 Converts C# to Swift 5 for iOS 16 or later. It reads the C# with Roslyn (Microsoft's own C# compiler) and looks everything up in the text files in `database`. It never uses the network.
-It needs Windows and the .NET 10 Desktop Runtime (the .NET 10 SDK includes it; `build.cmd` needs the SDK). Keep `database` next to the programs.
+It needs Windows and the .NET 10 Desktop Runtime (the .NET 10 SDK includes it; `build.cmd` needs the SDK). The programs need `database` next to them, or in a folder `Cs2Swift` next to them.
 
 ## Use
 
-Open `Cs2SwiftWindow.exe`, paste or drop a .cs file, press F5. Or on the command line:
+Open `Cs2SwiftWindow.exe` (you can keep it outside this folder, right beside it), paste or drop a .cs file, press F5. Or on the command line:
 
 ```
 cs2swift file.cs                     writes file.swift
