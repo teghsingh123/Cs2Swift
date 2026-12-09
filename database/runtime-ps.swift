@@ -761,3 +761,58 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
     static func findProgram(_ name: String) throws -> String? {
         return CSPrograms.knows(name) ? name : nil
     }
+
+//% PS.JoinPath ps2cs
+    /// Join-Path, with / between the parts: an iPhone has no \ paths.
+    static func joinPath(_ path: Any?, _ children: [String] = []) -> String {
+        var r: String = PS.str(path)
+        for c in children { r = CS.trim(r, ["\\", "/"], start: false) + "/" + CS.trim(c, ["\\", "/"], end: false) }
+        return r.replacingOccurrences(of: "\\", with: "/")
+    }
+
+//% PS.FullPath ps2cs
+    /// The full path of a file or folder, with / between the parts: an iPhone has no \ paths.
+    static func fullPath(_ path: Any?) throws -> String {
+        var s: String = PS.str(path)
+        if let ps = path as? PSObj { s = PS.str(CS.plain(ps["PSPath"]) ?? CS.plain(ps["FullName"]) ?? CS.plain(ps["Path"]) ?? ps["Name"]) }
+        s = try CSRegex("^(Microsoft\.PowerShell\.Core\\)?FileSystem::", RegexOptions.ignoreCase).replace(s, "")
+        if try PS.isRegistry(s) || CSRegex("^env:", RegexOptions.ignoreCase).isMatch(s) { return s }
+        if s == "" { throw ArgumentException("The path is empty.") }
+        s = s.replacingOccurrences(of: "\\", with: "/")
+        if s == "~" || s.hasPrefix("~/") { s = CS.folder(SpecialFolder.userProfile) + String(s.dropFirst()) }
+        if !s.hasPrefix("/") { s = FileManager.default.currentDirectoryPath + "/" + (s.hasPrefix("./") ? String(s.dropFirst(2)) : s) }
+        if s.contains("*") || s.contains("?") { return s }
+        let full = URL(fileURLWithPath: s).standardizedFileURL.path
+        return full.count > 1 && full.hasSuffix("/") ? String(full.dropLast()) : full
+    }
+
+//% PS.Items ps2cs
+    /// The files and folders that paths (with wildcards) refer to. A missing plain path is an error.
+    static func items(_ path: Any?, _ literal: Bool = false) throws -> [FileSystemInfo] {
+        var items: [FileSystemInfo] = []
+        for one in PS.each(path) {
+            if let f = one as? FileSystemInfo { items.append(f); continue }
+            let p: String = try PS.fullPath(one)
+            if CS.folderExists(p) { items.append(DirectoryInfo(p)); continue }
+            if CS.fileExists(p) { items.append(FileInfo(p)); continue }
+            let brackets = p.contains("[") && p.contains("]")
+            if literal || !(p.contains("*") || p.contains("?")) && !brackets {
+                try PS.fail(FileNotFoundException("Cannot find path '\(p)' because it does not exist."))
+                continue
+            }
+            let parts = p.components(separatedBy: "/")
+            var found = ["/"]
+            for i in 1..<parts.count {
+                let part = parts[i], last = i == parts.count - 1
+                if part == "" { continue }
+                if !(part.contains("*") || part.contains("?")) && !part.contains("[") {
+                    found = found.map { CS.path([$0, part]) }.filter { CS.folderExists($0) || last && CS.fileExists($0) }
+                    continue
+                }
+                let w: CSRegex = try PS.wildcard(part)
+                found = try found.flatMap { f in try last ? DirectoryInfo(f).everything().map { $0.fullName } : CS.folders(f) }.filter { w.isMatch(($0 as NSString).lastPathComponent) }
+            }
+            for f in found { items.append(CS.folderExists(f) ? DirectoryInfo(f) : FileInfo(f)) }
+        }
+        return items
+    }

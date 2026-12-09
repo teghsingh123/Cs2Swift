@@ -820,13 +820,12 @@ enum PS {
             throw InvalidCastException("Cannot convert value \"" + ((try? PS.str(v)) ?? "") + "\" to type \"" + String(describing: t) + "\".")
         }
 
-    static func joinPath(_ path: Any?, _ children: [String] = []) -> String {
-        var r: String = PS.str(path)
-        for c in children {
-            r = "\(CS.trim(r, ["\\", "/"], start: false))\\\(CS.trim(c, ["\\", "/"], end: false))"
+        /// Join-Path, with / between the parts: an iPhone has no \ paths.
+        static func joinPath(_ path: Any?, _ children: [String] = []) -> String {
+            var r: String = PS.str(path)
+            for c in children { r = CS.trim(r, ["\\", "/"], start: false) + "/" + CS.trim(c, ["\\", "/"], end: false) }
+            return r.replacingOccurrences(of: "\\", with: "/")
         }
-        return r.replacingOccurrences(of: String("/"), with: String("\\"))
-    }
 
     static func newItem(_ path: Any?, _ name: String?, _ type_: String?, _ value: Any?, _ force: Bool) throws -> Any {
         var s: String? = CS.plain(path) == nil ? name : name == nil ? PS.str(path) : "\(CS.trim(PS.str(path), ["\\", "/"], start: false))\\\(name ?? "")"
@@ -1558,26 +1557,20 @@ enum PS {
             return CSReflect.names(o)
         }
 
-    /// Resolve ~ and relative paths. Registry paths are left alone.
-    static func fullPath(_ path: Any?) throws -> String {
-        var s: String = path is PSObj ? PS.str(CS.plain((path as! PSObj?)!["PSPath"]) ?? CS.plain((path as! PSObj?)!["FullName"]) ?? CS.plain((path as! PSObj?)!["Path"]) ?? (path as! PSObj?)!["Name"]) : PS.str(path)
-        s = try CSRegex("^(Microsoft\\.PowerShell\\.Core\\\\)?FileSystem::", RegexOptions.ignoreCase).replace(s, "")
-        if try PS.isRegistry(s) || CSRegex("^env:", RegexOptions.ignoreCase).isMatch(s) {
-            return s
+        /// The full path of a file or folder, with / between the parts: an iPhone has no \ paths.
+        static func fullPath(_ path: Any?) throws -> String {
+            var s: String = PS.str(path)
+            if let ps = path as? PSObj { s = PS.str(CS.plain(ps["PSPath"]) ?? CS.plain(ps["FullName"]) ?? CS.plain(ps["Path"]) ?? ps["Name"]) }
+            s = try CSRegex("^(Microsoft\.PowerShell\.Core\\)?FileSystem::", RegexOptions.ignoreCase).replace(s, "")
+            if try PS.isRegistry(s) || CSRegex("^env:", RegexOptions.ignoreCase).isMatch(s) { return s }
+            if s == "" { throw ArgumentException("The path is empty.") }
+            s = s.replacingOccurrences(of: "\\", with: "/")
+            if s == "~" || s.hasPrefix("~/") { s = CS.folder(SpecialFolder.userProfile) + String(s.dropFirst()) }
+            if !s.hasPrefix("/") { s = FileManager.default.currentDirectoryPath + "/" + (s.hasPrefix("./") ? String(s.dropFirst(2)) : s) }
+            if s.contains("*") || s.contains("?") { return s }
+            let full = URL(fileURLWithPath: s).standardizedFileURL.path
+            return full.count > 1 && full.hasSuffix("/") ? String(full.dropLast()) : full
         }
-        if s == "" {
-            throw ArgumentException("The path is empty.")
-        }
-        if s == "~" || CS.startsWith(s, "~\\") || CS.startsWith(s, "~/") {
-            s = "\(CS.folder(SpecialFolder.userProfile))\(CS.substring(s, 1))"
-        }
-        s = s.replacingOccurrences(of: String("/"), with: String("\\"))
-        if CS.indexOfAny(s, (["*", "?"] as [Unicode.Scalar])) >= 0 {
-            return try CS.split(s, ["*", "?"])[0].hasPrefix("/") ? s : "\(CS.trim(FileManager.default.currentDirectoryPath, ["\\"], start: false))\\\(CSRegex("^\\.\\\\").replace(s, ""))"
-        }
-        let full: String = URL(fileURLWithPath: s).standardizedFileURL.path
-        return CS.length(full) > 3 ? CS.trim(full, ["\\"], start: false) : full
-    }
 
     private static func isRegistry(_ s: String?) throws -> Bool {
         return try CSRegex("^(Microsoft\\.PowerShell\\.Core\\\\)?(Registry::)?(HKLM:|HKCU:|HKCR:|HKU:|HKCC:|HKEY_)", RegexOptions.ignoreCase).isMatch(s!)
@@ -1690,50 +1683,35 @@ enum PS {
         return CS.indexOfAny(s, (["*", "?"] as [Unicode.Scalar])) >= 0
     }
 
-    /// The files and folders that paths (with wildcards) refer to. A missing plain path is an error.
-    static func items(_ path: Any?, _ literal: Bool = false) throws -> [FileSystemInfo] {
-        var items: [FileSystemInfo] = []
-        for one in PS.each(path) {
-            if one is FileSystemInfo {
-                items.append(one as! FileSystemInfo)
-                continue
-            }
-            let p: String = try PS.fullPath(one)
-            if CS.folderExists(p) {
-                items.append(DirectoryInfo(p))
-                continue
-            }
-            if CS.fileExists(p) {
-                items.append(FileInfo(p))
-                continue
-            }
-            let brackets: Bool = CS.indexOf(p, String("[")) >= 0 && CS.indexOf(p, String("]")) > CS.indexOf(p, String("["))
-            if literal || !PS.hasWildcard(p) && !brackets {
-                try PS.fail(FileNotFoundException("Cannot find path '\(p)' because it does not exist."))
-                continue
-            }
-            let parts: [String] = CS.split(p, ["\\"], options: StringSplitOptions.none)
-            let start: Int = CS.startsWith(p, "\\\\") ? 4 : 1
-            var found: [String] = ["\(CS.join("\\", Array(parts.prefix(Swift.max(0, start)))))\\"]
-            for i in stride(from: start, to: parts.count, by: 1) {
-                let part: String = parts[i]
-                let last: Bool = i == parts.count - 1
-                if part == "" {
+        /// The files and folders that paths (with wildcards) refer to. A missing plain path is an error.
+        static func items(_ path: Any?, _ literal: Bool = false) throws -> [FileSystemInfo] {
+            var items: [FileSystemInfo] = []
+            for one in PS.each(path) {
+                if let f = one as? FileSystemInfo { items.append(f); continue }
+                let p: String = try PS.fullPath(one)
+                if CS.folderExists(p) { items.append(DirectoryInfo(p)); continue }
+                if CS.fileExists(p) { items.append(FileInfo(p)); continue }
+                let brackets = p.contains("[") && p.contains("]")
+                if literal || !(p.contains("*") || p.contains("?")) && !brackets {
+                    try PS.fail(FileNotFoundException("Cannot find path '\(p)' because it does not exist."))
                     continue
                 }
-                if !PS.hasWildcard(part) && CS.indexOf(part, String("[")) < 0 {
-                    found = CS.select(found, { f in CS.path([f, part]) }).filter({ f in CS.folderExists(f) || last && CS.fileExists(f) })
-                    continue
+                let parts = p.components(separatedBy: "/")
+                var found = ["/"]
+                for i in 1..<parts.count {
+                    let part = parts[i], last = i == parts.count - 1
+                    if part == "" { continue }
+                    if !(part.contains("*") || part.contains("?")) && !part.contains("[") {
+                        found = found.map { CS.path([$0, part]) }.filter { CS.folderExists($0) || last && CS.fileExists($0) }
+                        continue
+                    }
+                    let w: CSRegex = try PS.wildcard(part)
+                    found = try found.flatMap { f in try last ? DirectoryInfo(f).everything().map { $0.fullName } : CS.folders(f) }.filter { w.isMatch(($0 as NSString).lastPathComponent) }
                 }
-                let w: CSRegex = try PS.wildcard(part)
-                found = try found.flatMap({ f in try last ? DirectoryInfo(f).everything().map({ x in x.fullName }) : CS.folders(f) }).filter({ f in w.isMatch((f as NSString).lastPathComponent) })
+                for f in found { items.append(CS.folderExists(f) ? DirectoryInfo(f) : FileInfo(f)) }
             }
-            for f in found {
-                items.append(CS.folderExists(f) ? DirectoryInfo(f) : FileInfo(f))
-            }
+            return items
         }
-        return items
-    }
     /// Above 0 while a command with -ErrorAction SilentlyContinue runs.
     private static var quietDepth: Int = 0
 
@@ -2566,29 +2544,6 @@ enum CS {
         return path
     }
 
-    static func split(_ s: String, _ chars: [Unicode.Scalar], count: Int = Int.max, options: StringSplitOptions = []) -> [String] {
-        return CS.split(s, texts: chars.isEmpty ? [" ", "\t", "\r", "\n"] : chars.map { String($0) }, count: count, options: options)
-    }
-    static func split(_ s: String, texts: [String], count: Int = Int.max, options: StringSplitOptions = []) -> [String] {
-        let u = Array(s.unicodeScalars)
-        let marks = texts.map { Array($0.unicodeScalars) }.filter { !$0.isEmpty }
-        var (parts, start, i) = ([String](), 0, 0)
-        func add(_ from: Int, _ to: Int) {
-            var part = CS.text(Array(u[from..<to]))
-            if options.contains(.trimEntries) { part = CS.trim(part, nil) }
-            if !options.contains(.removeEmptyEntries) || !part.isEmpty { parts.append(part) }
-        }
-        while i < u.count {
-            if parts.count < count - 1, let m = marks.first(where: { m in i + m.count <= u.count && m.indices.allSatisfy { u[i + $0] == m[$0] } }) {
-                add(start, i)
-                i += m.count
-                start = i
-            } else { i += 1 }
-        }
-        if count > 0 { add(start, u.count) }
-        return parts
-    }
-
     static func encodingOf(_ number: Int) throws -> String.Encoding {
         let all: [Int: String.Encoding] = [65001: .utf8, 1200: .utf16LittleEndian, 1201: .utf16BigEndian, 12000: .utf32LittleEndian, 20127: .ascii, 28591: .isoLatin1, 28592: .isoLatin2, 1250: .windowsCP1250, 1251: .windowsCP1251, 1252: .windowsCP1252, 932: .shiftJIS]
         guard let e = all[number] else { throw NotSupportedException("No data is available for encoding \(number).") }
@@ -2731,6 +2686,29 @@ enum CS {
     }
 
     static func copyChange() -> Exception { return NotSupportedException("This collection is a copy in Swift, so changing it here would be lost. Use an ArrayList or a Hashtable.") }
+
+    static func split(_ s: String, _ chars: [Unicode.Scalar], count: Int = Int.max, options: StringSplitOptions = []) -> [String] {
+        return CS.split(s, texts: chars.isEmpty ? [" ", "\t", "\r", "\n"] : chars.map { String($0) }, count: count, options: options)
+    }
+    static func split(_ s: String, texts: [String], count: Int = Int.max, options: StringSplitOptions = []) -> [String] {
+        let u = Array(s.unicodeScalars)
+        let marks = texts.map { Array($0.unicodeScalars) }.filter { !$0.isEmpty }
+        var (parts, start, i) = ([String](), 0, 0)
+        func add(_ from: Int, _ to: Int) {
+            var part = CS.text(Array(u[from..<to]))
+            if options.contains(.trimEntries) { part = CS.trim(part, nil) }
+            if !options.contains(.removeEmptyEntries) || !part.isEmpty { parts.append(part) }
+        }
+        while i < u.count {
+            if parts.count < count - 1, let m = marks.first(where: { m in i + m.count <= u.count && m.indices.allSatisfy { u[i + $0] == m[$0] } }) {
+                add(start, i)
+                i += m.count
+                start = i
+            } else { i += 1 }
+        }
+        if count > 0 { add(start, u.count) }
+        return parts
+    }
 
     static func fileExtension(_ path: String) -> String { let e = (path as NSString).pathExtension; return e == "" ? "" : "." + e }
 
@@ -3013,12 +2991,6 @@ enum CS {
             .map { (folder as NSString).appendingPathComponent($0) }.filter { CS.fileExists($0) }
     }
 
-    static func text(_ scalars: [Unicode.Scalar]) -> String {
-        var s = String.UnicodeScalarView()
-        s.append(contentsOf: scalars)
-        return String(s)
-    }
-
     static func truncate(_ d: Decimal) -> Decimal { return CS.rounded(d, 0, d < 0 ? .up : .down) }
 
     /// The order C# uses: text by the rules of the language, other things by size.
@@ -3042,6 +3014,12 @@ enum CS {
         let done = DispatchSemaphore(value: 0)
         Task.detached { _ = try? await task.value; done.signal() }
         return done.wait(timeout: .now() + .milliseconds(milliseconds)) == .success
+    }
+
+    static func text(_ scalars: [Unicode.Scalar]) -> String {
+        var s = String.UnicodeScalarView()
+        s.append(contentsOf: scalars)
+        return String(s)
     }
 
     static func fileError(_ path: String, _ error: Error) -> Exception {
@@ -4517,13 +4495,6 @@ final class FileVersionInfo: CSDynamic {
 
 enum SpecialFolder { case desktop, desktopDirectory, myDocuments, personal, applicationData, localApplicationData, commonApplicationData, myPictures, myMusic, myVideos, userProfile }
 
-struct StringSplitOptions: OptionSet {
-    let rawValue: Int
-    static let none: StringSplitOptions = []
-    static let removeEmptyEntries = StringSplitOptions(rawValue: 1)
-    static let trimEntries = StringSplitOptions(rawValue: 2)
-}
-
 /// The few programs an iPhone app can still "run": they are done inside the app.
 enum CSPrograms {
     /// Programs that work. Everything else fails with a clear message.
@@ -5245,6 +5216,13 @@ enum ProcessWindowStyle { case normal, hidden, minimized, maximized }
 struct CSGroup<K, T> {
     let key: K
     var items: [T]
+}
+
+struct StringSplitOptions: OptionSet {
+    let rawValue: Int
+    static let none: StringSplitOptions = []
+    static let removeEmptyEntries = StringSplitOptions(rawValue: 1)
+    static let trimEntries = StringSplitOptions(rawValue: 2)
 }
 
 enum MidpointRounding { case toEven, awayFromZero, toZero, toNegativeInfinity, toPositiveInfinity }
