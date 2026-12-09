@@ -7,15 +7,15 @@ on:
       mac:
         description: Which Mac. When the Apple-silicon Macs of GitHub are all busy, the Intel ones often are not.
         type: choice
-        options: [macos-latest, macos-15-intel]
-        default: macos-latest
+        options: [macos-15-intel, macos-latest]
+        default: macos-15-intel
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

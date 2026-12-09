@@ -138,7 +138,9 @@ namespace Cs2Swift
                 for (int i = 0; i < 5 && !started; i++)
                 {
                     if (i > 0) System.Threading.Thread.Sleep(3000);
-                    try { started = Run("gh", "workflow run build.yml --repo " + repo + " --ref main", folder).code == 0; } catch (Exception) { break; }
+                    // On an Intel Mac: GitHub's Apple-silicon Macs are often all busy. A workflow from before the choice takes no -f.
+                    try { started = Run("gh", "workflow run build.yml --repo " + repo + " --ref main -f mac=macos-15-intel", folder).code == 0
+                                 || Run("gh", "workflow run build.yml --repo " + repo + " --ref main", folder).code == 0; } catch (Exception) { break; }
                 }
                 log.Add(started ? "Started the build. When it is done, the .ipa is on: https://github.com/" + repo + "/actions"
                                 : "Start the build yourself: https://github.com/" + repo + "/actions (Build iPhone app, Run workflow).");
