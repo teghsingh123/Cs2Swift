@@ -1,0 +1,209 @@
+# Exceptions. The Swift classes are in runtime-core.swift and have the same names.
+
+namespace: System
+
+[new Exception()]
+swift: Exception()
+[new Exception(string)]
+swift: Exception({0})
+[new Exception(string, Exception)]
+swift: Exception({0}, {1?})
+[Exception.Message]
+swift: {this}.message
+[Exception.InnerException]
+swift: {this}.innerException
+flags: optional
+[Exception.StackTrace]
+swift: ""
+note: Swift errors do not know where they came from. This is always "".
+[Exception.ToString()]
+swift: {this}.description
+[Exception.GetBaseException]
+swift: {this}.baseException
+[Exception.Data]
+[Exception.HResult]
+[Exception.Source]
+[Exception.TargetSite]
+[Exception.HelpLink]
+unsupported: Swift errors do not have this.
+instead: Make your own exception class with a property for it.
+
+[new EventArgs()]
+swift: EventArgs()
+[EventArgs.Empty]
+swift: EventArgs.empty
+
+[type ArgumentException]
+swift: ArgumentException
+flags: class
+[new ArgumentException()]
+swift: ArgumentException()
+[new ArgumentException(string)]
+swift: ArgumentException({0})
+[new ArgumentException(string, string)]
+swift: ArgumentException({0}, {1})
+[type ArgumentNullException]
+swift: ArgumentNullException
+flags: class
+[new ArgumentNullException(string)]
+swift: ArgumentNullException({0})
+[new ArgumentNullException(string, string)]
+swift: ArgumentNullException({0}, {1})
+[ArgumentNullException.ThrowIfNull(object, string)]
+swift: CS.notNull({0?}, "{0}")
+flags: throws
+[type ArgumentOutOfRangeException]
+swift: ArgumentOutOfRangeException
+flags: class
+[new ArgumentOutOfRangeException(string)]
+swift: ArgumentOutOfRangeException({0})
+[new ArgumentOutOfRangeException(string, string)]
+swift: ArgumentOutOfRangeException({0}, {1})
+[type InvalidOperationException]
+swift: InvalidOperationException
+flags: class
+[new InvalidOperationException()]
+swift: InvalidOperationException()
+[new InvalidOperationException(string)]
+swift: InvalidOperationException({0})
+[new InvalidOperationException(string, Exception)]
+swift: InvalidOperationException({0}, {1?})
+[type FormatException]
+swift: FormatException
+flags: class
+[new FormatException()]
+swift: FormatException()
+[new FormatException(string)]
+swift: FormatException({0})
+[type NotImplementedException]
+swift: NotImplementedException
+flags: class
+[new NotImplementedException()]
+swift: NotImplementedException()
+[new NotImplementedException(string)]
+swift: NotImplementedException({0})
+[type NotSupportedException]
+swift: NotSupportedException
+flags: class
+[new NotSupportedException()]
+swift: NotSupportedException()
+[new NotSupportedException(string)]
+swift: NotSupportedException({0})
+[type TimeoutException]
+swift: TimeoutException
+flags: class
+[new TimeoutException()]
+swift: TimeoutException()
+[new TimeoutException(string)]
+swift: TimeoutException({0})
+[type OperationCanceledException]
+swift: OperationCanceledException
+flags: class
+[new OperationCanceledException()]
+swift: OperationCanceledException()
+[type UnauthorizedAccessException]
+swift: UnauthorizedAccessException
+flags: class
+[new UnauthorizedAccessException(string)]
+swift: UnauthorizedAccessException({0})
+[type ApplicationException]
+swift: ApplicationException
+flags: class
+[new ApplicationException(string)]
+swift: ApplicationException({0})
+[type IndexOutOfRangeException]
+swift: IndexOutOfRangeException
+flags: class
+[new IndexOutOfRangeException()]
+swift: IndexOutOfRangeException()
+[new IndexOutOfRangeException(string)]
+swift: IndexOutOfRangeException({0})
+[type NullReferenceException]
+swift: NullReferenceException
+flags: class
+[new NullReferenceException(string)]
+swift: NullReferenceException({0})
+[type DivideByZeroException]
+swift: DivideByZeroException
+flags: class
+[new DivideByZeroException()]
+swift: DivideByZeroException()
+[new DivideByZeroException(string)]
+swift: DivideByZeroException({0})
+[type OverflowException]
+swift: OverflowException
+flags: class
+[new OverflowException(string)]
+swift: OverflowException({0})
+[type InvalidCastException]
+swift: InvalidCastException
+flags: class
+[new InvalidCastException(string)]
+swift: InvalidCastException({0})
+[type OutOfMemoryException]
+[type StackOverflowException]
+swift: Exception
+[type AggregateException]
+unsupported: Swift gives the first error itself, not a list of errors.
+instead: Catch the real exception type.
+[type ObjectDisposedException]
+swift: ObjectDisposedException
+flags: class
+[new ObjectDisposedException(string)]
+swift: ObjectDisposedException({0})
+
+namespace: System.Collections.Generic
+[type KeyNotFoundException]
+swift: KeyNotFoundException
+flags: class
+[new KeyNotFoundException()]
+swift: KeyNotFoundException()
+[new KeyNotFoundException(string)]
+swift: KeyNotFoundException({0})
+
+namespace: System.Threading.Tasks
+[type TaskCanceledException]
+swift: OperationCanceledException
+flags: class
+
+namespace: System.IO
+[type IOException]
+swift: IOException
+flags: class
+[new IOException(string)]
+swift: IOException({0})
+[new IOException(string, Exception)]
+swift: IOException({0}, {1?})
+[type FileNotFoundException]
+swift: FileNotFoundException
+flags: class
+[new FileNotFoundException(string)]
+swift: FileNotFoundException({0})
+[new FileNotFoundException(string, string)]
+swift: FileNotFoundException({0})
+[type DirectoryNotFoundException]
+swift: DirectoryNotFoundException
+flags: class
+[new DirectoryNotFoundException(string)]
+swift: DirectoryNotFoundException({0})
+[type InvalidDataException]
+swift: InvalidDataException
+flags: class
+[new InvalidDataException(string)]
+swift: InvalidDataException({0})
+
+namespace: System.Net.Http
+[type HttpRequestException]
+swift: HttpRequestException
+flags: class
+[new HttpRequestException(string)]
+swift: HttpRequestException({0})
+[HttpRequestException.StatusCode]
+swift: {this}.statusCode
+
+namespace: System.Text.Json
+[type JsonException]
+swift: JsonException
+flags: class
+[new JsonException(string)]
+swift: JsonException({0})

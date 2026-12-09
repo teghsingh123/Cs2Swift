@@ -1,0 +1,195 @@
+# LINQ. {this} is the list in front of the dot, always as an array.
+# flags: optional = the result can be nil
+
+namespace: System.Linq
+
+[Enumerable.Where(Func)]
+swift: {this}.filter({0})
+note: LINQ runs at once in Swift. In C# it runs when the result is used, and again every time.
+[Enumerable.Select(Func)]
+swift: CS.select({this}, {0})
+note: LINQ runs at once in Swift. In C# it runs when the result is used, and again every time.
+[Enumerable.SelectMany(Func)]
+swift: {this}.flatMap({0})
+[Enumerable.OrderBy(Func)]
+swift: CS.orderBy({this}, {0})
+[Enumerable.OrderByDescending(Func)]
+swift: CS.orderBy({this}, {0}, descending: true)
+[Enumerable.ThenBy(Func)]
+swift: {this}.thenBy({0})
+[Enumerable.ThenByDescending(Func)]
+swift: {this}.thenBy({0}, descending: true)
+[Enumerable.GroupBy(Func)]
+swift: CS.groupBy({this}, {0})
+flags: equatable
+[Enumerable.GroupBy(Func, Func)]
+swift: CS.groupBy({this}, {0}, {1})
+flags: equatable
+[IGrouping.Key]
+swift: {this}.key
+[Enumerable.ToList]
+[Enumerable.ToArray]
+[Enumerable.AsEnumerable]
+swift: {this}
+[Enumerable.ToHashSet()]
+swift: Set({this})
+flags: equatable
+[Enumerable.ToDictionary(Func)]
+swift: CS.toDictionary({this}, {0}, { x in x })
+flags: throws equatable
+[Enumerable.ToDictionary(Func, Func)]
+swift: CS.toDictionary({this}, {0}, {1})
+flags: throws equatable
+[Enumerable.First()]
+swift: CS.first({this})
+flags: throws
+[Enumerable.First(Func)]
+swift: CS.first({this}, {0})
+flags: throws
+[Enumerable.FirstOrDefault()]
+swift: {this}.first
+flags: optional
+[Enumerable.FirstOrDefault(Func)]
+swift: {this}.first(where: {0})
+flags: optional
+[Enumerable.Last()]
+swift: CS.last({this})
+flags: throws
+[Enumerable.Last(Func)]
+swift: CS.last({this}, {0})
+flags: throws
+[Enumerable.LastOrDefault()]
+swift: {this}.last
+flags: optional
+[Enumerable.LastOrDefault(Func)]
+swift: {this}.last(where: {0})
+flags: optional
+[Enumerable.Single()]
+swift: CS.single({this})
+flags: throws
+[Enumerable.Single(Func)]
+swift: CS.single({this}.filter({0}))
+flags: throws
+[Enumerable.SingleOrDefault()]
+swift: CS.singleOrNil({this})
+flags: throws optional
+[Enumerable.SingleOrDefault(Func)]
+swift: CS.singleOrNil({this}.filter({0}))
+flags: throws optional
+[Enumerable.ElementAt(int)]
+swift: {this}[{0}]
+[Enumerable.ElementAtOrDefault(int)]
+swift: CS.itemOrNil({this}, {0})
+flags: optional
+[Enumerable.Any()]
+swift: (!{this}.isEmpty)
+[Enumerable.Any(Func)]
+swift: {this}.contains(where: {0})
+[Enumerable.All]
+swift: {this}.allSatisfy({0})
+[Enumerable.Count()]
+swift: {this}.count
+[Enumerable.Count(Func)]
+swift: {this}.filter({0}).count
+[Enumerable.Contains(TSource)]
+swift: {this}.contains({0})
+flags: equatable
+[Enumerable.Sum()]
+swift: {this}.reduce(0, +)
+[Enumerable.Sum(Func)]
+swift: CS.sum({this}, {0})
+[Enumerable.Average()]
+swift: CS.average({this}, { x in x })
+flags: throws
+[Enumerable.Average(Func)]
+swift: CS.average({this}, {0})
+flags: throws
+[Enumerable.Min()]
+swift: CS.min({this}, { x in x })
+flags: throws
+[Enumerable.Min(Func)]
+swift: CS.min({this}, {0})
+flags: throws
+[Enumerable.Max()]
+swift: CS.max({this}, { x in x })
+flags: throws
+[Enumerable.Max(Func)]
+swift: CS.max({this}, {0})
+flags: throws
+[Enumerable.MinBy(Func)]
+swift: CS.orderBy({this}, {0}).items.first
+flags: optional
+[Enumerable.MaxBy(Func)]
+swift: CS.orderBy({this}, {0}, descending: true).items.first
+flags: optional
+[Enumerable.Aggregate(Func)]
+swift: CS.aggregate({this}, {0})
+flags: throws
+[Enumerable.Aggregate(TAccumulate, Func)]
+swift: {this}.reduce({0}, {1})
+[Enumerable.Take(int)]
+swift: Array({this}.prefix(Swift.max(0, {0})))
+[Enumerable.Skip(int)]
+swift: Array({this}.dropFirst(Swift.max(0, {0})))
+[Enumerable.TakeLast]
+swift: Array({this}.suffix(Swift.max(0, {0})))
+[Enumerable.SkipLast]
+swift: Array({this}.dropLast(Swift.max(0, {0})))
+[Enumerable.TakeWhile(Func)]
+swift: Array({this}.prefix(while: {0}))
+[Enumerable.SkipWhile(Func)]
+swift: Array({this}.drop(while: {0}))
+[Enumerable.Distinct()]
+swift: CS.distinct({this}, { x in x })
+flags: equatable
+[Enumerable.DistinctBy(Func)]
+swift: CS.distinct({this}, {0})
+flags: equatable
+[Enumerable.Union(IEnumerable)]
+swift: CS.distinct({this} + {0}, { x in x })
+flags: equatable
+[Enumerable.Intersect(IEnumerable)]
+swift: CS.intersect({this}, {0})
+flags: equatable
+[Enumerable.Except(IEnumerable)]
+swift: CS.except({this}, {0})
+flags: equatable
+[Enumerable.Concat]
+swift: ({this} + {0})
+[Enumerable.Append]
+swift: ({this} + [{0}])
+[Enumerable.Prepend]
+swift: ([{0}] + {this})
+[Enumerable.Reverse]
+swift: Array({this}.reversed())
+[Enumerable.Zip(IEnumerable, Func)]
+swift: zip({this}, {0}).map({1})
+[Enumerable.SequenceEqual(IEnumerable)]
+swift: ({this} == {0})
+flags: equatable
+[Enumerable.Chunk]
+swift: CS.chunk({this}, {0})
+[Enumerable.Join(IEnumerable, Func, Func, Func)]
+swift: CS.joinLists({this}, {0}, {1}, {2}, {3})
+flags: equatable
+[Enumerable.OfType]
+swift: CS.ofType({this}, {T0}.self)
+[Enumerable.Cast]
+swift: CS.cast({this}, to: {T0}.self)
+[Enumerable.DefaultIfEmpty(TSource)]
+swift: CS.ifEmpty({this}, {0})
+[Enumerable.Range(int, int)]
+swift: Array({0}..<({0} + {1}))
+[Enumerable.Repeat(TResult, int)]
+swift: Array(repeating: {0}, count: {1})
+[Enumerable.Empty]
+swift: [{T0}]()
+[Enumerable.ToLookup(Func)]
+unsupported: Swift has no lookup type.
+instead: Use GroupBy, or a Dictionary of lists.
+[Enumerable.GroupJoin(IEnumerable, Func, Func, Func)]
+unsupported: GroupJoin is not converted.
+instead: Use Select with a Where inside.
+[ParallelEnumerable.AsParallel]
+unsupported: Swift has no parallel LINQ.
+instead: Leave out AsParallel().

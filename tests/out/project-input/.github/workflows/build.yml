@@ -1,0 +1,37 @@
+name: Build iPhone app
+
+# Only when you start it (Actions tab, Run workflow), as Mac minutes are limited.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild -project App17input.xcodeproj -target App17input -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Pack the app
+        run: |
+          mkdir -p Payload
+          cp -R "build/Release-iphoneos/App17input.app" Payload/
+          zip -qry App17input.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: App17input-ipa
+          path: App17input.ipa
+          if-no-files-found: error

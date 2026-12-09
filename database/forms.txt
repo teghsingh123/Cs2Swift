@@ -1,0 +1,608 @@
+# Windows Forms. The helper classes in runtime-forms.swift keep the names and the values of the controls,
+# and SwiftUI draws them. Code that sets positions is kept, but the phone puts controls under each other.
+
+namespace: System.Windows.Forms
+
+# ---- types ----
+
+[type Form]
+swift: CSForm
+flags: class
+note: The controls are shown under each other, in the order of their position from top to bottom. Sizes and positions of a PC window do not fit a phone.
+[type Control]
+[type ContainerControl]
+[type ScrollableControl]
+swift: CSControl
+flags: class
+[type Label]
+swift: CSLabel
+flags: class
+[type TextBox]
+[type TextBoxBase]
+swift: CSTextBox
+flags: class
+[type Button]
+[type ButtonBase]
+swift: CSButton
+flags: class
+[type CheckBox]
+swift: CSCheckBox
+flags: class
+[type RadioButton]
+swift: CSRadioButton
+flags: class
+[type ComboBox]
+swift: CSComboBox
+flags: class
+[type ListBox]
+[type ListControl]
+swift: CSListBox
+flags: class
+[type NumericUpDown]
+swift: CSNumeric
+flags: class
+[type TrackBar]
+swift: CSSlider
+flags: class
+[type ProgressBar]
+swift: CSProgress
+flags: class
+[type DateTimePicker]
+swift: CSDatePicker
+flags: class
+[type Panel]
+[type FlowLayoutPanel]
+[type GroupBox]
+swift: CSPanel
+flags: class
+[type Timer]
+swift: CSTimer
+flags: class
+[type Control.ControlCollection]
+swift: CSControls
+flags: class
+[type ComboBox.ObjectCollection]
+[type ListBox.ObjectCollection]
+swift: CSItems
+flags: class
+[type MouseEventArgs]
+[type KeyEventArgs]
+[type KeyPressEventArgs]
+[type PaintEventArgs]
+unsupported: Mouse, key and paint events do not exist on a phone.
+instead: Use Click and TextChanged, or a gesture in SwiftUI.
+[type FormClosingEventArgs]
+[type FormClosedEventArgs]
+unsupported: An iPhone app is not told when it is closed by the user.
+instead: Save when something changes.
+[type DialogResult]
+swift: DialogResult
+default: DialogResult.none
+[type MessageBoxButtons]
+swift: MessageBoxButtons
+default: MessageBoxButtons.ok
+[type MessageBoxIcon]
+swift: MessageBoxIcon
+default: MessageBoxIcon.none
+
+# ---- the program ----
+
+[Application.Run(Form)]
+swift: CSScreen.show({0})
+note: The form is shown and the code after this line runs at once. In C# it runs after the window is closed.
+[Application.EnableVisualStyles]
+[Application.SetCompatibleTextRenderingDefault]
+[Application.SetHighDpiMode]
+[Application.DoEvents]
+swift: CS.unused(nil)
+note: Not needed on an iPhone. It does nothing.
+[Application.Exit()]
+unsupported: An iPhone app must not close itself.
+instead: Show another form.
+[Application.StartupPath]
+swift: Bundle.main.bundlePath
+import: Foundation
+note: The folder of the app can be read but not written.
+[MessageBox.Show(string)]
+swift: CSScreen.message({0})
+flags: exits
+note: The code goes on at once in Swift. In C# it waits until the message is closed.
+[MessageBox.Show(string, string)]
+swift: CSScreen.message({0}, {1})
+flags: exits
+note: The code goes on at once in Swift. In C# it waits until the message is closed.
+[MessageBox.Show(string, string, MessageBoxButtons)]
+swift: CSScreen.message({0}, {1}, {2})
+flags: exits throws
+note: Only a message with an OK button is shown; the code goes on at once. A question with more buttons fails with an error, because the code cannot wait for the answer.
+[MessageBox.Show(string, string, MessageBoxButtons, MessageBoxIcon)]
+swift: CSScreen.message({0}, {1}, {2})
+flags: exits throws
+note: Only a message with an OK button is shown; the code goes on at once. A question with more buttons fails with an error, because the code cannot wait for the answer.
+
+# ---- every control ----
+
+[new Control()]
+swift: CSControl()
+[Control.Text]
+swift: {this}.text
+set: yes
+[Form.Text]
+swift: {this}.text
+set: yes
+[Control.Name]
+swift: {this}.name
+set: yes
+[Control.Visible]
+swift: {this}.visible
+set: yes
+[Control.Enabled]
+swift: {this}.enabled
+set: yes
+[Control.Tag]
+swift: {this}.tag
+set: yes
+flags: optional
+[Control.Top]
+swift: {this}.top
+set: yes
+[Control.Left]
+swift: {this}.left
+set: yes
+[Control.Width]
+swift: {this}.width
+set: yes
+[Control.Height]
+swift: {this}.height
+set: yes
+[Control.Location]
+swift: {this}.location
+set: yes
+[Control.Size]
+[Form.Size]
+[Form.ClientSize]
+[Control.ClientSize]
+swift: {this}.size
+set: yes
+[Control.SetBounds(int, int, int, int)]
+swift: {this}.setBounds({0}, {1}, {2}, {3})
+[Control.BackColor]
+[Form.BackColor]
+[ButtonBase.BackColor]
+[TextBoxBase.BackColor]
+swift: ({this}.backColor ?? CSColor(240, 240, 240))
+set: {this}.backColor = {value}
+[Control.ForeColor]
+[TextBoxBase.ForeColor]
+swift: ({this}.foreColor ?? CSColor(0, 0, 0))
+set: {this}.foreColor = {value}
+[Control.Font]
+swift: ({this}.font ?? CSFont("Segoe UI", 9))
+set: {this}.font = {value}
+[Control.Controls]
+swift: {this}.controls
+[Control.Show()]
+swift: {this}.show()
+[Control.Hide]
+swift: {this}.hide()
+[Control.Focus]
+swift: {this}.focus()
+flags: exits
+note: The keyboard does not open by itself in Swift.
+[Control.Refresh]
+[Control.Update]
+[Control.Invalidate()]
+[Control.SuspendLayout]
+[Control.ResumeLayout()]
+[Control.ResumeLayout(bool)]
+[Control.PerformLayout()]
+[Control.BringToFront]
+[Control.SendToBack]
+swift: CS.unused({this})
+note: Not needed in Swift. SwiftUI draws a control again when it changes.
+[Control.Anchor]
+[Control.Dock]
+[Control.AutoSize]
+[Label.AutoSize]
+[ButtonBase.AutoSize]
+[CheckBox.AutoSize]
+[Control.Margin]
+[Control.Padding]
+[Control.TabIndex]
+[Control.TabStop]
+[Control.Cursor]
+[ButtonBase.UseVisualStyleBackColor]
+[ButtonBase.FlatStyle]
+[ButtonBase.TextAlign]
+[Label.TextAlign]
+[Form.StartPosition]
+[Form.FormBorderStyle]
+[Form.MaximizeBox]
+[Form.MinimizeBox]
+[Form.MinimumSize]
+[Form.MaximumSize]
+[Form.AcceptButton]
+[Form.CancelButton]
+[Form.KeyPreview]
+[Form.TopMost]
+[Form.ShowInTaskbar]
+[Form.WindowState]
+[Form.Icon]
+[ContainerControl.AutoScaleMode]
+[ContainerControl.AutoScaleDimensions]
+[ScrollableControl.AutoScroll]
+[Form.AutoScroll]
+[TextBoxBase.BorderStyle]
+[TextBox.ScrollBars]
+[TextBoxBase.WordWrap]
+[ComboBox.DropDownStyle]
+[ListControl.FormattingEnabled]
+[ProgressBar.Style]
+[TrackBar.TickFrequency]
+[DateTimePicker.Format]
+set: none
+note: This is about how a window looks on a PC. SwiftUI decides this itself, so it was left out.
+
+# ---- forms ----
+
+[new Form()]
+swift: CSForm()
+[Form.Show()]
+swift: CSScreen.open({this})
+[Form.ShowDialog()]
+swift: CSScreen.open({this})
+flags: exits
+note: The form opens on top and the code goes on at once. In C# it waits until the form is closed, so the result is always None in Swift.
+[Form.Close]
+swift: CSScreen.close({this})
+[Form.DialogResult]
+swift: {this}.dialogResult
+set: yes
+[Form.OnLoad(EventArgs)]
+swift: {this}.onLoad({0})
+flags: throws
+[Control.ControlCollection.Add(Control)]
+swift: {this}.add({0})
+[Control.ControlCollection.AddRange(Control[])]
+swift: {this}.addRange({0})
+[Control.ControlCollection.Remove(Control)]
+swift: {this}.remove({0})
+[Control.ControlCollection.Clear]
+swift: {this}.clear()
+[Control.ControlCollection.Count]
+swift: {this}.count
+[Control.ControlCollection.Item(int)]
+swift: {this}[{0}]
+
+# ---- the controls ----
+
+[new Label()]
+swift: CSLabel()
+[new Button()]
+swift: CSButton()
+[new Panel()]
+[new FlowLayoutPanel()]
+[new GroupBox()]
+swift: CSPanel()
+[new TextBox()]
+swift: CSTextBox()
+[TextBox.Multiline]
+[TextBoxBase.Multiline]
+swift: {this}.multiline
+set: yes
+[TextBoxBase.ReadOnly]
+swift: {this}.readOnly
+set: yes
+[TextBox.PasswordChar]
+swift: {this}.passwordChar
+set: yes
+[TextBox.UseSystemPasswordChar]
+swift: {this}.password
+set: yes
+[TextBox.PlaceholderText]
+swift: {this}.placeholder
+set: yes
+[TextBoxBase.MaxLength]
+swift: {this}.maxLength
+set: yes
+[TextBoxBase.Clear]
+swift: {this}.clear()
+[TextBoxBase.AppendText(string)]
+swift: {this}.appendText({0})
+[TextBoxBase.Lines]
+swift: CS.lines({this}.text)
+[TextBoxBase.SelectAll]
+swift: CS.unused({this})
+note: SwiftUI cannot select text by itself.
+[new CheckBox()]
+swift: CSCheckBox()
+[CheckBox.Checked]
+swift: {this}.checked
+set: yes
+[new RadioButton()]
+swift: CSRadioButton()
+[RadioButton.Checked]
+swift: {this}.checked
+set: yes
+[new ComboBox()]
+swift: CSComboBox()
+[new ListBox()]
+swift: CSListBox()
+[ComboBox.Items]
+[ListBox.Items]
+swift: {this}.items
+[ComboBox.SelectedIndex]
+[ListControl.SelectedIndex]
+[ListBox.SelectedIndex]
+swift: {this}.selectedIndex
+set: yes
+[ComboBox.SelectedItem]
+[ListBox.SelectedItem]
+swift: {this}.selectedItem
+set: yes
+flags: optional
+[ComboBox.ObjectCollection.Add(object)]
+[ListBox.ObjectCollection.Add(object)]
+swift: {this}.add({0?})
+flags: exits
+[ComboBox.ObjectCollection.AddRange(object[])]
+[ListBox.ObjectCollection.AddRange(object[])]
+swift: {this}.addRange({0})
+[ComboBox.ObjectCollection.Clear]
+[ListBox.ObjectCollection.Clear]
+swift: {this}.clear()
+[ComboBox.ObjectCollection.Remove(object)]
+[ListBox.ObjectCollection.Remove(object)]
+swift: {this}.remove({0?})
+[ComboBox.ObjectCollection.RemoveAt(int)]
+[ListBox.ObjectCollection.RemoveAt(int)]
+swift: {this}.removeAt({0})
+[ComboBox.ObjectCollection.Count]
+[ListBox.ObjectCollection.Count]
+swift: {this}.count
+[ComboBox.ObjectCollection.Contains(object)]
+[ListBox.ObjectCollection.Contains(object)]
+swift: {this}.contains({0?})
+[ComboBox.ObjectCollection.Item(int)]
+[ListBox.ObjectCollection.Item(int)]
+swift: {this}[{0}]
+[new NumericUpDown()]
+swift: CSNumeric()
+[NumericUpDown.Value]
+swift: {this}.value
+set: yes
+[NumericUpDown.Minimum]
+swift: {this}.minimum
+set: yes
+[NumericUpDown.Maximum]
+swift: {this}.maximum
+set: yes
+[NumericUpDown.Increment]
+swift: {this}.increment
+set: yes
+[new TrackBar()]
+swift: CSSlider()
+[new ProgressBar()]
+swift: CSProgress()
+[TrackBar.Value]
+[ProgressBar.Value]
+swift: {this}.value
+set: yes
+[TrackBar.Minimum]
+[ProgressBar.Minimum]
+swift: {this}.minimum
+set: yes
+[TrackBar.Maximum]
+[ProgressBar.Maximum]
+swift: {this}.maximum
+set: yes
+[ProgressBar.Step]
+swift: {this}.step
+set: yes
+[ProgressBar.PerformStep]
+swift: {this}.performStep()
+[new DateTimePicker()]
+swift: CSDatePicker()
+[DateTimePicker.Value]
+swift: {this}.value
+set: yes
+[new Timer()]
+swift: CSTimer()
+[Timer.Interval]
+swift: {this}.interval
+set: yes
+note: Timers in Swift count in seconds. The helper converts the milliseconds.
+[Timer.Enabled]
+swift: {this}.enabled
+set: yes
+[Timer.Start]
+swift: {this}.start()
+[Timer.Stop]
+swift: {this}.stop()
+
+# ---- events ({value} is the method) ----
+
+[event Control.Click]
+[event Button.Click]
+swift: {this}.click.append({value})
+[event Control.TextChanged]
+swift: {this}.textChanged.append({value})
+[event CheckBox.CheckedChanged]
+[event RadioButton.CheckedChanged]
+[event ComboBox.SelectedIndexChanged]
+[event ListBox.SelectedIndexChanged]
+[event NumericUpDown.ValueChanged]
+[event TrackBar.ValueChanged]
+[event TrackBar.Scroll]
+[event DateTimePicker.ValueChanged]
+swift: {this}.changed.append({value})
+[event Form.Load]
+[event Form.Shown]
+swift: {this}.load.append({value})
+[event Timer.Tick]
+swift: {this}.tick.append({value})
+[event Form.FormClosing]
+[event Form.FormClosed]
+unsupported: An iPhone app is not told when it is closed by the user.
+instead: Save when something changes.
+[event Control.KeyDown]
+[event Control.KeyUp]
+[event Control.KeyPress]
+[event Control.MouseDown]
+[event Control.MouseUp]
+[event Control.MouseMove]
+[event Control.MouseEnter]
+[event Control.MouseLeave]
+[event Control.Paint]
+[event Control.Resize]
+[event Control.DoubleClick]
+unsupported: Mouse, key and paint events do not exist on a phone.
+instead: Use Click and TextChanged, or a gesture in SwiftUI.
+
+# ---- dialogs and other parts ----
+
+[type OpenFileDialog]
+[type SaveFileDialog]
+[type FolderBrowserDialog]
+[type FileDialog]
+unsupported: The code cannot wait until the user has chosen a file.
+instead: Use .fileImporter or .fileExporter in SwiftUI.
+[type ColorDialog]
+[type FontDialog]
+unsupported: The code cannot wait until the user has chosen.
+instead: Use ColorPicker in SwiftUI.
+[type Clipboard]
+swift: UIPasteboard
+import: UIKit
+[Clipboard.SetText(string)]
+swift: UIPasteboard.general.string = {0}
+import: UIKit
+[Clipboard.GetText()]
+swift: (UIPasteboard.general.string ?? "")
+import: UIKit
+note: iOS asks the user if the app may paste.
+[type DataGridView]
+[type ListView]
+[type TreeView]
+unsupported: Tables and trees are not converted.
+instead: Use List or Table in SwiftUI.
+[type PictureBox]
+unsupported: Pictures are not converted.
+instead: Use Image in SwiftUI.
+[type TabControl]
+[type TabPage]
+unsupported: Tabs are not converted.
+instead: Use TabView in SwiftUI.
+[type MenuStrip]
+[type ContextMenuStrip]
+[type ToolStrip]
+[type ToolStripMenuItem]
+[type StatusStrip]
+unsupported: Menus and bars of a window are not converted.
+instead: Use .toolbar and Menu in SwiftUI.
+[type NotifyIcon]
+unsupported: A phone has no tray.
+instead: Use local notifications (UNUserNotificationCenter).
+[type WebBrowser]
+unsupported: Not converted.
+instead: Use WKWebView.
+[type RichTextBox]
+unsupported: Text with several styles is not converted.
+instead: Use a TextBox with Multiline.
+[type TableLayoutPanel]
+[type SplitContainer]
+unsupported: Not converted.
+instead: Use a Panel or FlowLayoutPanel.
+
+# ---- System.Drawing: only what controls need ----
+
+namespace: System.Drawing
+
+[type Color]
+swift: CSColor
+default: CSColor(0, 0, 0)
+[Color.FromArgb(int, int, int)]
+swift: CSColor({0}, {1}, {2})
+[Color.FromArgb(int, int, int, int)]
+swift: CSColor({1}, {2}, {3}, {0})
+[Color.R]
+swift: UInt8({this}.r)
+[Color.G]
+swift: UInt8({this}.g)
+[Color.B]
+swift: UInt8({this}.b)
+[Color.A]
+swift: UInt8({this}.a)
+[Color.Black]
+swift: CSColor(0, 0, 0)
+[Color.White]
+swift: CSColor(255, 255, 255)
+[Color.Red]
+swift: CSColor(255, 0, 0)
+[Color.Green]
+swift: CSColor(0, 128, 0)
+[Color.Blue]
+swift: CSColor(0, 0, 255)
+[Color.Yellow]
+swift: CSColor(255, 255, 0)
+[Color.Orange]
+swift: CSColor(255, 165, 0)
+[Color.Gray]
+swift: CSColor(128, 128, 128)
+[Color.LightGray]
+swift: CSColor(211, 211, 211)
+[Color.DarkGray]
+swift: CSColor(169, 169, 169)
+[Color.LightBlue]
+swift: CSColor(173, 216, 230)
+[Color.DarkBlue]
+swift: CSColor(0, 0, 139)
+[Color.LightGreen]
+swift: CSColor(144, 238, 144)
+[Color.DarkGreen]
+swift: CSColor(0, 100, 0)
+[Color.DarkRed]
+swift: CSColor(139, 0, 0)
+[Color.Purple]
+swift: CSColor(128, 0, 128)
+[Color.Pink]
+swift: CSColor(255, 192, 203)
+[Color.Brown]
+swift: CSColor(165, 42, 42)
+[Color.Transparent]
+swift: CSColor(255, 255, 255, 0)
+[type Point]
+swift: CSPoint
+default: CSPoint(0, 0)
+[new Point(int, int)]
+swift: CSPoint({0}, {1})
+[Point.X]
+swift: {this}.x
+set: yes
+[Point.Y]
+swift: {this}.y
+set: yes
+[type Size]
+swift: CSSize
+default: CSSize(0, 0)
+[new Size(int, int)]
+swift: CSSize({0}, {1})
+[Size.Width]
+swift: {this}.width
+set: yes
+[Size.Height]
+swift: {this}.height
+set: yes
+[type Font]
+swift: CSFont
+flags: class
+note: The size is kept. Fonts of Windows such as Segoe UI do not exist on an iPhone, so the system font is used.
+[new Font(string, float)]
+swift: CSFont({0}, {1})
+[new Font(string, float, FontStyle)]
+swift: CSFont({0}, {1}, {2})
+[type FontStyle]
+swift: FontStyle
+default: FontStyle([])
+[Font.Size]
+swift: {this}.size

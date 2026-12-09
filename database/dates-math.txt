@@ -1,0 +1,439 @@
+# Dates, times, Math, Random, Guid and Stopwatch.
+
+namespace: System
+
+[DateTime.Now]
+[DateTime.UtcNow]
+[DateTimeOffset.Now]
+[DateTimeOffset.UtcNow]
+swift: Date()
+import: Foundation
+[DateTime.Today]
+swift: Calendar.current.startOfDay(for: Date())
+import: Foundation
+[DateTime.MinValue]
+swift: Date.distantPast
+import: Foundation
+[DateTime.MaxValue]
+swift: Date.distantFuture
+import: Foundation
+[new DateTime(int, int, int)]
+swift: CS.date({0}, {1}, {2})
+[new DateTime(int, int, int, int, int, int)]
+swift: CS.date({0}, {1}, {2}, {3}, {4}, {5})
+[DateTime.Year]
+swift: Calendar.current.component(.year, from: {this})
+import: Foundation
+[DateTime.Month]
+swift: Calendar.current.component(.month, from: {this})
+import: Foundation
+[DateTime.Day]
+swift: Calendar.current.component(.day, from: {this})
+import: Foundation
+[DateTime.Hour]
+swift: Calendar.current.component(.hour, from: {this})
+import: Foundation
+[DateTime.Minute]
+swift: Calendar.current.component(.minute, from: {this})
+import: Foundation
+[DateTime.Second]
+swift: Calendar.current.component(.second, from: {this})
+import: Foundation
+[DateTime.Millisecond]
+swift: (Calendar.current.component(.nanosecond, from: {this}) / 1_000_000)
+import: Foundation
+[DateTime.DayOfYear]
+swift: (Calendar.current.ordinality(of: .day, in: .year, for: {this}) ?? 1)
+import: Foundation
+[DateTime.DayOfWeek]
+swift: DayOfWeek(rawValue: Calendar.current.component(.weekday, from: {this}) - 1)!
+import: Foundation
+[DateTime.Date]
+swift: Calendar.current.startOfDay(for: {this})
+import: Foundation
+[DateTime.TimeOfDay]
+swift: CS.difference({this}, Calendar.current.startOfDay(for: {this}))
+import: Foundation
+[DateTime.AddDays]
+swift: CS.addDays({this}, {0})
+[DateTime.AddHours]
+swift: {this}.addingTimeInterval({0} * 3600)
+import: Foundation
+[DateTime.AddMinutes]
+swift: {this}.addingTimeInterval({0} * 60)
+import: Foundation
+[DateTime.AddSeconds]
+swift: {this}.addingTimeInterval({0})
+import: Foundation
+[DateTime.AddMilliseconds]
+swift: {this}.addingTimeInterval({0} / 1000)
+import: Foundation
+[DateTime.AddMonths]
+swift: Calendar.current.date(byAdding: .month, value: {0}, to: {this})!
+import: Foundation
+[DateTime.AddYears]
+swift: Calendar.current.date(byAdding: .year, value: {0}, to: {this})!
+import: Foundation
+[DateTime.Add]
+swift: {this}.addingTimeInterval({0}.totalSeconds)
+import: Foundation
+[DateTime.Subtract(DateTime)]
+swift: CS.difference({this}, {0})
+[DateTime.op_Subtraction(DateTime, DateTime)]
+swift: CS.difference({0}, {1})
+[DateTime.op_Subtraction(DateTime, TimeSpan)]
+swift: {0}.addingTimeInterval(-{1}.totalSeconds)
+import: Foundation
+[DateTime.op_Addition(DateTime, TimeSpan)]
+swift: {0}.addingTimeInterval({1}.totalSeconds)
+import: Foundation
+[DateTime.op_LessThan]
+swift: ({0} < {1})
+[DateTime.op_LessThanOrEqual]
+swift: ({0} <= {1})
+[DateTime.op_GreaterThan]
+swift: ({0} > {1})
+[DateTime.op_GreaterThanOrEqual]
+swift: ({0} >= {1})
+[DateTime.op_Equality]
+swift: ({0} == {1})
+[DateTime.op_Inequality]
+swift: ({0} != {1})
+[DateTime.CompareTo(DateTime)]
+swift: CS.order({this}, {0})
+[DateTime.Equals(DateTime)]
+swift: ({this} == {0})
+[DateTime.ToString(string)]
+[DateTime.ToString(string, IFormatProvider)]
+swift: CS.format({this}, {0})
+[DateTime.ToShortDateString]
+swift: CS.format({this}, "d")
+[DateTime.ToLongDateString]
+swift: CS.format({this}, "D")
+[DateTime.ToShortTimeString]
+swift: CS.format({this}, "t")
+[DateTime.ToLongTimeString]
+swift: CS.format({this}, "T")
+[DateTime.ToLocalTime]
+[DateTime.ToUniversalTime]
+swift: {this}
+note: A Swift Date has no time zone. It is always shown in the time zone of the phone, so text made from a UTC time differs from C#.
+[DateTime.Parse(string)]
+[DateTime.Parse(string, IFormatProvider)]
+swift: CS.parseDate({0})
+flags: throws
+note: Swift tries the common ways to write a date: 2024-12-31, 12/31/2024 and ISO 8601, with or without a time.
+[DateTime.ParseExact(string, string, IFormatProvider)]
+swift: CS.parseDate({0}, {1})
+flags: throws
+[DateTime.TryParse(string, DateTime)]
+swift: CS.tryParse({0?}, {1})
+[DateTime.DaysInMonth]
+swift: CS.daysInMonth({0}, {1})
+[DateTime.IsLeapYear]
+swift: (CS.daysInMonth({0}, 2) == 29)
+[DateTime.Ticks]
+[DateTime.Kind]
+[DateTime.SpecifyKind]
+[DateTime.FromFileTime]
+[DateTime.ToFileTime]
+[type TimeZoneInfo]
+[type DateOnly]
+[type TimeOnly]
+unsupported: A Swift Date works in another way.
+instead: Use DateTime and TimeSpan without ticks or time zones.
+[DateTimeOffset.ToUnixTimeSeconds]
+swift: Int({this}.timeIntervalSince1970.rounded(.down))
+import: Foundation
+[DateTimeOffset.ToUnixTimeMilliseconds]
+swift: Int(({this}.timeIntervalSince1970 * 1000).rounded(.down))
+import: Foundation
+[DateTimeOffset.FromUnixTimeSeconds]
+swift: Date(timeIntervalSince1970: Double({0}))
+import: Foundation
+[DateTimeOffset.FromUnixTimeMilliseconds]
+swift: Date(timeIntervalSince1970: Double({0}) / 1000)
+import: Foundation
+
+[new TimeSpan(int, int, int)]
+swift: TimeSpan(Double({0} * 3600 + {1} * 60 + {2}))
+[new TimeSpan(int, int, int, int)]
+swift: TimeSpan(Double({0} * 86400 + {1} * 3600 + {2} * 60 + {3}))
+[TimeSpan.Zero]
+swift: TimeSpan(0)
+[TimeSpan.FromDays(double)]
+swift: TimeSpan({0} * 86400)
+[TimeSpan.FromDays(int)]
+swift: TimeSpan(Double({0}) * 86400)
+[TimeSpan.FromHours(double)]
+swift: TimeSpan({0} * 3600)
+[TimeSpan.FromHours(int)]
+swift: TimeSpan(Double({0}) * 3600)
+[TimeSpan.FromMinutes(double)]
+swift: TimeSpan({0} * 60)
+[TimeSpan.FromMinutes(long)]
+swift: TimeSpan(Double({0}) * 60)
+[TimeSpan.FromSeconds(double)]
+swift: TimeSpan({0})
+[TimeSpan.FromSeconds(long)]
+swift: TimeSpan(Double({0}))
+[TimeSpan.FromMilliseconds(double)]
+swift: TimeSpan({0} / 1000)
+[TimeSpan.FromMilliseconds(long)]
+[TimeSpan.FromMilliseconds(long, long)]
+swift: TimeSpan(Double({0}) / 1000)
+[TimeSpan.Days]
+swift: {this}.days
+[TimeSpan.Hours]
+swift: {this}.hours
+[TimeSpan.Minutes]
+swift: {this}.minutes
+[TimeSpan.Seconds]
+swift: {this}.seconds
+[TimeSpan.Milliseconds]
+swift: {this}.milliseconds
+[TimeSpan.TotalDays]
+swift: ({this}.totalSeconds / 86400)
+[TimeSpan.TotalHours]
+swift: ({this}.totalSeconds / 3600)
+[TimeSpan.TotalMinutes]
+swift: ({this}.totalSeconds / 60)
+[TimeSpan.TotalSeconds]
+swift: {this}.totalSeconds
+[TimeSpan.TotalMilliseconds]
+swift: {this}.totalMilliseconds
+[TimeSpan.Add]
+[TimeSpan.op_Addition]
+swift: CS.addTimes([{*}])
+[TimeSpan.ToString(string)]
+swift: CS.format({this}, {0})
+[TimeSpan.op_Subtraction]
+swift: TimeSpan({0}.totalSeconds - {1}.totalSeconds)
+[TimeSpan.op_LessThan]
+swift: ({0}.totalSeconds < {1}.totalSeconds)
+[TimeSpan.op_LessThanOrEqual]
+swift: ({0}.totalSeconds <= {1}.totalSeconds)
+[TimeSpan.op_GreaterThan]
+swift: ({0}.totalSeconds > {1}.totalSeconds)
+[TimeSpan.op_GreaterThanOrEqual]
+swift: ({0}.totalSeconds >= {1}.totalSeconds)
+[TimeSpan.op_Equality]
+swift: ({0} == {1})
+
+[Math.PI]
+swift: Double.pi
+[Math.E]
+swift: M_E
+import: Foundation
+[Math.Abs]
+[Math.Abs(decimal)]
+swift: Swift.abs({0})
+[Math.Max]
+swift: Swift.max({0}, {1})
+[Math.Min]
+swift: Swift.min({0}, {1})
+[Math.Clamp]
+swift: Swift.min(Swift.max({0}, {1}), {2})
+[Math.Pow]
+swift: pow({0}, {1})
+import: Foundation
+[Math.Sqrt]
+swift: {0}.squareRoot()
+[Math.Cbrt]
+swift: cbrt({0})
+import: Foundation
+[Math.Floor(double)]
+swift: {0}.rounded(.down)
+[Math.Ceiling(double)]
+swift: {0}.rounded(.up)
+[Math.Truncate(double)]
+swift: {0}.rounded(.towardZero)
+[Math.Floor(decimal)]
+swift: CS.floor({0})
+[Math.Ceiling(decimal)]
+swift: (-CS.floor(-{0}))
+[Math.Truncate(decimal)]
+swift: CS.truncate({0})
+[Math.Round(double)]
+swift: {0}.rounded(.toNearestOrEven)
+[Math.Round(double, int)]
+swift: CS.round({0}, {1})
+[Math.Round(double, MidpointRounding)]
+swift: CS.round({0}, 0, {1})
+[Math.Round(double, int, MidpointRounding)]
+swift: CS.round({0}, {1}, {2})
+[Math.Round(decimal)]
+swift: CS.round({0}, 0)
+[Math.Round(decimal, int)]
+swift: CS.round({0}, {1})
+[Math.Round(decimal, int, MidpointRounding)]
+swift: CS.round({0}, {1}, {2})
+[Math.Sign]
+swift: CS.order({0}, 0)
+[Math.Sin]
+swift: sin({0})
+import: Foundation
+[Math.Cos]
+swift: cos({0})
+import: Foundation
+[Math.Tan]
+swift: tan({0})
+import: Foundation
+[Math.Asin]
+swift: asin({0})
+import: Foundation
+[Math.Acos]
+swift: acos({0})
+import: Foundation
+[Math.Atan]
+swift: atan({0})
+import: Foundation
+[Math.Atan2]
+swift: atan2({0}, {1})
+import: Foundation
+[Math.Exp]
+swift: exp({0})
+import: Foundation
+[Math.Log(double)]
+swift: log({0})
+import: Foundation
+[Math.Log(double, double)]
+swift: (log({0}) / log({1}))
+import: Foundation
+[Math.Log10]
+swift: log10({0})
+import: Foundation
+[Math.Log2]
+swift: log2({0})
+import: Foundation
+
+[new Random()]
+swift: CSRandom()
+[new Random(int)]
+swift: CSRandom({0})
+[Random.Shared]
+swift: CSRandom()
+[Random.Next()]
+swift: {this}.next(0, Int(Int32.max))
+[Random.Next(int)]
+swift: {this}.next(0, {0})
+[Random.Next(int, int)]
+swift: {this}.next({0}, {1})
+[Random.NextDouble]
+swift: {this}.nextDouble()
+
+[Guid.NewGuid]
+swift: UUID()
+import: Foundation
+[Guid.Empty]
+swift: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+import: Foundation
+[Guid.ToString()]
+swift: {this}.uuidString.lowercased()
+[Guid.ToString(string)]
+swift: CS.guid({this}, {0})
+[Guid.Parse(string)]
+swift: CS.parseGuid({0})
+flags: throws
+[Guid.op_Equality]
+swift: ({0} == {1})
+[Guid.op_Inequality]
+swift: ({0} != {1})
+
+[Enum.ToString()]
+swift: {this}.description
+[Enum.HasFlag]
+swift: {this}.contains({0})
+[Enum.Parse(string)]
+swift: CS.parseEnum({0}, {T0}.self)
+flags: throws
+[Enum.Parse(string, bool)]
+swift: CS.parseEnum({0}, {T0}.self, ignoreCase: {1})
+flags: throws
+[Enum.TryParse(string, TEnum)]
+swift: CS.tryParseEnum({0?}, {1})
+[Enum.TryParse(string, bool, TEnum)]
+swift: CS.tryParseEnum({0?}, {2}, ignoreCase: {1})
+[Enum.GetValues()]
+swift: Array({T0}.allCases)
+[Enum.GetNames()]
+swift: {T0}.allCases.map({ x in x.description })
+[Enum.IsDefined(TEnum)]
+swift: {T0}.allCases.contains({0})
+[Enum.GetValues(Type)]
+[Enum.GetNames(Type)]
+[Enum.Parse(Type, string)]
+[Enum.Parse(Type, string, bool)]
+[Enum.IsDefined(Type, object)]
+unsupported: Swift needs to know the enum when it is compiled.
+instead: Use the form with < >: Enum.GetValues<Color>().
+
+namespace: System.Globalization
+
+[CultureInfo.InvariantCulture]
+[CultureInfo.CurrentCulture]
+[CultureInfo.CurrentUICulture]
+swift: Locale(identifier: "en_US_POSIX")
+import: Foundation
+[new CultureInfo(string)]
+[CultureInfo.GetCultureInfo(string)]
+swift: Locale(identifier: {0})
+import: Foundation
+
+namespace: System.Diagnostics
+
+[type Stopwatch]
+swift: Stopwatch
+flags: class
+[new Stopwatch()]
+swift: Stopwatch()
+[Stopwatch.StartNew]
+swift: Stopwatch.startNew()
+[Stopwatch.Start]
+swift: {this}.start()
+[Stopwatch.Stop]
+swift: {this}.stop()
+[Stopwatch.Reset]
+swift: {this}.reset()
+[Stopwatch.Restart]
+swift: {this}.restart()
+[Stopwatch.Elapsed]
+swift: {this}.elapsed
+[Stopwatch.ElapsedMilliseconds]
+swift: Int({this}.elapsed.totalMilliseconds)
+[Stopwatch.IsRunning]
+swift: {this}.isRunning
+
+# ---- hashes ----
+
+namespace: System.Security.Cryptography
+
+[SHA256.HashData(byte[])]
+swift: Array(SHA256.hash(data: {0}))
+import: CryptoKit
+[SHA512.HashData(byte[])]
+swift: Array(SHA512.hash(data: {0}))
+import: CryptoKit
+[SHA1.HashData(byte[])]
+swift: Array(Insecure.SHA1.hash(data: {0}))
+import: CryptoKit
+[MD5.HashData(byte[])]
+swift: Array(Insecure.MD5.hash(data: {0}))
+import: CryptoKit
+[type SHA256]
+[type SHA512]
+[type SHA1]
+[type MD5]
+[type HashAlgorithm]
+unsupported: Making a hash object first is not converted.
+instead: Use SHA256.HashData(bytes) and similar.
+[type Aes]
+[type RSA]
+[type HMACSHA256]
+[type RNGCryptoServiceProvider]
+[type RandomNumberGenerator]
+[type ProtectedData]
+[type CryptoStream]
+[type Rfc2898DeriveBytes]
+unsupported: Encryption is not converted, because a small difference makes it unsafe.
+instead: Use CryptoKit or CommonCrypto in Swift, and check it against known results.

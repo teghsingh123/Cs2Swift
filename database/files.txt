@@ -1,0 +1,283 @@
+# Files, folders and paths.
+
+namespace: System.IO
+
+[File.ReadAllText(string)]
+swift: CS.readText({0})
+flags: throws
+note: An app can only read its own folders and files in the app. Paths such as C:\ do not exist on an iPhone.
+[File.ReadAllText(string, Encoding)]
+swift: CS.readText({0}, {1})
+flags: throws
+note: An app can only read its own folders and files in the app. Paths such as C:\ do not exist on an iPhone.
+[File.ReadAllTextAsync(string, CancellationToken)]
+swift: CS.later({ try CS.readText({0}) })
+flags: async throws
+[File.ReadAllLines(string)]
+[File.ReadLines(string)]
+swift: CS.readLines({0})
+flags: throws
+note: An app can only read its own folders and files in the app. Paths such as C:\ do not exist on an iPhone.
+[File.ReadAllLinesAsync(string, CancellationToken)]
+swift: CS.later({ try CS.readLines({0}) })
+flags: async throws
+[File.ReadAllBytes(string)]
+swift: CS.readBytes({0})
+flags: throws
+[File.WriteAllText(string, string)]
+swift: CS.writeText({0}, {1})
+flags: throws
+note: An app can only write in its own folders, such as Documents. Paths such as C:\ do not exist on an iPhone.
+[File.WriteAllText(string, string, Encoding)]
+swift: CS.writeText({0}, {1}, {2})
+flags: throws
+[File.WriteAllTextAsync(string, string, CancellationToken)]
+swift: CS.later({ try CS.writeText({0}, {1}) })
+flags: async throws
+[File.WriteAllLines(string, IEnumerable)]
+[File.WriteAllLines(string, string[])]
+swift: CS.writeLines({0}, {1})
+flags: throws
+[File.WriteAllBytes(string, byte[])]
+swift: CS.writeBytes({0}, {1})
+flags: throws
+[File.AppendAllText(string, string)]
+swift: CS.appendText({0}, {1})
+flags: throws
+[File.AppendAllLines(string, IEnumerable)]
+swift: CS.appendText({0}, {1}.map({ x in x + "\n" }).joined())
+flags: throws
+[File.Exists]
+swift: CS.fileExists({0?})
+[File.Delete]
+swift: CS.deleteFile({0})
+flags: throws
+[File.Copy(string, string)]
+swift: CS.copyFile({0}, {1})
+flags: throws
+[File.Copy(string, string, bool)]
+swift: CS.copyFile({0}, {1}, overwrite: {2})
+flags: throws
+[File.Move(string, string)]
+swift: CS.moveFile({0}, {1})
+flags: throws
+[File.Move(string, string, bool)]
+swift: CS.moveFile({0}, {1}, overwrite: {2})
+flags: throws
+[File.GetLastWriteTime(string)]
+swift: CS.fileDate({0})
+flags: throws
+[File.OpenText]
+swift: StreamReader({0})
+flags: throws
+[File.CreateText]
+swift: StreamWriter({0})
+flags: throws
+[File.AppendText]
+swift: StreamWriter({0}, true)
+flags: throws
+[File.Open]
+[File.OpenRead]
+[File.OpenWrite]
+[File.Create]
+[type FileStream]
+[type MemoryStream]
+[type Stream]
+[type BinaryReader]
+[type BinaryWriter]
+[type BufferedStream]
+unsupported: Streams of bytes are not converted.
+instead: Use File.ReadAllBytes and File.WriteAllBytes, or StreamReader and StreamWriter for text.
+[File.GetAttributes]
+[File.SetAttributes]
+[File.SetLastWriteTime]
+[File.Encrypt]
+unsupported: iPhone files do not have these settings.
+instead: Leave this out.
+
+[Directory.Exists]
+swift: CS.folderExists({0?})
+[Directory.CreateDirectory(string)]
+swift: CS.createFolder({0})
+flags: throws exits
+[Directory.Delete(string)]
+swift: CS.deleteFolder({0}, false)
+flags: throws
+[Directory.Delete(string, bool)]
+swift: CS.deleteFolder({0}, {1})
+flags: throws
+[Directory.GetFiles(string)]
+[Directory.EnumerateFiles(string)]
+swift: CS.files({0})
+flags: throws
+[Directory.GetFiles(string, string)]
+[Directory.EnumerateFiles(string, string)]
+swift: CS.files({0}, {1})
+flags: throws
+[Directory.GetFiles(string, string, SearchOption)]
+[Directory.EnumerateFiles(string, string, SearchOption)]
+swift: CS.files({0}, {1}, deep: {2})
+flags: throws
+[Directory.GetDirectories(string)]
+[Directory.EnumerateDirectories(string)]
+swift: CS.folders({0})
+flags: throws
+[SearchOption.AllDirectories]
+swift: true
+[SearchOption.TopDirectoryOnly]
+swift: false
+[type SearchOption]
+swift: Bool
+[Directory.GetCurrentDirectory]
+swift: FileManager.default.currentDirectoryPath
+import: Foundation
+note: On an iPhone this is "/", where nothing can be written. Use Documents.
+[Directory.SetCurrentDirectory]
+[Directory.GetLogicalDrives]
+[Directory.GetParent]
+[type DriveInfo]
+[type FileSystemWatcher]
+unsupported: This has no iPhone form.
+instead: Use full paths in the Documents folder.
+[type DirectoryInfo]
+[type FileInfo]
+[type FileSystemInfo]
+unsupported: These objects are not converted.
+instead: Use the static methods of File, Directory and Path with the path as text.
+
+[Path.Combine(string, string)]
+swift: CS.path([{0}, {1}])
+[Path.Combine(string, string, string)]
+swift: CS.path([{0}, {1}, {2}])
+[Path.Combine(string[])]
+swift: CS.path({0})
+[Path.GetFileName(string)]
+swift: ({0} as NSString).lastPathComponent
+import: Foundation
+note: Swift splits paths at / and not at \.
+[Path.GetFileNameWithoutExtension(string)]
+swift: (({0} as NSString).lastPathComponent as NSString).deletingPathExtension
+import: Foundation
+note: Swift splits paths at / and not at \.
+[Path.GetExtension(string)]
+swift: CS.fileExtension({0})
+[Path.GetDirectoryName(string)]
+swift: ({0} as NSString).deletingLastPathComponent
+import: Foundation
+note: Swift splits paths at / and not at \.
+[Path.ChangeExtension]
+swift: CS.changeExtension({0}, {1})
+[Path.GetFullPath(string)]
+swift: URL(fileURLWithPath: {0}).standardizedFileURL.path
+import: Foundation
+[Path.GetTempPath]
+swift: NSTemporaryDirectory()
+import: Foundation
+[Path.GetTempFileName]
+swift: CS.tempFile()
+[Path.GetRandomFileName]
+swift: (UUID().uuidString.prefix(8) + ".tmp")
+import: Foundation
+[Path.IsPathRooted(string)]
+swift: {0}.hasPrefix("/")
+[Path.DirectorySeparatorChar]
+swift: ("/" as Unicode.Scalar)
+[Path.GetInvalidFileNameChars]
+swift: (["/", ":", "\0"] as [Unicode.Scalar])
+
+[type TextReader]
+[type StreamReader]
+swift: StreamReader
+dispose: {this}.close()
+flags: class
+[new StreamReader(string)]
+swift: StreamReader({0})
+flags: throws
+note: Swift reads the whole file at once.
+[StreamReader.ReadLine]
+swift: {this}.readLine()
+flags: optional
+[StreamReader.ReadToEnd]
+swift: {this}.readToEnd()
+[StreamReader.EndOfStream]
+swift: {this}.endOfStream
+[StreamReader.Close]
+swift: {this}.close()
+[TextReader.Dispose()]
+swift: {this}.close()
+[TextReader.ReadLine]
+swift: {this}.readLine()
+flags: optional
+[type TextWriter]
+[type StreamWriter]
+swift: StreamWriter
+dispose: {this}.close()
+flags: class
+[new StreamWriter(string)]
+swift: StreamWriter({0})
+flags: throws
+[new StreamWriter(string, bool)]
+swift: StreamWriter({0}, {1})
+flags: throws
+[TextWriter.Write]
+swift: {this}.write({0:s})
+[TextWriter.WriteLine()]
+swift: {this}.write("\n")
+[TextWriter.WriteLine]
+swift: {this}.write({0:s} + "\n")
+[StreamWriter.Flush()]
+[TextWriter.Flush()]
+swift: {this}.flush()
+[StreamWriter.Close]
+[TextWriter.Close]
+[TextWriter.Dispose()]
+swift: {this}.close()
+[type StringReader]
+[type StringWriter]
+unsupported: Not converted.
+instead: Use text.Split('\n') to read, and a StringBuilder to write.
+
+namespace: System
+
+[Environment.NewLine]
+swift: "\n"
+note: \n on an iPhone, \r\n on Windows.
+[Environment.GetFolderPath(SpecialFolder)]
+swift: CS.folder({0})
+note: An iPhone app has its own Documents, Library and Caches folder. Desktop and other Windows folders become Documents.
+[Environment.CurrentDirectory]
+swift: FileManager.default.currentDirectoryPath
+import: Foundation
+note: On an iPhone this is "/", where nothing can be written. Use Documents.
+[AppDomain.BaseDirectory]
+[AppContext.BaseDirectory]
+swift: Bundle.main.bundlePath
+import: Foundation
+note: The folder of the app can be read but not written.
+[AppDomain.CurrentDomain]
+swift: ()
+[type AppDomain]
+swift: Void
+[Environment.TickCount]
+[Environment.TickCount64]
+swift: Int(ProcessInfo.processInfo.systemUptime * 1000)
+import: Foundation
+[Environment.ProcessorCount]
+swift: ProcessInfo.processInfo.processorCount
+import: Foundation
+[Environment.Exit]
+unsupported: An iPhone app must not close itself.
+instead: Return from the method.
+[Environment.GetEnvironmentVariable]
+[Environment.SetEnvironmentVariable]
+[Environment.ExpandEnvironmentVariables]
+[Environment.GetCommandLineArgs]
+[Environment.MachineName]
+[Environment.UserName]
+[Environment.UserDomainName]
+[Environment.OSVersion]
+[Environment.Version]
+[Environment.Is64BitOperatingSystem]
+[Environment.SystemDirectory]
+unsupported: This is about the Windows PC, and has no meaning on an iPhone.
+instead: Use UIDevice.current for the name and version of the phone.

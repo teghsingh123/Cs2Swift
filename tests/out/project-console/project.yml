@@ -1,0 +1,47 @@
+# XcodeGen turns this into an Xcode project on GitHub's Mac, so you need no Mac yourself.
+name: App15realistic
+
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    iOS: "16.0"
+
+targets:
+  App15realistic:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    info:
+      # XcodeGen writes this file from the lines below.
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: "15-realistic"
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        # An iPhone blocks http:// addresses. If the app needs one, remove the # from these two lines.
+        # NSAppTransportSecurity:
+        #   NSAllowsArbitraryLoads: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        # Keep this the same, so that a new build replaces the app that is on the phone.
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.App15realistic
+        PRODUCT_NAME: App15realistic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        # Not signed here; AltStore or SideStore signs it with your Apple ID when it installs the app.
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""

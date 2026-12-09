@@ -1,0 +1,632 @@
+# string, char, StringBuilder, Console, Convert and Encoding.
+# {this} and {0}, {1}... are the object and the arguments. {0:s} is the argument as text, {0?} may be nil.
+
+[string.Length]
+swift: CS.length({this})
+[string.Item]
+swift: CS.at({this}, {0})
+[string.Empty]
+swift: ""
+[string.ToUpper]
+[string.ToUpperInvariant]
+swift: {this}.uppercased()
+[string.ToLower]
+[string.ToLowerInvariant]
+swift: {this}.lowercased()
+[string.Trim()]
+swift: {this}.trimmingCharacters(in: .whitespacesAndNewlines)
+import: Foundation
+[string.Trim(char)]
+swift: CS.trim({this}, [{0}])
+[string.Trim(char[])]
+swift: CS.trim({this}, {0})
+[string.TrimStart()]
+swift: CS.trim({this}, nil, end: false)
+[string.TrimStart(char)]
+swift: CS.trim({this}, [{0}], end: false)
+[string.TrimStart(char[])]
+swift: CS.trim({this}, {0}, end: false)
+[string.TrimEnd()]
+swift: CS.trim({this}, nil, start: false)
+[string.TrimEnd(char)]
+swift: CS.trim({this}, [{0}], start: false)
+[string.TrimEnd(char[])]
+swift: CS.trim({this}, {0}, start: false)
+[string.Substring(int)]
+swift: CS.substring({this}, {0})
+note: If the position is past the end, the app stops. C# throws an error that can be caught.
+[string.Substring(int, int)]
+swift: CS.substring({this}, {0}, {1})
+note: If the part goes past the end, the app stops. C# throws an error that can be caught.
+[string.Remove(int)]
+swift: CS.slice({this}, 0, {0})
+[string.Remove(int, int)]
+swift: CS.remove({this}, {0}, {1})
+[string.Insert]
+swift: CS.insert({this}, {0}, {1})
+[string.Contains(string)]
+swift: CS.contains({this}, {0})
+[string.Contains(char)]
+swift: {this}.unicodeScalars.contains({0})
+[string.Contains(string, StringComparison)]
+swift: (CS.indexOf({this}, {0}, comparison: {1}) >= 0)
+[string.StartsWith(string)]
+swift: CS.startsWith({this}, {0})
+[string.StartsWith(char)]
+swift: ({this}.unicodeScalars.first == {0})
+[string.StartsWith(string, StringComparison)]
+swift: CS.startsWith({this}, {0}, {1})
+[string.EndsWith(string)]
+swift: CS.endsWith({this}, {0})
+[string.EndsWith(char)]
+swift: ({this}.unicodeScalars.last == {0})
+[string.EndsWith(string, StringComparison)]
+swift: CS.endsWith({this}, {0}, {1})
+[string.IndexOf(string)]
+swift: CS.indexOf({this}, {0})
+[string.IndexOf(char)]
+swift: CS.indexOf({this}, String({0}))
+[string.IndexOf(string, int)]
+swift: CS.indexOf({this}, {0}, from: {1})
+[string.IndexOf(char, int)]
+swift: CS.indexOf({this}, String({0}), from: {1})
+[string.IndexOf(string, StringComparison)]
+swift: CS.indexOf({this}, {0}, comparison: {1})
+[string.IndexOf(string, int, StringComparison)]
+swift: CS.indexOf({this}, {0}, from: {1}, comparison: {2})
+[string.LastIndexOf(string)]
+swift: CS.lastIndexOf({this}, {0})
+[string.LastIndexOf(char)]
+swift: CS.lastIndexOf({this}, String({0}))
+[string.IndexOfAny(char[])]
+swift: CS.indexOfAny({this}, {0})
+[string.Replace(string, string)]
+swift: {this}.replacingOccurrences(of: {0}, with: {1})
+import: Foundation
+[string.Replace(char, char)]
+swift: {this}.replacingOccurrences(of: String({0}), with: String({1}))
+import: Foundation
+[string.Replace(string, string, StringComparison)]
+swift: CS.replace({this}, {0}, {1}, {2})
+[string.Split(char[])]
+swift: CS.split({this}, {0})
+[string.Split(char, StringSplitOptions)]
+swift: CS.split({this}, [{0}], options: {1})
+[string.Split(char[], StringSplitOptions)]
+swift: CS.split({this}, {0}, options: {1})
+[string.Split(char[], int)]
+swift: CS.split({this}, {0}, count: {1})
+[string.Split(char, int, StringSplitOptions)]
+swift: CS.split({this}, [{0}], count: {1}, options: {2})
+[string.Split(string, StringSplitOptions)]
+swift: CS.split({this}, texts: [{0}], options: {1})
+[string.Split(string[], StringSplitOptions)]
+swift: CS.split({this}, texts: {0}, options: {1})
+[string.ToCharArray()]
+swift: Array({this}.unicodeScalars)
+[string.PadLeft(int)]
+swift: CS.padLeft({this}, {0})
+[string.PadLeft(int, char)]
+swift: CS.padLeft({this}, {0}, {1})
+[string.PadRight(int)]
+swift: CS.padRight({this}, {0})
+[string.PadRight(int, char)]
+swift: CS.padRight({this}, {0}, {1})
+[string.ToString()]
+swift: {this}
+[string.Equals(string)]
+swift: ({this} == {0?})
+[string.Equals(string, StringComparison)]
+swift: (CS.compare({this}, {0?}, {1}) == 0)
+[string.Equals(string, string)]
+swift: ({0?} == {1?})
+[string.Equals(string, string, StringComparison)]
+swift: (CS.compare({0?}, {1?}, {2}) == 0)
+[string.CompareTo(string)]
+swift: CS.compare({this}, {0?}, .currentCulture)
+[string.Compare(string, string)]
+swift: CS.compare({0?}, {1?}, .currentCulture)
+[string.Compare(string, string, bool)]
+swift: CS.compare({0?}, {1?}, {2} ? .currentCultureIgnoreCase : .currentCulture)
+[string.Compare(string, string, bool, CultureInfo)]
+swift: CS.compare({0?}, {1?}, {2} ? .currentCultureIgnoreCase : .currentCulture)
+[string.Compare(string, string, StringComparison)]
+swift: CS.compare({0?}, {1?}, {2})
+[string.CompareOrdinal(string, string)]
+swift: CS.compare({0?}, {1?}, .ordinal)
+[string.IsNullOrEmpty]
+swift: CS.isNullOrEmpty({0?})
+[string.IsNullOrWhiteSpace]
+swift: CS.isNullOrWhiteSpace({0?})
+[string.Join(string, string[])]
+swift: {1}.joined(separator: {0})
+[string.Join(string, object[])]
+[string.Join(string, IEnumerable)]
+swift: CS.join({0}, {1})
+[string.Join(char, string[])]
+swift: {1}.joined(separator: String({0}))
+[string.Join(char, object[])]
+swift: CS.join(String({0}), {1})
+[string.Concat(string, string)]
+swift: (CS.str({0?}) + CS.str({1?}))
+[string.Concat(string, string, string)]
+swift: (CS.str({0?}) + CS.str({1?}) + CS.str({2?}))
+[string.Concat(string[])]
+swift: {0}.joined()
+[string.Concat(IEnumerable)]
+[string.Concat(object[])]
+swift: CS.join("", {0})
+[string.Format(string, object)]
+swift: CS.formatText({0}, [{1?}])
+[string.Format(string, object, object)]
+swift: CS.formatText({0}, [{1?}, {2?}])
+[string.Format(string, object, object, object)]
+swift: CS.formatText({0}, [{1?}, {2?}, {3?}])
+[string.Format(string, object[])]
+swift: CS.formatText({0}, {1})
+[string.Format(IFormatProvider, string, object)]
+swift: CS.formatText({1}, [{2?}])
+[string.Format(IFormatProvider, string, object[])]
+swift: CS.formatText({1}, {2})
+[new string(char, int)]
+swift: String(repeating: String({0}), count: {1})
+[new string(char[])]
+swift: CS.text({0})
+[new string(char[], int, int)]
+swift: CS.text(Array({0}[{1}..<{1} + {2}]))
+[string.Normalize]
+swift: {this}.precomposedStringWithCanonicalMapping
+import: Foundation
+
+# ---- every object ----
+
+[object.ToString()]
+swift: {this:s}
+[object.Equals(object)]
+swift: CS.same({this}, {0?})
+[object.Equals(object, object)]
+swift: CS.same({0?}, {1?})
+[object.ReferenceEquals]
+swift: CS.same({0?}, {1?})
+note: Two equal structs or texts count as the same in Swift.
+[object.GetHashCode]
+swift: CS.hash({this})
+note: Swift gives other hash codes every time the app runs. Do not save them.
+[object.GetType]
+swift: type(of: {this} as Any)
+[new object()]
+swift: NSObject()
+import: Foundation
+namespace: System.Reflection
+[MemberInfo.Name]
+swift: String(describing: {this})
+namespace: System
+[Type.Name]
+swift: String(describing: {this})
+[Type.FullName]
+unsupported: Swift types have no namespace.
+instead: Use Name.
+namespace:
+
+# ---- char ----
+
+[char.IsDigit(char)]
+[char.IsNumber(char)]
+swift: ({0}.properties.numericType == .decimal)
+[char.IsLetter(char)]
+swift: {0}.properties.isAlphabetic
+[char.IsLetterOrDigit(char)]
+swift: CS.isLetterOrDigit({0})
+[char.IsWhiteSpace(char)]
+swift: {0}.properties.isWhitespace
+[char.IsUpper(char)]
+swift: {0}.properties.isUppercase
+[char.IsLower(char)]
+swift: {0}.properties.isLowercase
+[char.IsPunctuation(char)]
+swift: CharacterSet.punctuationCharacters.contains({0})
+import: Foundation
+[char.IsSymbol(char)]
+swift: CharacterSet.symbols.contains({0})
+import: Foundation
+[char.IsControl(char)]
+swift: CharacterSet.controlCharacters.contains({0})
+import: Foundation
+[char.IsAsciiDigit]
+swift: CharacterSet(charactersIn: "0"..."9").contains({0})
+import: Foundation
+[char.ToUpper(char)]
+[char.ToUpperInvariant]
+swift: CS.upper({0})
+[char.ToLower(char)]
+[char.ToLowerInvariant]
+swift: CS.lower({0})
+[char.GetNumericValue(char)]
+swift: ({0}.properties.numericValue ?? -1)
+[char.ToString()]
+swift: String({this})
+[char.ToString(char)]
+swift: String({0})
+[char.Equals(char)]
+swift: ({this} == {0})
+[char.CompareTo(char)]
+swift: (Int({this}.value) - Int({0}.value))
+[char.MinValue]
+swift: ("\0" as Unicode.Scalar)
+
+# ---- numbers as text, and back ----
+
+[int.Parse(string)]
+[long.Parse(string)]
+swift: CS.parseInt({0})
+flags: throws
+[int.Parse(string, IFormatProvider)]
+swift: CS.parseInt({0})
+flags: throws
+[short.Parse(string)]
+[byte.Parse(string)]
+[uint.Parse(string)]
+[ulong.Parse(string)]
+[sbyte.Parse(string)]
+[ushort.Parse(string)]
+swift: {R}(CS.parseInt({0}))
+flags: throws
+[int.Parse(string, NumberStyles)]
+[long.Parse(string, NumberStyles)]
+swift: CS.parseInt({0}, radix: {1}.contains(.allowHexSpecifier) ? 16 : 10)
+flags: throws
+[int.TryParse(string, int)]
+[long.TryParse(string, long)]
+swift: CS.tryParse({0?}, {1})
+iflet: Int({0}.trimmingCharacters(in: .whitespaces))
+import: Foundation
+[double.Parse(string)]
+[double.Parse(string, IFormatProvider)]
+swift: CS.parseDouble({0})
+flags: throws
+[float.Parse(string)]
+[float.Parse(string, IFormatProvider)]
+swift: Float(CS.parseDouble({0}))
+flags: throws
+[double.TryParse(string, double)]
+swift: CS.tryParse({0?}, {1})
+iflet: CS.toDouble({0})
+[double.TryParse(string, NumberStyles, IFormatProvider, double)]
+swift: CS.tryParse({0?}, {3})
+iflet: CS.toDouble({0})
+[decimal.Parse(string)]
+[decimal.Parse(string, IFormatProvider)]
+swift: CS.parseDecimal({0})
+flags: throws
+[decimal.TryParse(string, decimal)]
+swift: CS.tryParse({0?}, {1})
+[bool.Parse(string)]
+swift: CS.parseBool({0})
+flags: throws
+[bool.TryParse(string, bool)]
+swift: CS.tryParse({0?}, {1})
+[int.ToString(string)]
+[long.ToString(string)]
+[short.ToString(string)]
+[byte.ToString(string)]
+[uint.ToString(string)]
+[ulong.ToString(string)]
+[double.ToString(string)]
+[float.ToString(string)]
+[decimal.ToString(string)]
+[int.ToString(string, IFormatProvider)]
+[double.ToString(string, IFormatProvider)]
+[decimal.ToString(string, IFormatProvider)]
+swift: CS.format({this}, {0})
+[int.ToString(IFormatProvider)]
+[double.ToString(IFormatProvider)]
+[decimal.ToString(IFormatProvider)]
+swift: CS.str({this})
+[int.CompareTo(int)]
+[long.CompareTo(long)]
+[double.CompareTo(double)]
+[decimal.CompareTo(decimal)]
+[float.CompareTo(float)]
+swift: CS.order({this}, {0})
+[int.Equals(int)]
+[long.Equals(long)]
+[double.Equals(double)]
+[decimal.Equals(decimal)]
+[bool.Equals(bool)]
+swift: ({this} == {0})
+[int.MaxValue]
+swift: Int(Int32.max)
+[int.MinValue]
+swift: Int(Int32.min)
+[long.MaxValue]
+swift: Int.max
+[long.MinValue]
+swift: Int.min
+[byte.MaxValue]
+swift: UInt8.max
+[uint.MaxValue]
+swift: UInt32.max
+[ulong.MaxValue]
+swift: UInt64.max
+[short.MaxValue]
+swift: Int16.max
+[short.MinValue]
+swift: Int16.min
+[double.MaxValue]
+swift: Double.greatestFiniteMagnitude
+[double.MinValue]
+swift: (-Double.greatestFiniteMagnitude)
+[double.Epsilon]
+swift: Double.leastNonzeroMagnitude
+[double.NaN]
+swift: Double.nan
+[double.PositiveInfinity]
+swift: Double.infinity
+[double.NegativeInfinity]
+swift: (-Double.infinity)
+[double.IsNaN]
+[float.IsNaN]
+swift: {0}.isNaN
+[double.IsInfinity]
+swift: {0}.isInfinite
+[double.IsFinite]
+swift: {0}.isFinite
+[float.MaxValue]
+swift: Float.greatestFiniteMagnitude
+[float.MinValue]
+swift: (-Float.greatestFiniteMagnitude)
+[decimal.Zero]
+swift: (0 as Decimal)
+[decimal.One]
+swift: (1 as Decimal)
+[decimal.Round(decimal)]
+swift: CS.round({0}, 0)
+[decimal.Round(decimal, int)]
+swift: CS.round({0}, {1})
+[decimal.Truncate]
+swift: CS.truncate({0})
+[decimal.Floor]
+swift: CS.floor({0})
+
+namespace: System
+
+[Convert.ToInt32(string)]
+[Convert.ToInt64(string)]
+swift: CS.parseInt({0})
+flags: throws
+[Convert.ToInt32(double)]
+swift: Int({0}.rounded(.toNearestOrEven))
+[Convert.ToInt32(char)]
+swift: Int({0}.value)
+[Convert.ToInt32(bool)]
+swift: ({0} ? 1 : 0)
+[Convert.ToInt32(decimal)]
+swift: CS.int(CS.round({0}, 0))
+[Convert.ToInt32(long)]
+[Convert.ToInt64(int)]
+swift: {0}
+[Convert.ToInt32(string, int)]
+swift: CS.parseInt({0}, radix: {1})
+flags: throws
+[Convert.ToDouble(string)]
+[Convert.ToDouble(string, IFormatProvider)]
+swift: CS.parseDouble({0})
+flags: throws
+[Convert.ToDouble(object)]
+swift: CS.parseDouble(CS.str({0?}))
+note: Works for numbers and text. For null and true/false it fails; C# gives 0 and 1.
+flags: throws
+[Convert.ToInt32(object)]
+[Convert.ToInt64(object)]
+swift: CS.parseInt(CS.str({0?}))
+note: Works for whole numbers and text. For null, true/false and numbers with decimals it fails; C# gives 0, 1 and the rounded number.
+flags: throws
+[Convert.ToDouble(int)]
+swift: Double({0})
+[Convert.ToDouble(decimal)]
+swift: CS.double({0})
+[Convert.ToDecimal(string)]
+swift: CS.parseDecimal({0})
+flags: throws
+[Convert.ToDecimal(int)]
+[Convert.ToDecimal(double)]
+swift: Decimal({0})
+[Convert.ToBoolean(string)]
+swift: CS.parseBool({0})
+flags: throws
+[Convert.ToBoolean(int)]
+swift: ({0} != 0)
+[Convert.ToChar(int)]
+swift: CS.char({0})
+[Convert.ToByte(string, int)]
+swift: UInt8(CS.parseInt({0}, radix: {1}))
+flags: throws
+[Convert.ToString(int, int)]
+swift: String({0}, radix: {1})
+[Convert.ToString(object, IFormatProvider)]
+[Convert.ToString(int, IFormatProvider)]
+[Convert.ToString(double, IFormatProvider)]
+[Convert.ToString(object)]
+[Convert.ToString(int)]
+[Convert.ToString(double)]
+[Convert.ToString(bool)]
+swift: CS.str({0?})
+[Convert.ToBase64String(byte[])]
+swift: Data({0}).base64EncodedString()
+import: Foundation
+[Convert.FromBase64String]
+swift: CS.fromBase64({0})
+flags: throws
+[Convert.ToHexString(byte[])]
+swift: CS.hex({0})
+[Convert.FromHexString(string)]
+swift: CS.fromHex({0})
+flags: throws
+[BitConverter.ToString(byte[])]
+swift: CS.hex({0}, "-")
+
+# ---- StringBuilder ----
+
+namespace: System.Text
+
+[new StringBuilder()]
+swift: StringBuilder()
+[new StringBuilder(int)]
+swift: StringBuilder()
+[new StringBuilder(string)]
+swift: StringBuilder({0})
+[StringBuilder.Append]
+swift: {this}.append({0:s})
+[StringBuilder.Append(char, int)]
+swift: {this}.append(String(repeating: String({0}), count: {1}))
+[StringBuilder.Append(string, int, int)]
+swift: {this}.append(CS.substring({0}, {1}, {2}))
+[StringBuilder.AppendLine()]
+swift: {this}.append("\n")
+note: Lines end with \n in Swift. On Windows, C# uses \r\n here.
+[StringBuilder.AppendLine(string)]
+swift: {this}.append({0:s} + "\n")
+note: Lines end with \n in Swift. On Windows, C# uses \r\n here.
+[StringBuilder.AppendFormat(string, object)]
+swift: {this}.append(CS.formatText({0}, [{1?}]))
+[StringBuilder.AppendFormat(string, object, object)]
+swift: {this}.append(CS.formatText({0}, [{1?}, {2?}]))
+[StringBuilder.AppendFormat(string, object[])]
+swift: {this}.append(CS.formatText({0}, {1}))
+[StringBuilder.Insert(int, string)]
+swift: {this}.insert({0}, {1})
+[StringBuilder.Remove(int, int)]
+swift: {this}.remove({0}, {1})
+[StringBuilder.Replace(string, string)]
+swift: {this}.replace({0}, {1})
+[StringBuilder.Replace(char, char)]
+swift: {this}.replace(String({0}), String({1}))
+[StringBuilder.Clear]
+swift: {this}.clear()
+[StringBuilder.ToString()]
+swift: {this}.text
+[StringBuilder.ToString(int, int)]
+swift: CS.substring({this}.text, {0}, {1})
+[StringBuilder.Length]
+swift: {this}.length
+set: yes
+[StringBuilder.Item]
+swift: CS.at({this}.text, {0})
+
+# ---- Encoding ----
+
+[Encoding.UTF8]
+[Encoding.Default]
+swift: String.Encoding.utf8
+import: Foundation
+[Encoding.ASCII]
+swift: String.Encoding.ascii
+import: Foundation
+[Encoding.Unicode]
+swift: String.Encoding.utf16LittleEndian
+import: Foundation
+[Encoding.Latin1]
+swift: String.Encoding.isoLatin1
+import: Foundation
+[Encoding.GetBytes(string)]
+swift: [UInt8]({0}.data(using: {this}, allowLossyConversion: true) ?? Data())
+import: Foundation
+[Encoding.GetString(byte[])]
+swift: CS.decode({0}, {this})
+[Encoding.GetString(byte[], int, int)]
+swift: CS.decode(Array({0}[{1}..<{1} + {2}]), {this})
+[Encoding.GetByteCount(string)]
+swift: {0}.lengthOfBytes(using: {this})
+import: Foundation
+[new UTF8Encoding()]
+[new UTF8Encoding(bool)]
+swift: String.Encoding.utf8
+import: Foundation
+[type UTF8Encoding]
+swift: String.Encoding
+
+# ---- Console ----
+
+namespace: System
+
+[Console.WriteLine()]
+swift: print()
+[Console.WriteLine]
+swift: print({0:s})
+[Console.WriteLine(char[])]
+swift: print(CS.text({0}))
+[Console.WriteLine(string, object)]
+swift: print(CS.formatText({0}, [{1?}]))
+[Console.WriteLine(string, object, object)]
+swift: print(CS.formatText({0}, [{1?}, {2?}]))
+[Console.WriteLine(string, object, object, object)]
+swift: print(CS.formatText({0}, [{1?}, {2?}, {3?}]))
+[Console.WriteLine(string, object[])]
+swift: print(CS.formatText({0}, {1}))
+[Console.Write]
+swift: print({0:s}, terminator: "")
+[Console.Write(string, object)]
+swift: print(CS.formatText({0}, [{1?}]), terminator: "")
+[Console.Write(string, object, object)]
+swift: print(CS.formatText({0}, [{1?}, {2?}]), terminator: "")
+[Console.Write(string, object[])]
+swift: print(CS.formatText({0}, {1}), terminator: "")
+[Console.ReadLine]
+swift: CS.inputLine()
+flags: optional
+note: "Make iPhone project" shows a box to type in, and the program waits for it. An app with windows has no such box and gets null.
+[Console.ReadKey]
+swift: CS.inputKey()
+note: On an iPhone the user types something and taps Send. The first letter counts as the key.
+[ConsoleKeyInfo.KeyChar]
+swift: {this}.keyChar
+[ConsoleKeyInfo.Key]
+[ConsoleKeyInfo.Modifiers]
+unsupported: Keys such as the arrows do not exist on an iPhone.
+instead: Use KeyChar, or Console.ReadLine.
+[Console.Clear]
+swift: print("\u{1B}[2J", terminator: "")
+[Console.ResetColor]
+swift: CS.unused(nil)
+note: Text has no colors on the screen of the app. This does nothing.
+[Console.ForegroundColor]
+[Console.BackgroundColor]
+set: none
+note: Text has no colors on the screen of the app.
+unsupported: Text has no colors on the screen of the app.
+instead: Keep the color in a variable of your own.
+[Console.Title]
+[Console.CursorVisible]
+[Console.OutputEncoding]
+[Console.InputEncoding]
+set: none
+note: Not needed on an iPhone.
+unsupported: An iPhone app has no console window.
+instead: Remove it.
+[Console.Read]
+[Console.KeyAvailable]
+[Console.In]
+unsupported: An iPhone app has no console to type in.
+instead: Use a TextField in SwiftUI, and run the rest of the code from a Button.
+[Console.SetCursorPosition]
+[Console.CursorLeft]
+[Console.CursorTop]
+[Console.WindowWidth]
+[Console.WindowHeight]
+[Console.Beep]
+[Console.CancelKeyPress]
+unsupported: An iPhone app has no console window.
+instead: Show text in a SwiftUI Text, with .foregroundColor for colors.
+[Console.Error]
+[Console.Out]
+unsupported: An iPhone app has no separate error output.
+instead: Use Console.WriteLine.
+namespace: System.Diagnostics
+[Debug.WriteLine(string)]
+[Debug.WriteLine(object)]
+[Trace.WriteLine(string)]
+swift: print({0:s})
+[Debug.Assert(bool)]
+swift: assert({0})
+[Debug.Assert(bool, string)]
+swift: assert({0}, {1})

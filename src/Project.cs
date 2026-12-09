@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Cs2Swift
+{
+    /// <summary>
+    /// Writes everything an iPhone app needs around the converted Swift. Windows cannot compile for iOS,
+    /// so the folder has a GitHub Actions workflow that does it on a Mac.
+    /// The files come from database\iphone; __NAME__ and similar words in them are filled in here.
+    /// </summary>
+    public static class IPhoneProject
+    {
+        /// <param name="icon">An .ico file for the app, or null.</param>
+        /// <returns>The errors, if any.</returns>
+        public static List<string> Write(string home, Result r, string folder, string name, string icon)
+        {
+            string id = Regex.Replace(name, @"[^A-Za-z0-9]", "");
+            if (id == "" || char.IsDigit(id[0])) id = "App" + id;
+            if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any() && !File.Exists(Path.Combine(folder, "project.yml")))
+                return new List<string> { "This folder has other things in it. Choose a new or empty folder: " + folder };
+            Bitmap picture = null;
+            if (icon != null)
+            {
+                if (!File.Exists(icon)) return new List<string> { "The icon was not found: " + icon };
+                // A picture that was only renamed to .ico does not work; a real one starts with 0 0 1 0.
+                var start = new byte[4];
+                using (var s = File.OpenRead(icon)) s.ReadExactly(start);
+                if (start[0] != 0 || start[1] != 0 || start[2] != 1 || start[3] != 0) return new List<string> { Path.GetFileName(icon) + " is not a real .ico file. If it is a renamed picture, convert it to .ico first." };
+                picture = Largest(icon);
+            }
+            string template = Path.Combine(home, "database", "iphone");
+            foreach (var f in Directory.GetFiles(template, "*", SearchOption.AllDirectories))
+            {
+                string to = Path.Combine(folder, Path.GetRelativePath(template, f).Replace("_github", ".github").Replace("_gitignore", ".gitignore"));
+                Directory.CreateDirectory(Path.GetDirectoryName(to));
+                string text = File.ReadAllText(f).Replace("\r", "").Replace("__NAME__", id).Replace("__TITLE__", name.Replace("\"", "'")).Replace("__START__", r.Start ?? "print(\"Nothing to start: this code has no Main method.\")");
+                // The screen for a window of the program, or the one that shows what it prints.
+                text = Regex.Replace(text, r.UsesForms ? @"(?s)[ \t]*// IF CONSOLE\n.*?// END\n" : @"(?s)[ \t]*// IF FORMS\n.*?// END\n", "");
+                text = Regex.Replace(text, @"[ \t]*// (IF (CONSOLE|FORMS)|END)\n", "");
+                File.WriteAllText(to, text, new UTF8Encoding(false));
+            }
+            File.WriteAllText(Path.Combine(folder, "Sources", "Converted.swift"), r.Code, new UTF8Encoding(false));
+            string icons = Path.Combine(folder, "Sources", "Assets.xcassets", "AppIcon.appiconset");
+            Directory.CreateDirectory(icons);
+            using (var full = Square(picture, name))
+            using (var m = new MemoryStream())
+            {
+                full.Save(m, ImageFormat.Png);      // Save with a file name fails when the path is long
+                File.WriteAllBytes(Path.Combine(icons, "icon.png"), m.ToArray());
+            }
+            picture?.Dispose();
+            return new List<string>();
+        }
+
+        static Bitmap Largest(string file)
+        {
+            // Icons keep their 256 pixel picture as a PNG, which the Icon class does not always pick.
+            byte[] b = File.ReadAllBytes(file);
+            int count = BitConverter.ToUInt16(b, 4), best = -1, size = -1;
+            for (int i = 0; i < count; i++) { int w = b[6 + i * 16] == 0 ? 256 : b[6 + i * 16]; if (w > size) { size = w; best = i; } }
+            int length = BitConverter.ToInt32(b, 6 + best * 16 + 8), at = BitConverter.ToInt32(b, 6 + best * 16 + 12);
+            if (b[at] == 0x89 && b[at + 1] == 'P') using (var m = new MemoryStream(b, at, length)) using (var p = new Bitmap(m)) return new Bitmap(p);
+            using (var i = new Icon(file, size, size)) return i.ToBitmap();
+        }
+
+        /// <summary>iPhones want 1024 x 1024 without see-through parts.</summary>
+        static Bitmap Square(Bitmap picture, string name)
+        {
+            var full = new Bitmap(1024, 1024, PixelFormat.Format24bppRgb);
+            using var g = Graphics.FromImage(full);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(picture != null ? Color.White : Color.FromArgb(240, 81, 56));
+            if (picture != null) g.DrawImage(picture, new Rectangle(0, 0, 1024, 1024));
+            else
+            {
+                using var font = new Font("Segoe UI", 560, FontStyle.Bold, GraphicsUnit.Pixel);
+                using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                g.DrawString(name.Substring(0, 1).ToUpperInvariant(), font, Brushes.White, new RectangleF(0, 0, 1024, 1024), center);
+            }
+            return full;
+        }
+    }
+}

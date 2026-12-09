@@ -1,0 +1,8 @@
+True 13 3 False True
+one;two;three;
+a.txt,b.log 1 2 1
+.txt a a.md True
+<a1><b>
+not found
+AB66
+False

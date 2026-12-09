@@ -1,0 +1,29 @@
+[Hello, World][Hello, World  ][  Hello, World]16
+HELLO, WORLDhello, worldWorldHello
+4 8 8 -1 7
+True True True True
+HeLLo, WorLdHell0, W0rldHello!, WorldHelloWorld
+a|b||c 4 a| b|c
+one|two|three x|y
+007[ab   ]  ab
+H d l Hell World
+True True True True
+-1 1 True True
+-----abxy
+4 3 1 a65
+abcpath3
+True True False B True False 1 True
+cbaJello
+>b1c2.5
+1->
+0
+44.5 7 2 4 255
+True 12 False 0 True 1.25
+1234.5
+1,234,567.89 1234 25.6% 00042 FF 00ff $1,234.50
+2 0.12 1,234.57 005 .5 12 12.3% -5.5 1.23E+004
+a 1.2 a     42|{}
+1 and two
+1010 aGk= hi 2
+no line
+True x1 3 1.15

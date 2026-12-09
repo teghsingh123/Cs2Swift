@@ -1,0 +1,140 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+
+namespace Cs2Swift
+{
+    class Window : Form
+    {
+        readonly TextBox source = Box(), code = Box(), bad = Box(), notes = Box();
+        readonly Label status = new Label { AutoSize = true, Margin = new Padding(12, 9, 0, 0) };
+        readonly string home = AppContext.BaseDirectory;
+        string file;
+        Result last;
+
+        static TextBox Box()
+        {
+            return new TextBox { Multiline = true, ScrollBars = ScrollBars.Both, WordWrap = false, AcceptsTab = true, AcceptsReturn = true, MaxLength = 0, Dock = DockStyle.Fill, Font = new Font("Consolas", 10f) };
+        }
+
+        Button Add(Control bar, string text, Action a)
+        {
+            var b = new Button { Text = text, AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
+            b.Click += (s, e) => Try(a);
+            bar.Controls.Add(b);
+            return b;
+        }
+
+        void Try(Action a) { try { a(); } catch (Exception x) { MessageBox.Show(this, x.Message, "cs2swift", MessageBoxButtons.OK, MessageBoxIcon.Error); } }
+
+        static Control Titled(string title, Control c)
+        {
+            var g = new Panel { Dock = DockStyle.Fill };
+            g.Controls.Add(c);
+            g.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 22, TextAlign = ContentAlignment.MiddleLeft });
+            return g;
+        }
+
+        Window()
+        {
+            Text = "C# to Swift";
+            Font = SystemFonts.MessageBoxFont;
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            ClientSize = new Size(1200, 760);
+            StartPosition = FormStartPosition.CenterScreen;
+            code.ReadOnly = bad.ReadOnly = notes.ReadOnly = true;
+            code.BackColor = bad.BackColor = notes.BackColor = SystemColors.Window;
+            AllowDrop = true;
+            DragEnter += (s, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy; };
+            DragDrop += (s, e) => Try(() => Open(((string[])e.Data.GetData(DataFormats.FileDrop))[0]));
+
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4) };
+            Add(bar, "Open C#...", () => { using (var d = new OpenFileDialog { Filter = "C# files|*.cs|All files|*.*" }) if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName); });
+            Add(bar, "Convert (F5)", Go);
+            Add(bar, "Copy Swift", () => { if (code.Text != "") Clipboard.SetText(code.Text); });
+            Add(bar, "Save Swift...", () => { if (Ready()) using (var d = new SaveFileDialog { Filter = "Swift file|*.swift", FileName = BaseName() + ".swift" }) if (d.ShowDialog(this) == DialogResult.OK) File.WriteAllText(d.FileName, last.Code, new UTF8Encoding(false)); });
+            Add(bar, "Make iPhone project...", Build);
+            Add(bar, "Copy report", () => { if (last != null && last.Report() != "") Clipboard.SetText(last.Report()); });
+            Add(bar, "Clear", () => { file = null; last = null; source.Text = code.Text = bad.Text = notes.Text = status.Text = ""; source.Focus(); });
+            bar.Controls.Add(status);
+
+            var top = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 75 };
+            top.Panel1.Controls.Add(Titled("C# (paste here, or drop a file)", source));
+            top.Panel2.Controls.Add(Titled("Swift", code));
+            var bottom = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 75 };
+            bottom.Panel1.Controls.Add(Titled("Unsupported", bad));
+            bottom.Panel2.Controls.Add(Titled("Notes (works differently in Swift)", notes));
+            var all = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+            all.Panel1.Controls.Add(top);
+            all.Panel2.Controls.Add(bottom);
+            Controls.Add(all);
+            Controls.Add(bar);
+            Load += (s, e) => { all.SplitterDistance = all.Height * 2 / 3; top.SplitterDistance = top.Width * 45 / 100; bottom.SplitterDistance = bottom.Width / 2; };
+            KeyPreview = true;
+            KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.F5) Try(Go);
+                if (e.Control && e.KeyCode == Keys.A && ActiveControl != null) { foreach (var b in new[] { source, code, bad, notes }) if (b.Focused) b.SelectAll(); e.SuppressKeyPress = true; }
+            };
+        }
+
+        static string Crlf(string s) => s.Replace("\r\n", "\n").Replace("\n", "\r\n");
+        string BaseName() => Path.GetFileNameWithoutExtension(file ?? "Program");
+        void Open(string path) { source.Text = Crlf(File.ReadAllText(path)); file = path; Go(); BeginInvoke(() => source.Select(0, 0)); }
+
+        /// <summary>Converts again first, so that what is saved always matches the C# on screen.</summary>
+        bool Ready() { last = null; Go(); return last != null && last.Code != null; }
+
+        void Go()
+        {
+            if (source.Text.Trim() == "") return;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                // Loaded every time, so edits to the database count at once.
+                last = Converter.Convert_(Database.Load(home), source.Text, file == null ? "pasted C#" : Path.GetFileName(file), file);
+            }
+            finally { Cursor = Cursors.Default; }
+            UnknownLog.Add(home, last);
+            code.Text = Crlf(last.Code ?? "");
+            bad.Text = last.Unsupported();
+            notes.Text = last.Notes();
+            status.Text = last.Summary();
+            status.ForeColor = last.Complete ? Color.DarkGreen : Color.Firebrick;
+        }
+
+        void Build()
+        {
+            if (!Ready()) return;
+            using (var d = new SaveFileDialog { Title = "Name and place of the project folder", Filter = "Project folder|*", FileName = BaseName() + "-iPhone", OverwritePrompt = false })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                string icon = null;
+                var answer = MessageBox.Show(this, "Do you want to give the app an icon (.ico file)?", "Icon", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (answer == DialogResult.Cancel) return;
+                if (answer == DialogResult.Yes)
+                    using (var o = new OpenFileDialog { Title = "Choose an icon", Filter = "Icons|*.ico" })
+                    {
+                        if (o.ShowDialog(this) != DialogResult.OK) return;
+                        icon = o.FileName;
+                    }
+                var errors = IPhoneProject.Write(home, last, d.FileName, BaseName(), icon);
+                MessageBox.Show(this, errors.Count == 0 ? "Made " + d.FileName + "\n\nWindows cannot compile iPhone apps. README.md in that folder says how GitHub does it for you." : string.Join("\n", errors.Take(12)), "cs2swift");
+            }
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+            var w = new Window();
+            if (args.Length > 0) w.Load += (s, e) => w.Try(() => w.Open(args[0]));
+            Application.Run(w);
+        }
+    }
+}

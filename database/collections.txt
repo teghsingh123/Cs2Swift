@@ -1,0 +1,349 @@
+# Arrays, List, Dictionary, HashSet, Queue and Stack.
+# flags: mutates = changes the variable itself; equatable = the items must be comparable
+
+namespace: System
+
+[Array.Length]
+[Array.LongLength]
+swift: {this}.count
+[Array.GetLength]
+swift: CS.length({this}, {0})
+[Array.Sort(T[])]
+swift: CS.sort({&0})
+[Array.Sort(T[], Comparison)]
+swift: CS.sort({&0}, by: {1})
+[Array.Reverse(T[])]
+swift: {&0}
+unsupported: Array.Reverse changes the array in place.
+instead: Use array = array.Reverse().ToArray().
+[Array.IndexOf(T[], T)]
+swift: ({0}.firstIndex(of: {1}) ?? -1)
+flags: equatable
+[Array.Find]
+swift: {0}.first(where: {1})
+flags: optional
+[Array.FindAll]
+swift: {0}.filter({1})
+[Array.FindIndex(T[], Predicate)]
+swift: ({0}.firstIndex(where: {1}) ?? -1)
+[Array.Exists]
+swift: {0}.contains(where: {1})
+[Array.TrueForAll]
+swift: {0}.allSatisfy({1})
+[Array.ForEach]
+swift: {0}.forEach({1})
+[Array.ConvertAll]
+swift: {0}.map({1})
+[Array.Empty]
+swift: [{T0}]()
+[Array.Clone]
+swift: {this}
+[Array.Copy(Array, Array, int)]
+[Array.Copy(Array, int, Array, int, int)]
+[Array.CopyTo]
+[Array.Resize]
+[Array.Clear]
+[Array.Fill]
+unsupported: Methods that write into an existing array are not converted.
+instead: Use a for loop, or a List<T>.
+
+namespace: System.Collections.Generic
+
+# ---- List ----
+
+[new List()]
+swift: [{C0}]()
+[new List(int)]
+swift: [{C0}]()
+[new List(IEnumerable)]
+swift: [{C0}]({0})
+[List.Count]
+[ICollection.Count]
+[IReadOnlyCollection.Count]
+swift: {this}.count
+[List.Capacity]
+swift: {this}.capacity
+[List.Item]
+[IList.Item]
+[IReadOnlyList.Item]
+swift: {this}[{0}]
+set: yes
+[List.Add]
+[ICollection.Add]
+swift: {this}.append({0})
+flags: mutates
+[List.AddRange]
+swift: {this}.append(contentsOf: {0})
+flags: mutates
+[List.Insert]
+[IList.Insert]
+swift: {this}.insert({1}, at: {0})
+flags: mutates
+[List.InsertRange]
+swift: {this}.insert(contentsOf: {1}, at: {0})
+flags: mutates
+[List.Remove]
+[ICollection.Remove]
+swift: CS.remove({&this}, {0})
+flags: mutates equatable exits
+[List.RemoveAt]
+[IList.RemoveAt]
+swift: {this}.remove(at: {0})
+flags: mutates
+[List.RemoveRange]
+swift: {this}.removeSubrange({0}..<({0} + {1}))
+flags: mutates
+[List.RemoveAll]
+swift: CS.removeAll({&this}, where: {0})
+flags: mutates exits
+[List.Clear]
+[ICollection.Clear]
+swift: {this}.removeAll()
+flags: mutates
+[List.Contains]
+[ICollection.Contains]
+swift: {this}.contains({0})
+flags: equatable
+[List.IndexOf(T)]
+[IList.IndexOf]
+swift: ({this}.firstIndex(of: {0}) ?? -1)
+flags: equatable
+[List.LastIndexOf(T)]
+swift: ({this}.lastIndex(of: {0}) ?? -1)
+flags: equatable
+[List.Find]
+swift: {this}.first(where: {0})
+flags: optional
+[List.FindLast]
+swift: {this}.last(where: {0})
+flags: optional
+[List.FindAll]
+swift: {this}.filter({0})
+[List.FindIndex(Predicate)]
+swift: ({this}.firstIndex(where: {0}) ?? -1)
+[List.FindLastIndex(Predicate)]
+swift: ({this}.lastIndex(where: {0}) ?? -1)
+[List.Exists]
+swift: {this}.contains(where: {0})
+[List.TrueForAll]
+swift: {this}.allSatisfy({0})
+[List.ForEach]
+swift: {this}.forEach({0})
+[List.ConvertAll]
+swift: {this}.map({0})
+[List.Sort()]
+swift: CS.sort({&this})
+flags: mutates
+[List.Sort(Comparison)]
+swift: CS.sort({&this}, by: {0})
+flags: mutates
+[List.Sort(IComparer)]
+unsupported: Swift has no comparer objects.
+instead: Use list.Sort((a, b) => ...).
+[List.Reverse()]
+swift: {this}.reverse()
+flags: mutates
+[List.ToArray]
+swift: {this}
+[List.GetRange]
+swift: Array({this}[{0}..<({0} + {1})])
+[List.AsReadOnly]
+swift: {this}
+[List.BinarySearch(T)]
+unsupported: Swift has no binary search.
+instead: Use IndexOf.
+[List.CopyTo]
+unsupported: Methods that write into an existing array are not converted.
+instead: Use list.ToArray().
+
+# ---- Dictionary ----
+
+[new Dictionary()]
+[new Dictionary(int)]
+swift: [{C0}: {C1}]()
+[new Dictionary(IDictionary)]
+swift: {0}
+[Dictionary.Count]
+swift: {this}.count
+[Dictionary.Item]
+[IDictionary.Item]
+[IReadOnlyDictionary.Item]
+swift: {this}[{0}]!
+set: yes
+note: If the key is missing, the app stops. C# throws an error that can be caught. Use TryGetValue if the key may be missing.
+[Dictionary.Add]
+[IDictionary.Add]
+swift: CS.add({&this}, {0}, {1})
+flags: mutates throws
+[Dictionary.TryAdd]
+swift: CS.tryAdd({&this}, {0}, {1})
+flags: mutates exits
+[Dictionary.ContainsKey]
+[IDictionary.ContainsKey]
+[IReadOnlyDictionary.ContainsKey]
+swift: ({this}[{0}] != nil)
+[Dictionary.ContainsValue]
+swift: {this}.values.contains({0})
+flags: equatable
+[Dictionary.TryGetValue]
+[IDictionary.TryGetValue]
+[IReadOnlyDictionary.TryGetValue]
+swift: CS.tryGet({this}, {0}, {1})
+iflet: {this}[{0}]
+[CollectionExtensions.GetValueOrDefault(TKey)]
+swift: {this}[{0}]
+flags: optional
+[CollectionExtensions.GetValueOrDefault(TKey, TValue)]
+swift: ({this}[{0}] ?? {1})
+[Dictionary.Remove(TKey)]
+[IDictionary.Remove(TKey)]
+swift: ({this}.removeValue(forKey: {0}) != nil)
+flags: mutates
+[Dictionary.Clear]
+swift: {this}.removeAll()
+flags: mutates
+[Dictionary.Keys]
+[IDictionary.Keys]
+[IReadOnlyDictionary.Keys]
+swift: Array({this}.keys)
+note: The keys come in another order every time the app runs.
+[Dictionary.Values]
+[IDictionary.Values]
+[IReadOnlyDictionary.Values]
+swift: Array({this}.values)
+note: The values come in another order every time the app runs.
+[type Dictionary.KeyCollection]
+swift: [{T0}]
+flags: copies
+[type Dictionary.ValueCollection]
+swift: [{T1}]
+flags: copies
+[Dictionary.KeyCollection.Count]
+[Dictionary.ValueCollection.Count]
+swift: {this}.count
+[KeyValuePair.Key]
+swift: {this}.key
+[KeyValuePair.Value]
+swift: {this}.value
+[new KeyValuePair(TKey, TValue)]
+swift: (key: {0}, value: {1})
+
+# ---- HashSet ----
+
+[new HashSet()]
+[new HashSet(int)]
+swift: Set<{C0}>()
+[new HashSet(IEnumerable)]
+swift: Set<{C0}>({0})
+[HashSet.Count]
+swift: {this}.count
+[HashSet.Add]
+[ISet.Add]
+swift: {this}.insert({0}).inserted
+flags: mutates
+[HashSet.Remove]
+swift: ({this}.remove({0}) != nil)
+flags: mutates
+[HashSet.Contains]
+swift: {this}.contains({0})
+[HashSet.Clear]
+swift: {this}.removeAll()
+flags: mutates
+[HashSet.UnionWith]
+[ISet.UnionWith]
+swift: {this}.formUnion({0})
+flags: mutates
+[HashSet.IntersectWith]
+[ISet.IntersectWith]
+swift: {this}.formIntersection({0})
+flags: mutates
+[HashSet.ExceptWith]
+[ISet.ExceptWith]
+swift: {this}.subtract({0})
+flags: mutates
+[HashSet.IsSubsetOf]
+[ISet.IsSubsetOf]
+swift: {this}.isSubset(of: {0})
+[HashSet.IsSupersetOf]
+[ISet.IsSupersetOf]
+swift: {this}.isSuperset(of: {0})
+[HashSet.Overlaps]
+[ISet.Overlaps]
+swift: (!{this}.isDisjoint(with: {0}))
+[HashSet.SetEquals]
+swift: ({this} == Set({0}))
+[HashSet.RemoveWhere]
+swift: CS.removeWhere({&this}, {0})
+flags: mutates exits
+
+# ---- Queue and Stack ----
+
+[new Queue()]
+[new Queue(int)]
+[new Stack()]
+[new Stack(int)]
+swift: [{C0}]()
+[new Queue(IEnumerable)]
+[new Stack(IEnumerable)]
+swift: [{C0}]({0})
+[Queue.Count]
+[Stack.Count]
+swift: {this}.count
+[Queue.Enqueue]
+[Stack.Push]
+swift: {this}.append({0})
+flags: mutates
+[Queue.Dequeue]
+swift: {this}.removeFirst()
+flags: mutates exits
+note: If the queue is empty, the app stops. C# throws an error that can be caught.
+[Queue.Peek]
+swift: {this}.first!
+note: If the queue is empty, the app stops. C# throws an error that can be caught.
+[Stack.Pop]
+swift: {this}.removeLast()
+flags: mutates exits
+note: If the stack is empty, the app stops. C# throws an error that can be caught.
+[Stack.Peek]
+swift: {this}.last!
+note: If the stack is empty, the app stops. C# throws an error that can be caught.
+[Queue.TryDequeue]
+swift: CS.tryTake({&this}, {0}, first: true)
+flags: mutates
+[Stack.TryPop]
+swift: CS.tryTake({&this}, {0}, first: false)
+flags: mutates
+[Queue.Contains]
+[Stack.Contains]
+swift: {this}.contains({0})
+flags: equatable
+[Queue.Clear]
+[Stack.Clear]
+swift: {this}.removeAll()
+flags: mutates
+[Queue.ToArray]
+swift: {this}
+[Stack.ToArray]
+swift: Array({this}.reversed())
+
+namespace: System.Collections.ObjectModel
+
+[new ObservableCollection()]
+swift: [{C0}]()
+[Collection.Count]
+[ReadOnlyCollection.Count]
+swift: {this}.count
+[Collection.Item]
+swift: {this}[{0}]
+set: yes
+[ReadOnlyCollection.Item]
+swift: {this}[{0}]
+[Collection.Add]
+swift: {this}.append({0})
+flags: mutates
+[Collection.RemoveAt]
+swift: {this}.remove(at: {0})
+flags: mutates
+[Collection.Clear]
+swift: {this}.removeAll()
+flags: mutates

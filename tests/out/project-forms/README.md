@@ -1,0 +1,32 @@
+# 14-forms
+
+An iPhone app (iOS 16 or later), made from C# by cs2swift. You need a Windows PC, a cable, a free GitHub account and an Apple ID. You do not need a Mac.
+
+## 1. Let GitHub build it
+
+1. On github.com choose **New repository**. Give it a name and choose **Private**.
+2. Click **uploading an existing file** and drag in everything from this folder, including the `.github` folder. Click **Commit changes**.
+3. Open the **Actions** tab, choose **Build iPhone app**, then **Run workflow**.
+4. When it is green, open the run and download `App14forms-ipa` at the bottom. Unzip it: inside is `App14forms.ipa`, the app.
+
+A red cross means that the Swift has an error. Open the run to see the file and the line.
+
+A private repository has a limited number of free build minutes each month, and a Mac uses them up about ten times as fast as other machines. That is why a build only starts when you start it. GitHub shows what is left under Settings, Billing.
+
+## 2. Put it on the iPhone
+
+Use Sideloadly (sideloadly.io) or AltStore (altstore.io). Both sign the app with your own Apple ID. With Sideloadly:
+
+1. Install Sideloadly, and iTunes and iCloud from Apple's website (not the ones from the Microsoft Store).
+2. Connect the iPhone with the cable and tap **Trust** on it.
+3. Drag `App14forms.ipa` into Sideloadly, enter your Apple ID and click **Start**.
+4. On the iPhone, open Settings, General, VPN & Device Management, tap your Apple ID and trust it.
+5. If the iPhone asks for Developer Mode, turn it on in Settings, Privacy & Security, and restart.
+
+**With a free Apple ID the app stops opening after 7 days.** Install the same `.ipa` again and it works for another 7; what the app saved stays on the phone if you do not delete it first. AltStore can do this by itself while the PC is on the same Wi-Fi. A free Apple ID can have 3 of these apps on a phone at once. A paid Apple developer account makes it a year.
+
+## Files
+
+- `Sources/Converted.swift`: your program. Search it for `TODO` to find what could not be converted.
+- `Sources/App.swift`: starts the program and shows its screen. For a program without windows that is its text, with a box to type in when it asks for something.
+- `project.yml`: name, version and settings of the app. `Info.plist` is made from it during the build.

@@ -1,0 +1,213 @@
+# Types. The format is explained in README.md.
+# flags: copies = a C# class that Swift copies when it is assigned or passed on; class = compared with ===
+
+# ---- numbers and text (the converter knows these names; the entries hold the notes) ----
+
+[type int]
+swift: Int
+[type long]
+swift: Int
+[type short]
+swift: Int16
+[type byte]
+swift: UInt8
+[type sbyte]
+swift: Int8
+[type ushort]
+swift: UInt16
+[type uint]
+swift: UInt32
+[type ulong]
+swift: UInt64
+[type double]
+swift: Double
+[type float]
+swift: Float
+[type decimal]
+swift: Decimal
+note: Decimal keeps 38 digits in Swift, C# 28 or 29, so a division can give more digits. Zeros at the end are not kept: 1.50 is shown as 1.5; use ToString("F2").
+[type bool]
+swift: Bool
+[type char]
+swift: Unicode.Scalar
+note: A C# char is half of some emoji; a Swift Unicode.Scalar is a whole one. Positions and lengths differ only in text with such characters.
+[type string]
+swift: String
+array: Array({this}.unicodeScalars)
+[type object]
+swift: Any
+
+namespace: System
+
+[type DateTime]
+swift: Date
+default: Date.distantPast
+note: A Swift Date is a moment in time and does not know if it is local or UTC. It is shown in the time zone of the phone.
+[type DateTimeOffset]
+swift: Date
+default: Date.distantPast
+note: The offset is not kept. Swift shows the moment in the time zone of the phone.
+[type TimeSpan]
+swift: TimeSpan
+default: TimeSpan(0)
+[type DayOfWeek]
+swift: DayOfWeek
+default: DayOfWeek.sunday
+[type Guid]
+swift: UUID
+default: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+[type Uri]
+swift: URL
+[type Random]
+swift: CSRandom
+note: The same seed gives other numbers in Swift than in C#.
+flags: class
+[type Version]
+unsupported: Swift has no version type.
+instead: Split the text at the dots and compare the numbers.
+[type Type]
+swift: Any.Type
+[type Exception]
+swift: Exception
+flags: class
+[type EventArgs]
+swift: EventArgs
+flags: class
+[type EventHandler]
+swift: EventHandler
+flags: throws
+[type IDisposable]
+swift: IDisposable
+flags: class
+[type StringComparison]
+swift: StringComparison
+default: StringComparison.currentCulture
+[type StringSplitOptions]
+swift: StringSplitOptions
+default: StringSplitOptions([])
+[type MidpointRounding]
+swift: MidpointRounding
+default: MidpointRounding.toEven
+[type Environment.SpecialFolder]
+swift: SpecialFolder
+default: SpecialFolder.desktop
+[type ConsoleKeyInfo]
+swift: ConsoleKeyInfo
+[type ConsoleColor]
+swift: ConsoleColor
+default: ConsoleColor.black
+[type IFormatProvider]
+[type Globalization.CultureInfo]
+[type Globalization.NumberFormatInfo]
+[type Globalization.DateTimeFormatInfo]
+swift: Locale
+note: Only the invariant and the English (US) way of writing numbers and dates is reproduced. Other languages are ignored.
+[type Globalization.NumberStyles]
+swift: NumberStyles
+default: NumberStyles([])
+[type StringComparer]
+unsupported: A comparer cannot be given to a Swift dictionary or set.
+instead: Store the keys in lower case with ToLowerInvariant().
+
+namespace: System.Text
+
+[type StringBuilder]
+swift: StringBuilder
+flags: class
+[type Encoding]
+swift: String.Encoding
+
+# ---- collections ----
+
+namespace: System.Collections.Generic
+
+[type List]
+swift: [{T0}]
+flags: copies
+[type IList]
+[type ICollection]
+[type IEnumerable]
+[type IReadOnlyList]
+[type IReadOnlyCollection]
+[type IEnumerator]
+swift: [{T0}]
+flags: copies
+[type Dictionary]
+[type IDictionary]
+[type IReadOnlyDictionary]
+swift: [{T0}: {T1}]
+array: Array({this})
+flags: copies hashable
+[type HashSet]
+[type ISet]
+swift: Set<{T0}>
+array: Array({this})
+flags: copies hashable
+note: The order of the items in a Swift Set is different every time the app runs.
+[type KeyValuePair]
+swift: (key: {T0}, value: {T1})
+[type Queue]
+swift: [{T0}]
+flags: copies
+[type Stack]
+swift: [{T0}]
+flags: copies
+note: The last item of the array is the top of the stack. foreach goes from the bottom up in Swift, and from the top down in C#.
+[type IComparer]
+[type IEqualityComparer]
+[type Comparer]
+[type EqualityComparer]
+unsupported: Swift has no comparer objects.
+instead: Give the sort method a function: list.Sort((a, b) => ...).
+[type SortedDictionary]
+[type SortedList]
+[type SortedSet]
+[type PriorityQueue]
+unsupported: Swift has no collection that keeps itself sorted.
+instead: Use a Dictionary, HashSet or List, and sort with OrderBy when the order matters.
+[type LinkedList]
+[type LinkedListNode]
+unsupported: Swift has no linked list.
+instead: Use List<T>.
+
+namespace: System.Collections
+
+[type ArrayList]
+[type Hashtable]
+[type SortedList]
+[type Stack]
+[type Queue]
+[type IDictionary]
+[type IList]
+[type IEnumerable]
+[type IEnumerator]
+[type ICollection]
+[type DictionaryEntry]
+unsupported: The old collections without a type are not converted.
+instead: Use List<T>, Dictionary<TKey, TValue>, Stack<T> or Queue<T>.
+[type BitArray]
+unsupported: Swift has no BitArray.
+instead: Use bool[].
+
+namespace: System.Collections.ObjectModel
+
+[type ObservableCollection]
+[type Collection]
+[type ReadOnlyCollection]
+swift: [{T0}]
+flags: copies
+note: A Swift array does not tell others when it changes. Put it in an ObservableObject with @Published for that.
+
+namespace: System.Linq
+
+[type IOrderedEnumerable]
+swift: CSOrdered<{T0}>
+array: {this}.items
+[type IGrouping]
+swift: CSGroup<{T0}, {T1}>
+array: {this}.items
+[type ILookup]
+[type IQueryable]
+[type ParallelQuery]
+unsupported: This kind of LINQ result has no Swift form.
+instead: Use GroupBy or ToDictionary, or plain LINQ.

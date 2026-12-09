@@ -1,0 +1,129 @@
+# Parts of .NET and Windows that do not exist on an iPhone.
+# "area" covers a whole namespace or type, and everything below it.
+
+namespace: System.Diagnostics
+
+[type Process]
+[type ProcessStartInfo]
+unsupported: An iPhone app cannot start other programs.
+instead: Do the work in the app itself, or open a web page or another app with UIApplication.shared.open(url).
+[type EventLog]
+[type PerformanceCounter]
+[type FileVersionInfo]
+unsupported: This belongs to Windows.
+instead: Leave it out, or use Logger from the os module to write a log.
+
+[area Microsoft.Win32]
+unsupported: iPhones have no Windows registry and no Windows dialogs.
+instead: Use UserDefaults.standard to remember settings.
+[area System.Windows]
+unsupported: WPF windows are not converted.
+instead: Build the screen in SwiftUI. Basic Windows Forms screens are converted.
+[area System.Windows.Forms]
+unsupported: This part of Windows Forms has no simple SwiftUI form.
+instead: Use one of the controls the converter knows: cs2swift --list Forms.
+[area System.Drawing]
+unsupported: Drawing with System.Drawing is not converted.
+instead: Use Image, Canvas and Path in SwiftUI.
+[area System.Data]
+unsupported: Database connections and DataTables are not converted.
+instead: Use SQLite or Core Data, or ask a web service for the data.
+[area System.Management]
+unsupported: WMI belongs to Windows.
+instead: Use UIDevice or ProcessInfo for facts about the phone.
+[area System.Management.Automation]
+unsupported: iPhones have no PowerShell.
+instead: Write the same steps in C# first.
+[area System.Runtime.InteropServices]
+unsupported: Calls into Windows do not exist on an iPhone.
+instead: Look for the same function in Foundation or UIKit.
+[area System.ServiceProcess]
+unsupported: iPhones have no Windows services.
+instead: Use background tasks (BGTaskScheduler).
+[area System.Reflection]
+unsupported: Swift cannot look up and call members by name.
+instead: Use an interface, or a Dictionary of functions.
+[area System.Linq.Expressions]
+unsupported: Swift has no expression trees.
+instead: Use Func<...> instead of Expression<Func<...>>.
+[area System.Net.Sockets]
+unsupported: Sockets are not converted.
+instead: Use NWConnection from the Network framework.
+[area System.Net.WebSockets]
+unsupported: WebSockets are not converted.
+instead: Use URLSession.shared.webSocketTask(with:).
+[area System.Net.Mail]
+unsupported: An app cannot send mail by itself.
+instead: Use MFMailComposeViewController, which lets the user send it.
+[area System.Net.NetworkInformation]
+unsupported: Not available to apps.
+instead: Use NWPathMonitor to see if there is a connection.
+[area System.Xml]
+unsupported: XML classes are not converted.
+instead: Use XMLParser in Swift, or JSON.
+[area System.IO.Compression]
+unsupported: Zip files are not converted.
+instead: Use the Compression framework or a package such as ZIPFoundation.
+[area System.IO.Pipes]
+[area System.IO.Ports]
+unsupported: Not available to apps on an iPhone.
+instead: Use Bluetooth or the network.
+[area System.Speech]
+unsupported: Windows speech is not converted.
+instead: Use AVSpeechSynthesizer.
+[area System.Media]
+unsupported: Windows sounds are not converted.
+instead: Use AVAudioPlayer.
+[area System.Web]
+unsupported: These web classes are not converted.
+instead: Use HttpClient, Uri and WebUtility.
+[area System.Configuration]
+unsupported: iPhone apps have no .config file.
+instead: Use UserDefaults.standard.
+[area System.ComponentModel]
+unsupported: This part belongs to Windows screens.
+instead: Use ObservableObject and @Published in SwiftUI.
+[area System.Runtime.Serialization]
+unsupported: Saving objects this way is not converted.
+instead: Use JsonSerializer.
+
+namespace: System
+
+[type GC]
+unsupported: Swift frees memory by itself, as soon as something is no longer used.
+instead: Leave it out.
+[type Activator]
+unsupported: Swift cannot make an object when its type is only known while running.
+instead: Use a Func that makes it.
+[type WeakReference]
+unsupported: Swift has "weak var" for this.
+instead: Change the Swift by hand.
+[type Lazy]
+unsupported: Swift has "lazy var" for this.
+instead: Make the value in a property when it is null.
+[type Span]
+[type ReadOnlySpan]
+[type Memory]
+[type ReadOnlyMemory]
+unsupported: Spans are not converted.
+instead: Use an array or a string.
+[type IntPtr]
+[type UIntPtr]
+unsupported: Pointers are not converted.
+instead: Look for the same function in Foundation or UIKit.
+[type IAsyncDisposable]
+[type IProgress]
+[type Progress]
+[type IAsyncResult]
+[type AsyncCallback]
+[type ICloneable]
+[type IConvertible]
+[type IFormattable]
+unsupported: Not converted.
+instead: Use a plain method or Action instead.
+[type BitConverter]
+unsupported: Only BitConverter.ToString is converted.
+instead: Use shifts: b[0] | b[1] << 8.
+[type Buffer]
+unsupported: Not converted.
+instead: Use a for loop.

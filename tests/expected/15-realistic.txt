@@ -1,0 +1,7 @@
+! Dune is loaned
+! Children of Dune is lost
+! No such book: 9
+Austen: Emma by Austen [Available]
+Herbert: Children of Dune by Herbert [Lost]; Dune by Herbert [Loaned]
+3 Dune by Herbert [Loaned] Ann True
+added Dune | added Emma | added Children of Dune | Ann took Dune

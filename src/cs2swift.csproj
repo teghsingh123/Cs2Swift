@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="Cs2Swift.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>cs2swift</AssemblyName></PropertyGroup>
+  <ItemGroup><Compile Include="Cli.cs;SelfTest.cs" /></ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

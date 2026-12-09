@@ -1,0 +1,212 @@
+# HTTP. The helper classes use URLSession and act like HttpClient.
+
+namespace: System.Net.Http
+
+[type HttpClient]
+swift: HttpClient
+flags: class nodispose
+note: In Swift itself (URLSession), an answer such as 404 or 500 is not an error. The helper checks the status for GetStringAsync and GetByteArrayAsync, so those still fail like in C#. After GetAsync and PostAsync, check it yourself, as in C#.
+[new HttpClient()]
+swift: HttpClient()
+[HttpClient.Timeout]
+swift: {this}.timeout
+set: yes
+note: A URLSession timeout is in seconds and starts again whenever data arrives. In C# it is for the whole request. The helper converts the TimeSpan.
+[HttpClient.BaseAddress]
+swift: {this}.baseAddress
+set: yes
+flags: optional
+[HttpClient.DefaultRequestHeaders]
+swift: {this}.headers
+[HttpClient.GetStringAsync(string)]
+swift: {this}.getString({0})
+flags: async throws
+note: An iPhone blocks http:// addresses unless Info.plist allows them. https:// always works.
+[HttpClient.GetStringAsync(Uri)]
+swift: {this}.getString({0}.absoluteString)
+flags: async throws
+[HttpClient.GetByteArrayAsync(string)]
+swift: {this}.getBytes({0})
+flags: async throws
+[HttpClient.GetAsync(string)]
+swift: {this}.send("GET", {0}, nil)
+flags: async throws
+[HttpClient.GetAsync(Uri)]
+swift: {this}.send("GET", {0}.absoluteString, nil)
+flags: async throws
+[HttpClient.PostAsync(string, HttpContent)]
+swift: {this}.send("POST", {0}, {1?})
+flags: async throws
+[HttpClient.PutAsync(string, HttpContent)]
+swift: {this}.send("PUT", {0}, {1?})
+flags: async throws
+[HttpClient.PatchAsync(string, HttpContent)]
+swift: {this}.send("PATCH", {0}, {1?})
+flags: async throws
+[HttpClient.DeleteAsync(string)]
+swift: {this}.send("DELETE", {0}, nil)
+flags: async throws
+[HttpClient.SendAsync(HttpRequestMessage)]
+swift: {this}.send({0})
+flags: async throws
+[HttpClient.GetStreamAsync(string)]
+unsupported: Streams of bytes are not converted.
+instead: Use GetByteArrayAsync.
+[HttpMessageInvoker.Dispose()]
+swift: {this}.close()
+[type HttpMessageHandler]
+[type HttpClientHandler]
+[type SocketsHttpHandler]
+unsupported: Cookies, proxies and certificates are set in another way in Swift.
+instead: Change the URLSessionConfiguration in the HttpClient helper.
+
+[type HttpResponseMessage]
+swift: HttpResponseMessage
+flags: class nodispose
+[HttpResponseMessage.IsSuccessStatusCode]
+swift: {this}.isSuccessStatusCode
+[HttpResponseMessage.StatusCode]
+swift: {this}.statusCode
+[HttpResponseMessage.ReasonPhrase]
+swift: {this}.reasonPhrase
+[HttpResponseMessage.Content]
+swift: {this}.content
+[HttpResponseMessage.Headers]
+swift: {this}.headers
+[HttpResponseMessage.EnsureSuccessStatusCode]
+swift: {this}.ensureSuccessStatusCode()
+flags: throws exits
+[type HttpContent]
+[type StringContent]
+[type ByteArrayContent]
+[type FormUrlEncodedContent]
+swift: HttpContent
+flags: class nodispose
+[new StringContent(string)]
+swift: HttpContent({0})
+[new StringContent(string, Encoding)]
+swift: HttpContent({0})
+[new StringContent(string, Encoding, string)]
+swift: HttpContent({0}, type: {2})
+[new ByteArrayContent(byte[])]
+swift: HttpContent(bytes: {0})
+[new FormUrlEncodedContent(IEnumerable)]
+swift: HttpContent(form: {0})
+[HttpContent.ReadAsStringAsync()]
+swift: {this}.readAsString()
+flags: async throws
+[HttpContent.ReadAsByteArrayAsync()]
+swift: {this}.readAsBytes()
+flags: async throws
+[type HttpMethod]
+swift: String
+[HttpMethod.Get]
+swift: "GET"
+[HttpMethod.Post]
+swift: "POST"
+[HttpMethod.Put]
+swift: "PUT"
+[HttpMethod.Delete]
+swift: "DELETE"
+[HttpMethod.Head]
+swift: "HEAD"
+[type HttpRequestMessage]
+swift: HttpRequestMessage
+flags: class nodispose
+[new HttpRequestMessage(HttpMethod, string)]
+swift: HttpRequestMessage({0}, {1})
+[HttpRequestMessage.Content]
+swift: {this}.content
+set: yes
+flags: optional
+[HttpRequestMessage.Headers]
+swift: {this}.headers
+
+namespace: System.Net.Http.Headers
+
+[type HttpHeaders]
+[type HttpRequestHeaders]
+[type HttpResponseHeaders]
+[type HttpContentHeaders]
+swift: HttpHeaders
+flags: class
+[HttpHeaders.Add(string, string)]
+swift: {this}.add({0}, {1})
+[HttpHeaders.TryAddWithoutValidation(string, string)]
+swift: {this}.tryAdd({0}, {1})
+flags: exits
+[HttpHeaders.Contains]
+swift: {this}.contains({0})
+[HttpHeaders.Remove]
+swift: {this}.remove({0})
+flags: exits
+[HttpHeaders.Clear]
+swift: {this}.clear()
+[HttpRequestHeaders.Authorization]
+swift: {this}.authorization
+set: yes
+flags: optional
+[type AuthenticationHeaderValue]
+swift: AuthenticationHeaderValue
+flags: class
+[new AuthenticationHeaderValue(string, string)]
+swift: AuthenticationHeaderValue({0}, {1?})
+
+namespace: System.Net
+
+[type HttpStatusCode]
+swift: HttpStatusCode
+default: HttpStatusCode(0)
+[WebUtility.UrlEncode]
+swift: CS.urlEncode({0}).replacingOccurrences(of: "%20", with: "+")
+import: Foundation
+[WebUtility.UrlDecode]
+swift: CS.urlDecode({0}.replacingOccurrences(of: "+", with: " "))
+import: Foundation
+[WebUtility.HtmlEncode(string)]
+swift: CS.htmlEncode({0})
+[type WebClient]
+[type WebRequest]
+[type HttpWebRequest]
+[type WebResponse]
+[type HttpWebResponse]
+[type WebException]
+unsupported: The old web classes wait without await, which would freeze an iPhone app.
+instead: Use HttpClient with await.
+[type HttpListener]
+[type Dns]
+[type IPAddress]
+[type IPEndPoint]
+[type ServicePointManager]
+[type CookieContainer]
+[type NetworkCredential]
+unsupported: This part of the network classes is not converted.
+instead: Use the Network framework in Swift.
+
+namespace: System
+
+[new Uri(string)]
+swift: CS.url({0})
+flags: throws
+[Uri.AbsoluteUri]
+[Uri.OriginalString]
+[Uri.ToString()]
+swift: {this}.absoluteString
+[Uri.Host]
+swift: ({this}.host ?? "")
+[Uri.Scheme]
+swift: ({this}.scheme ?? "")
+[Uri.AbsolutePath]
+[Uri.LocalPath]
+swift: {this}.path
+[Uri.Port]
+swift: ({this}.port ?? ({this}.scheme == "https" ? 443 : 80))
+[Uri.Query]
+swift: CS.query({this})
+[Uri.EscapeDataString(string)]
+swift: CS.urlEncode({0})
+[Uri.UnescapeDataString(string)]
+swift: CS.urlDecode({0})
+[Uri.IsWellFormedUriString]
+swift: (URL(string: {0}) != nil)
+import: Foundation

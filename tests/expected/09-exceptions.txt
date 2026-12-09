@@ -1,0 +1,13 @@
+[f]ok 1
+[f]empty 5
+[f]ArgumentException: negative
+[f]other deep
+outer < negative
+again
+got 5
+format
+bad y
+The method or operation is not implemented.
+Value cannot be null. (Parameter 'name')
+negative
+ok True

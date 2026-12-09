@@ -1,0 +1,151 @@
+# JSON. Types that are read or written become Codable.
+# flags: codable = the type in < > and the first argument must be Codable
+
+namespace: System.Text.Json
+
+[JsonSerializer.Serialize(TValue, JsonSerializerOptions)]
+swift: CS.toJson({0}, {1|nil})
+flags: throws codable
+note: The properties are written in alphabetical order in Swift. C# keeps the order of the class.
+[JsonSerializer.Deserialize(string, JsonSerializerOptions)]
+swift: CS.fromJson({0}, {T0}.self, {1|nil})
+flags: throws codable
+note: Text that is not valid JSON, or has a value of the wrong type, throws a JsonException, like in C#. The text null also throws in Swift; C# returns null.
+[type JsonSerializerOptions]
+swift: JsonSerializerOptions
+flags: class
+[new JsonSerializerOptions()]
+swift: JsonSerializerOptions()
+[JsonSerializerOptions.WriteIndented]
+swift: {this}.writeIndented
+set: yes
+note: Swift indents JSON a little differently, for example with a space before the colon.
+[JsonSerializerOptions.PropertyNameCaseInsensitive]
+swift: {this}.propertyNameCaseInsensitive
+set: yes
+note: Swift only ignores the case of the first letter: name and Name are the same.
+[JsonSerializerOptions.PropertyNamingPolicy]
+swift: {this}.camelCase
+set: yes
+[type JsonNamingPolicy]
+swift: Bool
+[JsonNamingPolicy.CamelCase]
+swift: true
+
+[type JsonDocument]
+swift: CSJson
+flags: nodispose
+[JsonDocument.Parse(string, JsonDocumentOptions)]
+swift: CSJson.parse({0})
+flags: throws
+[JsonDocument.RootElement]
+swift: {this}
+[JsonDocument.Dispose]
+swift: CS.unused({this})
+[type JsonElement]
+swift: CSJson
+default: CSJson.null
+[JsonElement.GetProperty(string)]
+swift: {this}.getProperty({0})
+flags: throws
+[JsonElement.TryGetProperty(string, JsonElement)]
+swift: {this}.tryGetProperty({0}, {1})
+iflet: {this}.property({0})
+[JsonElement.GetString]
+swift: {this}.getString()
+flags: throws optional
+[JsonElement.GetInt32]
+[JsonElement.GetInt64]
+swift: {this}.getInt()
+flags: throws
+[JsonElement.GetDouble]
+swift: {this}.getDouble()
+flags: throws
+[JsonElement.GetDecimal]
+swift: Decimal({this}.getDouble())
+flags: throws
+[JsonElement.GetBoolean]
+swift: {this}.getBoolean()
+flags: throws
+[JsonElement.GetArrayLength]
+swift: {this}.enumerateArray().count
+flags: throws
+[JsonElement.EnumerateArray]
+swift: {this}.enumerateArray()
+flags: throws
+[JsonElement.EnumerateObject]
+swift: {this}.enumerateObject()
+flags: throws
+note: The properties come in alphabetical order in Swift. C# keeps the order of the text.
+[type JsonElement.ArrayEnumerator]
+swift: [CSJson]
+flags: copies
+[type JsonElement.ObjectEnumerator]
+swift: [CSJsonProperty]
+flags: copies
+[type JsonProperty]
+swift: CSJsonProperty
+[JsonProperty.Name]
+swift: {this}.name
+[JsonProperty.Value]
+swift: {this}.value
+[JsonElement.Item(int)]
+swift: {this}.enumerateArray()[{0}]
+flags: throws
+[JsonElement.ValueKind]
+swift: {this}.valueKind
+[type JsonValueKind]
+swift: JsonValueKind
+default: JsonValueKind.undefined
+[JsonElement.GetRawText]
+[JsonElement.ToString()]
+swift: {this}.description
+[type Utf8JsonWriter]
+[type Utf8JsonReader]
+unsupported: Writing or reading JSON piece by piece is not converted.
+instead: Use JsonSerializer.
+
+namespace: System.Text.Json.Nodes
+
+[type JsonNode]
+[type JsonObject]
+[type JsonArray]
+[type JsonValue]
+unsupported: JsonNode is not converted.
+instead: Use JsonDocument to read, and a class with JsonSerializer to write.
+
+# ---- Newtonsoft.Json and JavaScriptSerializer (see libraries.cs) ----
+
+namespace: Newtonsoft.Json
+
+[JsonConvert.SerializeObject(object)]
+swift: CS.toJson({0}, nil)
+flags: throws codable
+note: The properties are written in alphabetical order in Swift. C# keeps the order of the class.
+[JsonConvert.SerializeObject(object, Formatting)]
+swift: CS.toJson({0}, CS.with(JsonSerializerOptions(), { $0.writeIndented = {1} }))
+flags: throws codable
+note: The properties are written in alphabetical order in Swift. C# keeps the order of the class.
+[type Formatting]
+swift: Bool
+[Formatting.Indented]
+swift: true
+[Formatting.None]
+swift: false
+[JsonConvert.DeserializeObject(string)]
+swift: CS.fromJson({0}, {T0}.self, CS.with(JsonSerializerOptions(), { $0.propertyNameCaseInsensitive = true }))
+flags: throws codable
+
+namespace: Newtonsoft.Json.Linq
+
+[type JToken]
+[type JObject]
+[type JArray]
+unsupported: JObject and JArray are not converted.
+instead: Use JsonDocument from System.Text.Json, or a class.
+
+namespace: System.Web.Script.Serialization
+
+[type JavaScriptSerializer]
+unsupported: This old JSON class is not converted.
+instead: Use JsonSerializer from System.Text.Json.

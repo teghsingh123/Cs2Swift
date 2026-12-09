@@ -1,0 +1,39 @@
+# Windows cannot compile Swift for iOS, so this does it on a Mac with the Swift in tests/out.
+# Run tests\run.ps1 on Windows first; it writes tests/out and tests/expected.
+# Started by hand and in one job, as a private repository has few Mac minutes.
+name: Compile the Swift
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulator:
+        description: Also start the apps in an iPhone simulator and take pictures (takes longer)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile for iOS 16, then run and compare with the C#
+        run: bash tests/mac.sh
+
+      - name: Build the exported iPhone projects for a real iPhone
+        if: always()
+        run: bash tests/mac-projects.sh
+
+      - name: Start them in a simulator
+        if: always() && inputs.simulator
+        run: bash tests/mac-projects.sh simulator
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apps
+          path: built/

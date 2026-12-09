@@ -1,0 +1,13 @@
+6
+said
+quick
+meanwhile
+20
+2,4,6
+6
+499500
+failed later
+finally
+6
+stopped True
+end

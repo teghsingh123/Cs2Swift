@@ -1,0 +1,157 @@
+# async and await, tasks, threads and waiting.
+# flags: async = must be awaited; nothrow = errors in the function stay inside the task
+
+namespace: System.Threading.Tasks
+
+[Task.Run(Action)]
+[Task.Run(Func)]
+swift: Task<{R}, Error>(operation: {0})
+flags: nothrow
+[Task.Delay(int)]
+swift: Task.sleep(nanoseconds: UInt64({0}) * 1_000_000)
+flags: async throws
+note: Swift waits in nanoseconds, C# in milliseconds. The number is converted here; watch out when you write more of these yourself.
+[Task.Delay(TimeSpan)]
+swift: Task.sleep(nanoseconds: UInt64({0}.totalMilliseconds * 1_000_000))
+flags: async throws
+[Task.Delay(int, CancellationToken)]
+swift: CS.delay({0}, {1})
+flags: async throws
+[Task.WhenAll(IEnumerable)]
+[Task.WhenAll(Task[])]
+swift: CS.whenAll({0})
+flags: async throws
+[Task.FromResult]
+swift: {0}
+[Task.CompletedTask]
+swift: Task<Void, Error> { }
+[Task.IsCompleted]
+[Task.IsFaulted]
+[Task.IsCanceled]
+[Task.Status]
+[Task.Exception]
+unsupported: A Swift task does not tell if it is ready.
+instead: Await it, or set a bool at the end of the method.
+[Task.Result]
+[Task.Wait]
+[Task.WaitAll]
+[Task.WaitAny]
+[Task.GetAwaiter]
+unsupported: Swift cannot block until a task is ready. On the main thread that would freeze the app.
+instead: Make the method async and use await.
+[Task.ContinueWith]
+unsupported: ContinueWith is not converted.
+instead: Use await, and put the rest of the code after it.
+[Task.WhenAny]
+unsupported: WhenAny is not converted.
+instead: Use a TaskGroup in Swift and take the first result.
+[type TaskCompletionSource]
+unsupported: Swift uses another form for this.
+instead: Use withCheckedContinuation.
+[type TaskScheduler]
+[type TaskFactory]
+[type Parallel]
+[type ParallelOptions]
+unsupported: Swift has no Parallel class.
+instead: Use a normal loop, or await Task.WhenAll with one Task.Run per item.
+
+namespace: System.Threading
+
+[Thread.Sleep(int)]
+swift: Thread.sleep(forTimeInterval: Double({0}) / 1000)
+import: Foundation
+note: Swift waits in seconds, C# in milliseconds. The number is converted here. On the main thread this freezes the screen; use await Task.Delay there.
+[Thread.Sleep(TimeSpan)]
+swift: Thread.sleep(forTimeInterval: {0}.totalSeconds)
+import: Foundation
+[type Thread]
+swift: Thread
+import: Foundation
+flags: class
+[new Thread(ThreadStart)]
+swift: Thread(block: CS.quiet({0}))
+import: Foundation
+flags: nothrow
+note: An error in the thread stops the app.
+[Thread.Start()]
+swift: {this}.start()
+[Thread.Name]
+swift: ({this}.name ?? "")
+set: {this}.name = {value}
+[type ThreadStart]
+swift: () throws -> Void
+flags: throws
+[Thread.IsBackground]
+swift: true
+set: _ = {value}
+note: Threads never keep an iPhone app open, so this has no effect.
+[Thread.Join()]
+[Thread.Abort()]
+[Thread.Interrupt]
+[Thread.CurrentThread]
+[Thread.SetApartmentState]
+unsupported: This has no safe form on an iPhone.
+instead: Use Task.Run and await.
+[type CancellationTokenSource]
+swift: CancellationTokenSource
+flags: class
+[type CancellationToken]
+swift: CancellationToken
+default: CancellationToken()
+[new CancellationTokenSource()]
+swift: CancellationTokenSource()
+[new CancellationTokenSource(int)]
+swift: CancellationTokenSource(milliseconds: {0})
+[CancellationTokenSource.Cancel()]
+swift: {this}.cancel()
+[CancellationTokenSource.CancelAfter(int)]
+swift: {this}.cancelAfter({0})
+[CancellationTokenSource.Token]
+swift: {this}.token
+[CancellationTokenSource.IsCancellationRequested]
+[CancellationToken.IsCancellationRequested]
+swift: {this}.isCancellationRequested
+[CancellationToken.ThrowIfCancellationRequested]
+swift: {this}.throwIfCancellationRequested()
+flags: throws
+[CancellationToken.None]
+swift: CancellationToken()
+[type Interlocked]
+[type Monitor]
+[type Mutex]
+[type Semaphore]
+[type SemaphoreSlim]
+[type ManualResetEvent]
+[type ManualResetEventSlim]
+[type AutoResetEvent]
+[type EventWaitHandle]
+[type ReaderWriterLockSlim]
+[type Barrier]
+[type CountdownEvent]
+unsupported: This way of guarding shared data is not converted.
+instead: Use lock in C#, or put the data in a Swift actor.
+[type ThreadPool]
+unsupported: Swift decides itself which threads to use.
+instead: Use Task.Run.
+[type Timer]
+unsupported: This timer is not converted.
+instead: Use an async loop with await Task.Delay, or the timer of Windows Forms.
+[type SynchronizationContext]
+unsupported: Swift has another way to get back to the main thread.
+instead: Use await MainActor.run { }.
+
+namespace: System.Timers
+
+[type Timer]
+unsupported: This timer is not converted.
+instead: Use an async loop with await Task.Delay, or the timer of Windows Forms.
+
+namespace: System.Collections.Concurrent
+
+[type ConcurrentDictionary]
+[type ConcurrentQueue]
+[type ConcurrentBag]
+[type ConcurrentStack]
+[type BlockingCollection]
+unsupported: Swift has no collections that several threads can change at once.
+instead: Use a normal collection inside lock, or a Swift actor.

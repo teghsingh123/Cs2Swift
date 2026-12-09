@@ -1,0 +1,22 @@
+circle of 3.1
+circle 3.14
+shape of 6.0
+shape 6.00
+square of 16.0
+square 16.00
+3
+30
+c circle no tall no 
+now 5
+now 0
+empty True
+zb2
+Person { Name = Ann, Age = 30 } 31 True False
+6 False True
+HEY!8
+open one
+use one
+close one
+open two
+end
+close two

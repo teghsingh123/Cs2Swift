@@ -1,0 +1,139 @@
+# Language features. The converter writes the Swift for these itself.
+# The entries hold the notes, and say why something cannot be converted and what to do instead.
+
+[syntax integer arithmetic]
+note: int and long are both 64 bits in Swift. A result above 2147483647 stays correct, where C# would start again at the negative numbers. Past 64 bits the app stops.
+
+[syntax catch]
+note: A Swift catch does not see these: an index that is out of range, null where a value is needed, a missing dictionary key, dividing by 0, a wrong cast. They stop the app, so check for them first.
+[syntax catch IndexOutOfRangeException]
+[syntax catch ArgumentOutOfRangeException]
+unsupported: An index that is out of range stops a Swift app at once. It is not an error that can be caught.
+instead: Check the index first: if (i >= 0 && i < list.Count).
+[syntax catch NullReferenceException]
+unsupported: Using null stops a Swift app at once. It is not an error that can be caught.
+instead: Check for null first: if (x != null).
+[syntax catch KeyNotFoundException]
+unsupported: A missing key stops a Swift app at once. It is not an error that can be caught.
+instead: Use TryGetValue.
+[syntax catch DivideByZeroException]
+unsupported: Dividing a whole number by 0 stops a Swift app at once. It is not an error that can be caught.
+instead: Check for 0 first.
+[syntax catch OverflowException]
+unsupported: A number that gets too big stops a Swift app at once. It is not an error that can be caught.
+instead: Check the size first, or use double or decimal.
+[syntax catch InvalidCastException]
+unsupported: A wrong cast stops a Swift app at once. It is not an error that can be caught.
+instead: Use "is" or "as" to check first.
+[syntax catch OutOfMemoryException]
+[syntax catch StackOverflowException]
+unsupported: These end a Swift app at once. They cannot be caught.
+instead: Use less memory, or a loop instead of a method that calls itself.
+
+[syntax cast]
+note: If the value has another type, the app stops here. C# throws an InvalidCastException, which can be caught.
+
+[syntax foreach dictionary]
+note: The items of a Swift dictionary come in another order every time the app runs. C# usually gives them in the order they were added. Use OrderBy if the order matters.
+
+[syntax lock]
+note: lock becomes objc_sync_enter and objc_sync_exit. It must be the same class object every time; a struct or a number does not lock anything.
+
+[syntax query]
+note: The query runs at once in Swift. In C# it runs when the result is used, and again every time.
+
+[syntax yield]
+note: Swift collects all the items first and returns them as an array. In C# they are made one by one, only as far as they are needed.
+
+[syntax async void]
+note: Nobody waits for this, and errors in it are lost. In C# an error in an async void method ends the program.
+
+[syntax destructor]
+note: deinit runs as soon as the last reference is gone. In C# the garbage collector decides when.
+
+[syntax throw expression]
+swift: CS.raise(error)
+
+[syntax event -=]
+unsupported: Swift cannot compare functions, so it cannot find the one to remove.
+instead: Keep a bool that the function checks, and set it to false instead of removing the function.
+[syntax goto]
+unsupported: Swift has no goto.
+instead: Use a loop with break or continue, or a method.
+[syntax unsafe]
+unsupported: Pointers and unsafe code are not converted.
+instead: Use arrays and indexes.
+[syntax stackalloc]
+unsupported: Swift has no stackalloc.
+instead: Use a normal array: new int[n].
+[syntax ref local]
+unsupported: Swift has no variable that points to another variable.
+instead: Use the original variable or array item directly.
+[syntax dynamic]
+unsupported: Swift must know the type of everything when it is compiled.
+instead: Use the real type, or an interface.
+[syntax extern]
+unsupported: Functions in Windows DLLs (P/Invoke) do not exist on an iPhone.
+instead: Look for the same function in Foundation or UIKit.
+[syntax new T()]
+unsupported: Swift cannot make an object of a type that is only known as T.
+instead: Pass a function that makes it: Func<T> create.
+[syntax new T[n]]
+unsupported: A Swift array cannot have empty places for objects.
+instead: Use a List<T> and Add, or an array of T? (Person?[]) with nullable types switched on.
+[syntax static constructor]
+unsupported: Swift has no code that runs by itself before a type is used. It became the method setUp, which nothing calls.
+instead: Give the static fields their values directly, or call setUp() at the start.
+[syntax static in generic]
+unsupported: Swift does not allow static fields in a generic type.
+instead: Move the field to a separate static class.
+[syntax await foreach]
+unsupported: Reading items one by one while waiting is not converted.
+instead: Get all the items with one awaited call, and use a normal foreach.
+[syntax endless yield]
+unsupported: This loop never ends by itself. Swift would collect items forever.
+instead: Give the method the number of items to make.
+
+# ---- attributes ----
+
+[syntax [Flags]]
+note: The enum becomes a Swift OptionSet. "a | b" is a.union(b) and HasFlag is contains.
+[syntax [JsonPropertyName]]
+[syntax [JsonProperty]]
+[syntax [JsonIgnore]]
+note: This is part of the CodingKeys of the type.
+[syntax [STAThread]]
+note: Not needed in Swift. The screen is always drawn by the main thread.
+[syntax [Serializable]]
+note: Not needed in Swift. Types that are turned into JSON become Codable.
+[syntax [Obsolete]]
+note: Swift has @available(*, deprecated) for this. It was left out.
+[syntax [DllImport]]
+[syntax [LibraryImport]]
+[syntax [StructLayout]]
+[syntax [MarshalAs]]
+[syntax [ComImport]]
+[syntax [Guid]]
+[syntax [InterfaceType]]
+unsupported: This belongs to calls into Windows, which do not exist on an iPhone.
+instead: Look for the same function in Foundation or UIKit.
+[syntax [MethodImpl]]
+[syntax [DebuggerDisplay]]
+[syntax [CompilerGenerated]]
+[syntax [GeneratedCode]]
+[syntax [DebuggerStepThrough]]
+[syntax [EditorBrowsable]]
+[syntax [Browsable]]
+[syntax [Category]]
+[syntax [Description]]
+[syntax [SuppressMessage]]
+[syntax [assembly]]
+[syntax [AssemblyTitle]]
+[syntax [AssemblyVersion]]
+[syntax [AssemblyFileVersion]]
+[syntax [AssemblyProduct]]
+[syntax [AssemblyCompany]]
+[syntax [AssemblyCopyright]]
+[syntax [AssemblyDescription]]
+[syntax [ComVisible]]
+note: Only the C# tools use this. It has no meaning in Swift and was left out.
