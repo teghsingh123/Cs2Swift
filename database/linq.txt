@@ -168,7 +168,7 @@ swift: Array({this}.reversed())
 [Enumerable.Zip(IEnumerable, Func)]
 swift: zip({this}, {0}).map({1})
 [Enumerable.SequenceEqual(IEnumerable)]
-swift: ({this} == {0})
+swift: (Array({this}) == Array({0}))
 flags: equatable
 [Enumerable.Chunk]
 swift: CS.chunk({this}, {0})

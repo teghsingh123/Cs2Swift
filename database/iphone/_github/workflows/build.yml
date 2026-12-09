@@ -3,13 +3,19 @@ name: Build iPhone app
 # Only when you start it (Actions tab, Run workflow), as Mac minutes are limited.
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Which Mac. When the Apple-silicon Macs of GitHub are all busy, the Intel ones often are not.
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

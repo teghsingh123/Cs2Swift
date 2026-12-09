@@ -52,7 +52,7 @@ class Program {
         } catch let e as InvalidOperationException {
             print(e.message)
         }
-        print("\(CS.str([1, 2, 3] == [1, 2, 3])) \(CS.distinct(CS.select(people, { p in p.city! }), { x in x }).count) \(Array("hello".unicodeScalars).filter({ c in c == "l" }).count) \(CS.join("", CS.filter(Array("hello".unicodeScalars), { c in c != "l" })))")
+        print("\(CS.str(Array([1, 2, 3]) == Array([1, 2, 3]))) \(CS.distinct(CS.select(people, { p in p.city! }), { x in x }).count) \(Array("hello".unicodeScalars).filter({ c in c == "l" }).count) \(CS.join("", CS.filter(Array("hello".unicodeScalars), { c in c != "l" })))")
         let mixed: [Any] = [1, "a", 2]
         print("\(CS.ofType(mixed, Int.self).reduce(0, +)) \(CS.orderBy(people, { p in p.age }, descending: true).items.first!.name ?? "") \(CS.chunk(n, 4).count)")
     }

@@ -4721,8 +4721,7 @@ enum CSPrograms {
         done.wait()
         if let e = box.value.2 { return ("", "curl: " + e.localizedDescription + "\n", 6) }
         let data = box.value.0 ?? Data()
-        if fail, let h = box.value.1 as? HTTPURLResponse, h.statusCode >= 400 { return ("", "curl: (22) The requested URL returned error: " + String(h.statusCode) + "
-", 22) }
+        if fail, let h = box.value.1 as? HTTPURLResponse, h.statusCode >= 400 { return ("", "curl: (22) The requested URL returned error: " + String(h.statusCode) + "\n", 22) }
         var top = ""
         if let h = box.value.1 as? HTTPURLResponse, head || include {
             top = "HTTP/1.1 " + String(h.statusCode) + "\r\n" + h.allHeaderFields.map { CS.str($0.key) + ": " + CS.str($0.value) }.joined(separator: "\r\n") + "\r\n\r\n"
