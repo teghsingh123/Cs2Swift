@@ -2190,6 +2190,79 @@ enum CSOwnTypes {
         "": Void.self]
 }
 
+extension Block: CSDynamic {
+    func csGet(_ name: String) -> Any?? { return nil }
+    func csCall(_ name: String, _ args: [Any?]) throws -> Any?? {
+        switch (name.lowercased(), args.count) {
+        case ("todelegate", 1): return .some(try self.toDelegate(try CSReflect.cast(args[0])))
+        case ("callback", 1): return .some(try self.callback(try CSReflect.cast(args[0])))
+        default: return nil
+        }
+    }
+}
+
+extension PSRunspace: CSDynamic {
+    func csGet(_ name: String) -> Any?? { return nil }
+    func csSet(_ name: String, _ value: Any?) throws -> Bool {
+        switch name.lowercased() {
+        case "apartmentstate": self.apartmentState = try CSReflect.cast(value) as Any?; return true
+        default: return false
+        }
+    }
+    func csCall(_ name: String, _ args: [Any?]) throws -> Any?? {
+        switch (name.lowercased(), args.count) {
+        case ("setvariable", 2): try self.setVariable(try CSReflect.cast(args[0]), try CSReflect.cast(args[1])); return .some(nil)
+        case ("close", 0): try self.close(); return .some(nil)
+        case ("dispose", 0): try self.dispose(); return .some(nil)
+        default: return nil
+        }
+    }
+}
+
+extension PSWorker: CSDynamic {
+    func csGet(_ name: String) -> Any?? { return nil }
+    func csSet(_ name: String, _ value: Any?) throws -> Bool {
+        switch name.lowercased() {
+        case "runspace": self.runspace = try CSReflect.cast(value) as Any?; return true
+        case "error": self.error = try CSReflect.cast(value) as Exception?; return true
+        default: return false
+        }
+    }
+    func csCall(_ name: String, _ args: [Any?]) throws -> Any?? {
+        switch (name.lowercased(), args.count) {
+        case ("addscript", 1): return .some(try self.addScript(try CSReflect.cast(args[0])))
+        case ("begininvoke", 0): return .some(try self.beginInvoke())
+        case ("dispose", 0): try self.dispose(); return .some(nil)
+        default: return nil
+        }
+    }
+}
+
+extension PSOutput: CSDynamic {
+    func csGet(_ name: String) -> Any?? { return nil }
+    func csCall(_ name: String, _ args: [Any?]) throws -> Any?? {
+        switch (name.lowercased(), args.count) {
+        case ("write", 1): try self.write(try CSReflect.cast(args[0])); return .some(nil)
+        case ("result", 0): return .some(try self.result())
+        default: return nil
+        }
+    }
+}
+
+extension Prop: CSDynamic {
+    func csGet(_ name: String) -> Any?? { return nil }
+    func csSet(_ name: String, _ value: Any?) throws -> Bool {
+        switch name.lowercased() {
+        case "name": self.name = try CSReflect.cast(value) as String; return true
+        case "format": self.format = try CSReflect.cast(value) as String?; return true
+        case "descending": self.descending = try CSReflect.cast(value) as Bool?; return true
+        case "right": self.right = try CSReflect.cast(value) as Bool?; return true
+        case "width": self.width = try CSReflect.cast(value) as Int; return true
+        default: return false
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Helpers that reproduce .NET behavior. Only the ones this program uses.
 // ---------------------------------------------------------------------------

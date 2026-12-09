@@ -156,7 +156,54 @@ namespace Cs2Swift
                 Close();
                 Line("");
             }
+            // PowerShell sets properties and calls methods of the program's own objects by name: $space.ApartmentState = "STA".
+            bool Visible(ISymbol m) => !m.IsStatic && m.DeclaredAccessibility is Microsoft.CodeAnalysis.Accessibility.Public or Microsoft.CodeAnalysis.Accessibility.Internal && !m.IsImplicitlyDeclared;
+            foreach (var t in types.Where(t => t.TypeKind == TypeKind.Class && !t.IsStatic && SwapFor(t) == null && (t.BaseType == null || t.BaseType.SpecialType == SpecialType.System_Object)))
+            {
+                var sets = new List<string>();
+                foreach (var m in t.GetMembers().Where(Visible))
+                {
+                    ITypeSymbol mt = m switch { IFieldSymbol { IsConst: false, IsReadOnly: false } f => f.Type, IPropertySymbol { SetMethod: not null, IsIndexer: false } pr when Visible(pr.SetMethod) => pr.Type, _ => null };
+                    if (mt == null || m is IFieldSymbol { AssociatedSymbol: not null } || IsInout(m) || Type2Swift(mt, IsOpt(m)) is not { } swiftType) continue;
+                    sets.Add("case " + Quote(m.Name.ToLowerInvariant()) + ": self." + MemberName(m) + " = try CSReflect.cast(value) as " + swiftType + "; return true");
+                }
+                var calls = new List<string>();
+                var methods = t.GetMembers().OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Ordinary && Visible(m) && !m.IsGenericMethod && !m.IsOverride
+                    && m.Parameters.All(p => p.RefKind == RefKind.None && !p.IsParams && !IsInout(p)) && !TaskResult(m.ReturnType, out _)).ToList();
+                foreach (var g in methods.GroupBy(m => (m.Name.ToLowerInvariant(), m.Parameters.Length)).Where(g => g.Count() == 1))
+                {
+                    var m = g.First();
+                    string call = "self." + MemberName(m) + "(" + string.Join(", ", m.Parameters.Select((p, i) => "try CSReflect.cast(args[" + i + "])")) + ")";
+                    calls.Add("case (" + Quote(m.Name.ToLowerInvariant()) + ", " + m.Parameters.Length + "): " + (m.ReturnsVoid ? "try " + call + "; return .some(nil)" : "return .some(try " + call + ")"));
+                }
+                if (sets.Count == 0 && calls.Count == 0) continue;
+                Open("extension " + TypeName(t) + ": CSDynamic");
+                Line("func csGet(_ name: String) -> Any?? { return nil }");
+                if (sets.Count > 0)
+                {
+                    Open("func csSet(_ name: String, _ value: Any?) throws -> Bool");
+                    Line("switch name.lowercased() {");
+                    foreach (var c in sets) Line(c);
+                    Line("default: return false");
+                    Line("}");
+                    Close();
+                }
+                if (calls.Count > 0)
+                {
+                    Open("func csCall(_ name: String, _ args: [Any?]) throws -> Any??");
+                    Line("switch (name.lowercased(), args.count) {");
+                    foreach (var c in calls) Line(c);
+                    Line("default: return nil");
+                    Line("}");
+                    Close();
+                }
+                Close();
+                Line("");
+            }
         }
+
+        /// <summary>The Swift type of a value, when it can be written out in an "as" cast.</summary>
+        string Type2Swift(ITypeSymbol t, bool opt) => t is ITypeParameterSymbol || t.TypeKind == TypeKind.Delegate ? null : TypeName(t, opt);
 
         void TypeDeclaration(INamedTypeSymbol t)
         {
