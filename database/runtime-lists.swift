@@ -68,6 +68,9 @@ static func orderBy<T, K: Comparable>(_ list: [T], _ key: (T) throws -> K, desce
 static func orderBy<T>(_ list: [T], _ key: (T) throws -> Bool, descending: Bool = false) rethrows -> CSOrdered<T> {
     return try CSOrdered(list.map { ($0, [Int]()) }, { try key($0) ? 1 : 0 }, descending)
 }
+static func orderBy<T>(_ list: [T], _ key: (T) throws -> String, _ how: StringComparison, descending: Bool = false) rethrows -> CSOrdered<T> {
+    return try CSOrdered(list.map { ($0, [Int]()) }, { CSTextKey(try key($0), how) }, descending)
+}
 
 //# groupBy
 static func groupBy<T, K: Hashable>(_ list: [T], _ key: (T) throws -> K) rethrows -> [CSGroup<K, T>] { return try CS.groupBy(list, key, { $0 }) }
@@ -189,6 +192,15 @@ static func cast<T, R>(_ list: [T], to type: R.Type) -> [R] { return list.map { 
 //# ifEmpty
 static func ifEmpty<T>(_ list: [T], _ item: T) -> [T] { return list.isEmpty ? [item] : list }
 
+//## CSTextKey
+/// Text to sort by, with its own rules.
+struct CSTextKey: Comparable {
+    let text: String, how: StringComparison
+    init(_ text: String, _ how: StringComparison) { self.text = text; self.how = how }
+    static func == (a: CSTextKey, b: CSTextKey) -> Bool { return CS.compare(a.text, b.text, a.how) == 0 }
+    static func < (a: CSTextKey, b: CSTextKey) -> Bool { return CS.compare(a.text, b.text, a.how) < 0 }
+}
+
 //## CSOrdered
 /// The result of OrderBy, which ThenBy can sort further.
 struct CSOrdered<T> {
@@ -208,6 +220,7 @@ struct CSOrdered<T> {
         ranks = places.map { all[$0] }
     }
     func thenBy<K: Comparable>(_ key: (T) throws -> K, descending: Bool = false) rethrows -> CSOrdered<T> { return try CSOrdered(Array(zip(items, ranks)), key, descending) }
+    func thenBy(_ key: (T) throws -> String, _ how: StringComparison, descending: Bool = false) rethrows -> CSOrdered<T> { return try CSOrdered(Array(zip(items, ranks)), { CSTextKey(try key($0), how) }, descending) }
     func thenBy(_ key: (T) throws -> Bool, descending: Bool = false) rethrows -> CSOrdered<T> { return try CSOrdered(Array(zip(items, ranks)), { try key($0) ? 1 : 0 }, descending) }
 }
 
@@ -236,6 +249,17 @@ class CSRegex: CustomStringConvertible {
     func matches(_ text: String) -> [CSMatch] { return all(text).map { CSMatch($0, text, regex.numberOfCaptureGroups) } }
     func match(_ text: String) -> CSMatch {
         return CSMatch(regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)), text, regex.numberOfCaptureGroups)
+    }
+    /// Starts looking at a position. ^ and (?<=...) still see the text before it.
+    func match(_ text: String, from start: Int) -> CSMatch {
+        let (all, skip) = ((text as NSString).length, CS.slice(text, 0, start).utf16.count)
+        return CSMatch(regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: NSRange(location: skip, length: all - skip)), text, regex.numberOfCaptureGroups)
+    }
+    /// The numbers of the groups without a name, then the names.
+    var groupNames: [String] {
+        let find = try! NSRegularExpression(pattern: "\\(\\?<([A-Za-z_]\\w*)>")
+        let names = find.matches(in: pattern, range: NSRange(location: 0, length: (pattern as NSString).length)).map { (pattern as NSString).substring(with: $0.range(at: 1)) }
+        return (0...Swift.max(0, regex.numberOfCaptureGroups - names.count)).map { String($0) } + names
     }
     func replace(_ text: String, _ change: (CSMatch) throws -> String) rethrows -> String {
         let ns = text as NSString
@@ -271,10 +295,10 @@ class CSRegex: CustomStringConvertible {
             return out
         }
     }
-    func split(_ text: String) -> [String] {
+    func split(_ text: String, _ count: Int = 0) -> [String] {
         let ns = text as NSString
         var (parts, at) = ([String](), 0)
-        for m in matches(text) {
+        for (n, m) in matches(text).enumerated() where count <= 0 || n < count - 1 {
             parts.append(ns.substring(with: NSRange(location: at, length: m.start - at)))
             for g in 1..<Swift.max(1, m.groups.count) where m.groups[g].success { parts.append(m.groups[g].value) }
             at = m.start + (m.value as NSString).length
@@ -313,7 +337,7 @@ class CSGroups {
     init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int) { (self.result, self.text, self.count) = (result, text, result == nil ? 1 : count + 1) }
     private let none = NSRange(location: NSNotFound, length: 0)
     subscript(_ i: Int) -> CSCapture { return CSCapture(i >= 0 && i < count ? result?.range(at: i) ?? none : none, text) }
-    subscript(_ name: String) -> CSCapture { return CSCapture(result?.range(withName: name) ?? none, text) }
+    subscript(_ name: String) -> CSCapture { if let i = Int(name) { return self[i] }; return CSCapture(result?.range(withName: name) ?? none, text) }
 }
 
 //## RegexOptions

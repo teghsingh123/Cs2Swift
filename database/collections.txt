@@ -38,8 +38,6 @@ swift: {0}.map({1})
 swift: [{T0}]()
 [Array.Clone]
 swift: {this}
-[Array.Copy(Array, Array, int)]
-[Array.Copy(Array, int, Array, int, int)]
 [Array.CopyTo]
 [Array.Resize]
 [Array.Clear]

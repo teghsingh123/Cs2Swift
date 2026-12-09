@@ -9,8 +9,8 @@ class Program
     [DllImport("user32.dll")] static extern bool MessageBeep(uint type);      //x DllImport: calls into Windows
     static void Main()
     {
-        Process.Start("notepad.exe");                                         //x Process.Start: cannot start other programs
-        var key = Registry.CurrentUser.OpenSubKey("Software");                //x Registry.CurrentUser: no Windows registry
+        Process.Start("notepad.exe");                                         // converted: fails at run time with a clear message
+        var key = Registry.CurrentUser.OpenSubKey("Software");                // converted: kept in the settings of the app
         MessageBeep(0);
         string name = Environment.MachineName;                                //x Environment.MachineName: about the Windows PC
         int line = Console.Read();                                            //x Console.Read: no console to type in

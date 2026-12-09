@@ -137,6 +137,9 @@ enum CS {
     static func orderBy<T>(_ list: [T], _ key: (T) throws -> Bool, descending: Bool = false) rethrows -> CSOrdered<T> {
         return try CSOrdered(list.map { ($0, [Int]()) }, { try key($0) ? 1 : 0 }, descending)
     }
+    static func orderBy<T>(_ list: [T], _ key: (T) throws -> String, _ how: StringComparison, descending: Bool = false) rethrows -> CSOrdered<T> {
+        return try CSOrdered(list.map { ($0, [Int]()) }, { CSTextKey(try key($0), how) }, descending)
+    }
 
     static func select<T, R>(_ list: [T], _ f: (T) throws -> R) rethrows -> [R] { return try list.map(f) }
     static func select<T, R>(_ list: [T], _ f: (T, Int) throws -> R) rethrows -> [R] { return try list.enumerated().map { try f($0.element, $0.offset) } }
@@ -422,12 +425,6 @@ enum CS {
         return a < b
     }
 
-    /// 1.5e-10 as 0.00000000015
-    static func unpowered(_ text: String) -> String {
-        let parts = text.lowercased().components(separatedBy: "e")
-        return parts.count == 1 ? text : CS.shifted(parts[0], Int(parts[1]) ?? 0)
-    }
-
     static func compare(_ a: String?, _ b: String?, _ how: StringComparison) -> Int {
         guard let x = a else { return b == nil ? 0 : -1 }
         guard let y = b else { return 1 }
@@ -438,19 +435,28 @@ enum CS {
         return x.compare(y, options: CS.ignoresCase(how) ? .caseInsensitive : [], range: nil, locale: Locale(identifier: "en_US")).rawValue
     }
 
+    /// 1.5e-10 as 0.00000000015
+    static func unpowered(_ text: String) -> String {
+        let parts = text.lowercased().components(separatedBy: "e")
+        return parts.count == 1 ? text : CS.shifted(parts[0], Int(parts[1]) ?? 0)
+    }
+
     static func ignoresCase(_ c: StringComparison) -> Bool { return c == .ordinalIgnoreCase || c == .currentCultureIgnoreCase || c == .invariantCultureIgnoreCase }
 }
 
 class StreamWriter {
-    private var file: FileHandle?
-    init(_ path: String, _ append: Bool = false) throws {
+    private var put: ((String) -> Void)?
+    private let save: () -> Void, done: () -> Void
+    init(put: @escaping (String) -> Void, save: @escaping () -> Void, done: @escaping () -> Void) { self.put = put; self.save = save; self.done = done }
+    convenience init(_ path: String, _ append: Bool = false) throws {
         if !append || !CS.fileExists(path) { try CS.writeText(path, "") }
-        file = FileHandle(forWritingAtPath: path)
+        let file = FileHandle(forWritingAtPath: path)
         file?.seekToEndOfFile()
+        self.init(put: { file?.write(Data($0.utf8)) }, save: { file?.synchronizeFile() }, done: { file?.closeFile() })
     }
-    func write(_ text: String) { file?.write(Data(text.utf8)) }
-    func flush() { file?.synchronizeFile() }
-    func close() { file?.closeFile(); file = nil }
+    func write(_ text: String) { put?(text) }
+    func flush() { if put != nil { save() } }
+    func close() { if put != nil { put = nil; done() } }
     deinit { close() }
 }
 
@@ -459,6 +465,7 @@ class StreamWriter {
 class StreamReader {
     private var rest: Substring
     init(_ path: String) throws { rest = Substring(try CS.readText(path)) }
+    init(text: String) { rest = Substring(text) }
     var endOfStream: Bool { return rest.isEmpty }
     func readLine() -> String? {
         if rest.isEmpty { return nil }
@@ -550,12 +557,33 @@ struct CSOrdered<T> {
         ranks = places.map { all[$0] }
     }
     func thenBy<K: Comparable>(_ key: (T) throws -> K, descending: Bool = false) rethrows -> CSOrdered<T> { return try CSOrdered(Array(zip(items, ranks)), key, descending) }
+    func thenBy(_ key: (T) throws -> String, _ how: StringComparison, descending: Bool = false) rethrows -> CSOrdered<T> { return try CSOrdered(Array(zip(items, ranks)), { CSTextKey(try key($0), how) }, descending) }
     func thenBy(_ key: (T) throws -> Bool, descending: Bool = false) rethrows -> CSOrdered<T> { return try CSOrdered(Array(zip(items, ranks)), { try key($0) ? 1 : 0 }, descending) }
+}
+
+enum StringComparison { case currentCulture, currentCultureIgnoreCase, invariantCulture, invariantCultureIgnoreCase, ordinal, ordinalIgnoreCase }
+
+/// Text to sort by, with its own rules.
+struct CSTextKey: Comparable {
+    let text: String, how: StringComparison
+    init(_ text: String, _ how: StringComparison) { self.text = text; self.how = how }
+    static func == (a: CSTextKey, b: CSTextKey) -> Bool { return CS.compare(a.text, b.text, a.how) == 0 }
+    static func < (a: CSTextKey, b: CSTextKey) -> Bool { return CS.compare(a.text, b.text, a.how) < 0 }
 }
 
 class DirectoryNotFoundException: IOException, @unchecked Sendable { }
 
-protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable where RawValue == Int { }
+protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
+extension CSEnum {
+    /// From its name, in any capitals, or its number.
+    static func csParse(_ v: Any) throws -> Any {
+        let text = CS.str(v).trimmingCharacters(in: .whitespaces)
+        if let found = allCases.first(where: { $0.description.lowercased() == text.lowercased() }) { return found }
+        if let n = Int(text) ?? (CS.plain(v) as? Int), let found = Self(rawValue: n) { return found }
+        throw ArgumentException("Requested value '" + text + "' was not found in " + String(describing: Self.self) + ".")
+    }
+    var csNumber: Int { return rawValue }
+}
 
 class Exception: Error, CustomStringConvertible, @unchecked Sendable {
     private let given: String?
@@ -567,4 +595,14 @@ class Exception: Error, CustomStringConvertible, @unchecked Sendable {
     var baseException: Exception { return innerException?.baseException ?? self }
 }
 
-enum StringComparison { case currentCulture, currentCultureIgnoreCase, invariantCulture, invariantCultureIgnoreCase, ordinal, ordinalIgnoreCase }
+/// Any enum of the program, as System.Enum in C#: it can be made from its name or its number.
+protocol CSEnumValue {
+    static func csParse(_ v: Any) throws -> Any
+    var csNumber: Int { get }
+}
+
+class ArgumentException: Exception, @unchecked Sendable {
+    override init(_ message: String? = nil, _ inner: Exception? = nil) { super.init(message, inner) }
+    init(_ message: String?, _ name: String) { super.init((message ?? "Value does not fall within the expected range.") + " (Parameter '" + name + "')") }
+    override var standardMessage: String { return "Value does not fall within the expected range." }
+}

@@ -395,13 +395,36 @@ enum CS {
     }
 }
 
-protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable where RawValue == Int { }
+protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
+extension CSEnum {
+    /// From its name, in any capitals, or its number.
+    static func csParse(_ v: Any) throws -> Any {
+        let text = CS.str(v).trimmingCharacters(in: .whitespaces)
+        if let found = allCases.first(where: { $0.description.lowercased() == text.lowercased() }) { return found }
+        if let n = Int(text) ?? (CS.plain(v) as? Int), let found = Self(rawValue: n) { return found }
+        throw ArgumentException("Requested value '" + text + "' was not found in " + String(describing: Self.self) + ".")
+    }
+    var csNumber: Int { return rawValue }
+}
 
-protocol CSFlags: CustomStringConvertible, Codable {
+protocol CSFlags: CustomStringConvertible, Codable, CSEnumValue {
     var rawValue: Int { get }
+    init(rawValue: Int)
     static var names: [(String, Int)] { get }
 }
 extension CSFlags {
+    /// From names joined with commas, or a number.
+    static func csParse(_ v: Any) throws -> Any {
+        if let n = CS.plain(v) as? Int { return Self(rawValue: n) }
+        var total = 0
+        for part in CS.str(v).split(separator: ",") {
+            let p = part.trimmingCharacters(in: .whitespaces).lowercased()
+            guard let hit = names.first(where: { $0.0.lowercased() == p }) else { throw ArgumentException("Requested value '" + p + "' was not found.") }
+            total |= hit.1
+        }
+        return Self(rawValue: total)
+    }
+    var csNumber: Int { return rawValue }
     var description: String {
         if let exact = Self.names.first(where: { $0.1 == rawValue }) { return exact.0 }
         var (left, parts) = (rawValue, [String]())
@@ -430,6 +453,18 @@ struct CSGrid<T> {
         get { precondition(column >= 0 && column < columns, "Index out of range"); return items[row * columns + column] }
         set { precondition(column >= 0 && column < columns, "Index out of range"); items[row * columns + column] = newValue }
     }
+}
+
+/// Any enum of the program, as System.Enum in C#: it can be made from its name or its number.
+protocol CSEnumValue {
+    static func csParse(_ v: Any) throws -> Any
+    var csNumber: Int { get }
+}
+
+class ArgumentException: Exception, @unchecked Sendable {
+    override init(_ message: String? = nil, _ inner: Exception? = nil) { super.init(message, inner) }
+    init(_ message: String?, _ name: String) { super.init((message ?? "Value does not fall within the expected range.") + " (Parameter '" + name + "')") }
+    override var standardMessage: String { return "Value does not fall within the expected range." }
 }
 
 struct TimeSpan: Hashable, Comparable, Codable, CustomStringConvertible {
@@ -465,4 +500,14 @@ struct TimeSpan: Hashable, Comparable, Codable, CustomStringConvertible {
         }
         return out
     }
+}
+
+class Exception: Error, CustomStringConvertible, @unchecked Sendable {
+    private let given: String?
+    let innerException: Exception?
+    init(_ message: String? = nil, _ inner: Exception? = nil) { given = message; innerException = inner }
+    var standardMessage: String { return "Exception of type '\(type(of: self))' was thrown." }
+    var message: String { return given ?? standardMessage }
+    var description: String { return "\(type(of: self)): \(message)" + (innerException.map { " ---> " + $0.description } ?? "") }
+    var baseException: Exception { return innerException?.baseException ?? self }
 }

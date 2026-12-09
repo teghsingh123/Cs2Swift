@@ -91,6 +91,9 @@ swift: {this}.allSatisfy({0})
 swift: {this}.count
 [Enumerable.Count(Func)]
 swift: {this}.filter({0}).count
+[Enumerable.Contains(TSource, IEqualityComparer)]
+swift: {this}.contains(where: { x in CS.compare(CS.str(x), CS.str({0}), {1}) == 0 })
+note: The comparer must be one of StringComparer's: the items are compared as text.
 [Enumerable.Contains(TSource)]
 swift: {this}.contains({0})
 flags: equatable

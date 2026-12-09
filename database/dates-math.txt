@@ -362,8 +362,6 @@ swift: {T0}.allCases.map({ x in x.description })
 swift: {T0}.allCases.contains({0})
 [Enum.GetValues(Type)]
 [Enum.GetNames(Type)]
-[Enum.Parse(Type, string)]
-[Enum.Parse(Type, string, bool)]
 [Enum.IsDefined(Type, object)]
 unsupported: Swift needs to know the enum when it is compiled.
 instead: Use the form with < >: Enum.GetValues<Color>().
@@ -420,20 +418,3 @@ import: CryptoKit
 [MD5.HashData(byte[])]
 swift: Array(Insecure.MD5.hash(data: {0}))
 import: CryptoKit
-[type SHA256]
-[type SHA512]
-[type SHA1]
-[type MD5]
-[type HashAlgorithm]
-unsupported: Making a hash object first is not converted.
-instead: Use SHA256.HashData(bytes) and similar.
-[type Aes]
-[type RSA]
-[type HMACSHA256]
-[type RNGCryptoServiceProvider]
-[type RandomNumberGenerator]
-[type ProtectedData]
-[type CryptoStream]
-[type Rfc2898DeriveBytes]
-unsupported: Encryption is not converted, because a small difference makes it unsafe.
-instead: Use CryptoKit or CommonCrypto in Swift, and check it against known results.

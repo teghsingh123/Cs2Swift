@@ -28,9 +28,11 @@ namespace Cs2Swift
     {
         public readonly Dictionary<string, List<Entry>> Entries = new();
         public readonly Dictionary<string, Helper> Helpers = new();
+        /// <summary>"//% Type" or "//% Type.Member": Swift written by hand for a part of the program's own code, such as the PS class of Ps2Cs.</summary>
+        public readonly Dictionary<string, string> Swaps = new();
         /// <summary>C# declarations of library types that are not part of .NET, so that code using them can be understood.</summary>
         public string Stubs = "";
-        static readonly string[] flags = { "throws", "async", "mutates", "optional", "copies", "codable", "equatable", "hashable", "class", "nodispose", "exits", "lazy", "nothrow" };
+        static readonly string[] flags = { "throws", "async", "mutates", "optional", "copies", "codable", "equatable", "hashable", "class", "nodispose", "exits", "lazy", "nothrow", "nullitems", "setthrows" };
 
         static readonly Dictionary<string, string> keywords = new()
         {
@@ -143,17 +145,19 @@ namespace Cs2Swift
         {
             Helper h = null;
             var sb = new StringBuilder();
-            void Flush() { if (h != null) { h.Code = sb.ToString().TrimEnd(); foreach (var n in h.Names) Helpers[n] = h; } sb.Clear(); }
+            string swap = null;
+            void Flush() { if (swap != null) Swaps[swap] = sb.ToString().TrimEnd(); else if (h != null) { h.Code = sb.ToString().TrimEnd(); foreach (var n in h.Names) Helpers[n] = h; } sb.Clear(); swap = null; h = null; }
             foreach (var l in lines)
             {
-                if (l.StartsWith("//#"))
+                if (l.StartsWith("//% ")) { Flush(); swap = l.Substring(4).Trim(); }
+                else if (l.StartsWith("//#"))
                 {
                     Flush();
                     var imports = Regex.Match(l, @"imports=(\S+)");
                     var words = Words(Regex.Replace(l.TrimStart('/', '#'), @"imports=\S+", ""));
                     h = new Helper { IsType = l.StartsWith("//##"), Name = words[0], Names = words.ToArray(), Imports = imports.Success ? imports.Groups[1].Value.Split(',') : new string[0] };
                 }
-                else if (h != null) sb.Append(l.TrimEnd()).Append('\n');
+                else if (h != null || swap != null) sb.Append(l.TrimEnd()).Append('\n');
             }
             Flush();
         }

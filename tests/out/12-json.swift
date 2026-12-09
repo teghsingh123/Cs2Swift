@@ -156,6 +156,14 @@ enum CS {
         }
     }
 
+    /// The value without any optionals around it.
+    static func plain(_ value: Any?) -> Any? {
+        guard let v = value else { return nil }
+        let mirror = Mirror(reflecting: v)
+        if mirror.displayStyle != .optional { return v }
+        return mirror.children.first.flatMap { CS.plain($0.value) }
+    }
+
     /// ToString with a format, for numbers, dates, times and enums.
     static func format(_ value: Any?, _ format: String) -> String {
         guard let v = CS.plain(value) else { return "" }
@@ -221,14 +229,6 @@ enum CS {
             }
         }
         throw FormatException("String '" + text + "' was not recognized as a valid DateTime.")
-    }
-
-    /// The value without any optionals around it.
-    static func plain(_ value: Any?) -> Any? {
-        guard let v = value else { return nil }
-        let mirror = Mirror(reflecting: v)
-        if mirror.displayStyle != .optional { return v }
-        return mirror.children.first.flatMap { CS.plain($0.value) }
     }
 
     /// Swift writes 1e+16 and 1.0, C# 1E+16 and 1.
@@ -406,7 +406,17 @@ enum CS {
     }
 }
 
-protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable where RawValue == Int { }
+protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
+extension CSEnum {
+    /// From its name, in any capitals, or its number.
+    static func csParse(_ v: Any) throws -> Any {
+        let text = CS.str(v).trimmingCharacters(in: .whitespaces)
+        if let found = allCases.first(where: { $0.description.lowercased() == text.lowercased() }) { return found }
+        if let n = Int(text) ?? (CS.plain(v) as? Int), let found = Self(rawValue: n) { return found }
+        throw ArgumentException("Requested value '" + text + "' was not found in " + String(describing: Self.self) + ".")
+    }
+    var csNumber: Int { return rawValue }
+}
 
 class JsonSerializerOptions {
     var writeIndented = false
@@ -514,6 +524,18 @@ indirect enum CSJson: Codable, CustomStringConvertible {
 // ---- tasks ----
 
 class JsonException: Exception, @unchecked Sendable { }
+
+/// Any enum of the program, as System.Enum in C#: it can be made from its name or its number.
+protocol CSEnumValue {
+    static func csParse(_ v: Any) throws -> Any
+    var csNumber: Int { get }
+}
+
+class ArgumentException: Exception, @unchecked Sendable {
+    override init(_ message: String? = nil, _ inner: Exception? = nil) { super.init(message, inner) }
+    init(_ message: String?, _ name: String) { super.init((message ?? "Value does not fall within the expected range.") + " (Parameter '" + name + "')") }
+    override var standardMessage: String { return "Value does not fall within the expected range." }
+}
 
 struct CSJsonKey: CodingKey {
     let stringValue: String

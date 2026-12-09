@@ -166,22 +166,38 @@ import: Foundation
 [WebUtility.HtmlEncode(string)]
 swift: CS.htmlEncode({0})
 [type WebClient]
-[type WebRequest]
-[type HttpWebRequest]
-[type WebResponse]
-[type HttpWebResponse]
-[type WebException]
 unsupported: The old web classes wait without await, which would freeze an iPhone app.
 instead: Use HttpClient with await.
 [type HttpListener]
 [type Dns]
-[type IPAddress]
 [type IPEndPoint]
 [type ServicePointManager]
 [type CookieContainer]
-[type NetworkCredential]
 unsupported: This part of the network classes is not converted.
 instead: Use the Network framework in Swift.
+
+[type NetworkCredential]
+[type ICredentials]
+swift: NetworkCredential
+flags: class
+[new NetworkCredential(string, string)]
+swift: NetworkCredential({0}, {1})
+[new NetworkCredential(string, string, string)]
+swift: NetworkCredential({0}, {1}, {2})
+[NetworkCredential.UserName]
+swift: {this}.userName
+set: yes
+[NetworkCredential.Password]
+swift: {this}.password
+set: yes
+[NetworkCredential.Domain]
+swift: {this}.domain
+set: yes
+[HttpWebRequest.Credentials]
+[WebRequest.Credentials]
+swift: {this}.credentials
+set: yes
+note: The user name and password are sent with Basic authentication. Windows logins (NTLM, Kerberos) do not exist on an iPhone.
 
 namespace: System
 

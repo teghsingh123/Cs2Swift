@@ -62,9 +62,6 @@ swift: URL
 swift: CSRandom
 note: The same seed gives other numbers in Swift than in C#.
 flags: class
-[type Version]
-unsupported: Swift has no version type.
-instead: Split the text at the dots and compare the numbers.
 [type Type]
 swift: Any.Type
 [type Exception]
@@ -105,9 +102,6 @@ note: Only the invariant and the English (US) way of writing numbers and dates i
 [type Globalization.NumberStyles]
 swift: NumberStyles
 default: NumberStyles([])
-[type StringComparer]
-unsupported: A comparer cannot be given to a Swift dictionary or set.
-instead: Store the keys in lower case with ToLowerInvariant().
 
 namespace: System.Text
 
@@ -172,19 +166,6 @@ instead: Use List<T>.
 
 namespace: System.Collections
 
-[type ArrayList]
-[type Hashtable]
-[type SortedList]
-[type Stack]
-[type Queue]
-[type IDictionary]
-[type IList]
-[type IEnumerable]
-[type IEnumerator]
-[type ICollection]
-[type DictionaryEntry]
-unsupported: The old collections without a type are not converted.
-instead: Use List<T>, Dictionary<TKey, TValue>, Stack<T> or Queue<T>.
 [type BitArray]
 unsupported: Swift has no BitArray.
 instead: Use bool[].

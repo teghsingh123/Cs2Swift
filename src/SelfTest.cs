@@ -42,6 +42,8 @@ namespace Cs2Swift
         {
             if (t is ITypeParameterSymbol p) return p.Name is "TKey" or "TResult" ? c.GetSpecialType(SpecialType.System_Int32) : p.HasValueTypeConstraint || p.Name == "TEnum" ? c.GetTypeByMetadataName("System.DayOfWeek") : c.GetSpecialType(SpecialType.System_String);
             if (t.SpecialType == SpecialType.System_Collections_IEnumerable) return c.CreateArrayTypeSymbol(c.GetSpecialType(SpecialType.System_Object));
+            if (t.SpecialType == SpecialType.System_Array) return c.CreateArrayTypeSymbol(c.GetSpecialType(SpecialType.System_String));
+            if (t.Name is "IEqualityComparer" or "IComparer") return c.GetTypeByMetadataName("System.StringComparer");
             if (t.SpecialType == SpecialType.System_Enum) return c.GetTypeByMetadataName("System.DayOfWeek");
             if (t is IArrayTypeSymbol a) return c.CreateArrayTypeSymbol(Fill(c, a.ElementType), a.Rank);
             if (t is INamedTypeSymbol { ContainingType.IsGenericType: true } inner) return ((INamedTypeSymbol)Fill(c, inner.ContainingType)).GetTypeMembers(inner.Name)[0];
@@ -125,10 +127,20 @@ namespace Cs2Swift
                         }
                         break;
                     }
-                    case IMethodSymbol { MethodKind: MethodKind.Constructor } m: { string a = Args(m.Parameters, out good); if (good) Call(e, string.Join(", ", ps), "var r = new " + made.ToDisplayString(full) + "(" + a + ");", false); break; }
+                    case IMethodSymbol { MethodKind: MethodKind.Constructor } m0:
+                    {
+                        // A StringComparer needs string keys: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                        var m = m0;
+                        var kind = made;
+                        if (m0.Parameters.Any(x => x.Type.Name is "IEqualityComparer" or "IComparer") && made.IsGenericType)
+                        {
+                            kind = made.OriginalDefinition.Construct(made.TypeArguments.Select(_ => (ITypeSymbol)c.GetSpecialType(SpecialType.System_String)).ToArray());
+                            m = kind.InstanceConstructors.First(k => k.OriginalDefinition.Equals(m0.OriginalDefinition, SymbolEqualityComparer.Default));
+                        }
+                        string a = Args(m.Parameters, out good); if (good) Call(e, string.Join(", ", ps), "var r = new " + kind.ToDisplayString(full) + "(" + a + ");", false); break; }
                     case IMethodSymbol m:
                     {
-                        if (m.IsGenericMethod) m = m.Construct(m.TypeParameters.Select(p => Fill(c, p)).ToArray());
+                        if (m.IsGenericMethod) m = m.Construct(m.TypeParameters.Select(p => m.Parameters.Any(x => x.Type.Name == "IComparer") ? c.GetSpecialType(SpecialType.System_String) : Fill(c, p)).ToArray());
                         string a = Args(m.Parameters, out good);
                         if (!good) break;
                         bool task = m.ReturnType.Name is "Task" or "ValueTask" && e.Has("async");

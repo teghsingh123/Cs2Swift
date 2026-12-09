@@ -135,7 +135,36 @@ namespace Cs2Swift
 
         // ---- blocks ---------------------------------------------------------------------------------------
 
-        void Statements(IEnumerable<StatementSyntax> list) { foreach (var s in list) Statement(s); if (list.LastOrDefault()?.Parent is BlockSyntax b) Comments(b.CloseBraceToken.LeadingTrivia); }
+        /// <summary>goto: the labels that can be reached with "break" at this place.</summary>
+        readonly Dictionary<ISymbol, string> jumps = new(SymbolEqualityComparer.Default);
+
+        /// <summary>A jump forward becomes "name: do { ... break name ... }" around everything up to the label.</summary>
+        bool Jump(List<StatementSyntax> list)
+        {
+            for (int k = list.Count - 1; k > 0; k--)
+            {
+                if (list[k] is not LabeledStatementSyntax l || Model(l).GetDeclaredSymbol(l) is not { } label || jumps.ContainsKey(label)) continue;
+                bool Goes(StatementSyntax s) => s.DescendantNodesAndSelf().OfType<GotoStatementSyntax>().Any(g => g.Expression is IdentifierNameSyntax n && SymbolEqualityComparer.Default.Equals(Sym(n), label));
+                int from = list.FindIndex(Goes);
+                if (from < 0 || from >= k || list.Skip(k).Any(Goes)) continue;
+                // What is made inside the { } cannot be used after it.
+                var made = list.Skip(from).Take(k - from).OfType<LocalDeclarationStatementSyntax>().SelectMany(d => d.Declaration.Variables).Select(v => Model(v).GetDeclaredSymbol(v)).ToList();
+                if (list.Skip(k).SelectMany(s => s.DescendantNodes().OfType<IdentifierNameSyntax>()).Any(n => made.Contains(Sym(n), SymbolEqualityComparer.Default))) continue;
+                if (list.Skip(from).Take(k - from).SelectMany(s => s.DescendantNodes()).OfType<FinallyClauseSyntax>().Any(x => x.DescendantNodes().OfType<GotoStatementSyntax>().Any())) continue;
+                string name = Ident(l.Identifier.ValueText);
+                Statements(list.Take(from));
+                jumps[label] = name;
+                Open(name + ": do");
+                Statements(list.Skip(from).Take(k - from));
+                Close();
+                Statements(list.Skip(k));
+                jumps.Remove(label);
+                return true;
+            }
+            return false;
+        }
+
+        void Statements(IEnumerable<StatementSyntax> list) { if (list.Any(s => s is LabeledStatementSyntax) && Jump(list.ToList())) return; foreach (var s in list) Statement(s); if (list.LastOrDefault()?.Parent is BlockSyntax b) Comments(b.CloseBraceToken.LeadingTrivia); }
         void Body(StatementSyntax s) { if (s is BlockSyntax b) { if (b.Statements.Count == 0) Comments(b.CloseBraceToken.LeadingTrivia); Statements(b.Statements); } else Statement(s); }
 
         void Statement(StatementSyntax s)
@@ -195,7 +224,7 @@ namespace Cs2Swift
                     var e = db.Syntax("lock"); if (e != null) Use(e, null);
                     Flush(); Open("do"); Line("objc_sync_enter(" + Out(x) + ")"); Line("defer { objc_sync_exit(" + x.S + ") }"); Body(l.Statement); Close(); break;
                 }
-                case YieldStatementSyntax y: if (y.Expression == null) Line("return " + fn.Items); else { var x = Val(y.Expression); Stmt(fn.Items + ".append(" + Out(x) + ")"); } break;
+                case YieldStatementSyntax y: if (y.Expression == null) Line("return " + fn.Items); else { var x = Item(y.Expression, (fn.Return as INamedTypeSymbol)?.TypeArguments.FirstOrDefault()); Stmt(fn.Items + ".append(" + Out(x) + ")"); } break;
                 case CheckedStatementSyntax c:
                 {
                     bool w = wrap; wrap = c.IsKind(SyntaxKind.UncheckedStatement);
@@ -203,7 +232,9 @@ namespace Cs2Swift
                 }
                 case LocalFunctionStatementSyntax f: LocalFunction(f); break;
                 case LabeledStatementSyntax l: Statement(l.Statement); break;
-                case GotoStatementSyntax: BadLine(s, "goto"); break;
+                case GotoStatementSyntax g:
+                    if (g.Expression is IdentifierNameSyntax to && Sym(to) is { } label && jumps.TryGetValue(label, out var jump)) Line("break " + jump); else BadLine(s, "goto");
+                    break;
                 case FixedStatementSyntax or UnsafeStatementSyntax: BadLine(s, "unsafe"); break;
                 default: Issue("syntax", s.Kind().ToString(), s, "The converter does not handle this yet."); Stmt(Out(Fail(s, s.Kind().ToString(), null))); break;
             }
@@ -655,6 +686,7 @@ namespace Cs2Swift
             if (f.AwaitKeyword != default) { BadLine(f, "await foreach"); return; }
             var s = (ILocalSymbol)Model(f).GetDeclaredSymbol(f);
             var info = Model(f).GetForEachStatementInfo(f);
+            if (info.ElementType?.SpecialType == SpecialType.System_Object && s.Type.SpecialType == SpecialType.System_Object && Type(f.Expression) is { } ft && ft is not IArrayTypeSymbol && db.Type(ft)?.Has("nullitems") == true) MarkNull(s);
             string n = Declare(s);
             string source = Source(f.Expression);
             bool cast = info.ElementType != null && !SymbolEqualityComparer.Default.Equals(info.ElementType, s.Type);
@@ -717,7 +749,11 @@ namespace Cs2Swift
                 bool any = type == null || type.Name == "Exception" && !IsSource(type);
                 var v = c.Declaration == null || c.Declaration.Identifier.IsKind(SyntaxKind.None) ? null : Model(c).GetDeclaredSymbol(c.Declaration);
                 bool used = v != null && c.Block.DescendantNodes().OfType<IdentifierNameSyntax>().Any(n => SymbolEqualityComparer.Default.Equals(Sym(n), v));
-                if (type != null && db.Syntax("catch " + type.Name) is { } never) Issue(never, "catch (" + type.Name + ")", c.Declaration);
+                if (type != null && db.Syntax("catch " + type.Name) is { } never)
+                {
+                    if (Mentions("new " + type.Name) || Mentions("Convert.")) Note("catch (" + type.Name + ")", c.Declaration, "This catches the ones that the program or a Convert method throws. " + never.Unsupported);
+                    else Issue(never, "catch (" + type.Name + ")", c.Declaration);
+                }
                 else if (any && db.Syntax("catch") is { } note) Use(note, null);
                 string name = v == null ? "error" : LocalName(v), filter = "";
                 if (c.Filter != null)

@@ -1,0 +1,156 @@
+# WPF windows written in XAML, the way PowerShell scripts make them. The Swift is in runtime-wpf.swift.
+# The window becomes objects that are read and changed by name; an iPhone draws it with SwiftUI.
+
+namespace: System.Windows.Markup
+
+[XamlReader.Load(XmlReader)]
+[XamlReader.Parse(string)]
+swift: CSXaml.load({0})
+flags: throws
+note: The window is read into objects that the code changes by name. On an iPhone ShowDialog shows it with SwiftUI and does not wait until it is closed; elsewhere it is not shown.
+
+namespace: System.Xml
+
+[type XmlNodeReader]
+[type XmlReader]
+swift: XmlNode
+flags: class
+[new XmlNodeReader(XmlNode)]
+swift: {0}
+
+namespace: System.Windows.Media
+
+[type BrushConverter]
+[type ColorConverter]
+swift: CSBrushConverter
+flags: class
+[new BrushConverter()]
+[new ColorConverter()]
+swift: CSBrushConverter()
+[ColorConverter.ConvertFromString(string)]
+swift: CSBrush.parse({0})
+flags: throws
+[type Brush]
+[type SolidColorBrush]
+[type Color]
+swift: CSBrush
+[new SolidColorBrush(Color)]
+swift: {0}
+[type Visual]
+swift: CSXamlNode
+flags: class
+[type VisualBrush]
+swift: CSVisualBrush
+flags: class
+[new VisualBrush(Visual)]
+swift: CSVisualBrush({0})
+[type DrawingVisual]
+swift: CSDrawingVisual
+flags: class
+[new DrawingVisual()]
+swift: CSDrawingVisual()
+[DrawingVisual.RenderOpen]
+swift: {this}.renderOpen()
+[type DrawingContext]
+swift: CSDrawingContext
+flags: class
+[DrawingContext.DrawRectangle]
+swift: {this}.drawRectangle({0}, {2})
+note: Only a VisualBrush of a MediaElement can be turned into a picture: the frame of the video that is shown.
+[DrawingContext.Close]
+swift: {this}.close()
+[type PixelFormat]
+swift: Int
+[PixelFormats.Pbgra32]
+[PixelFormats.Bgra32]
+[PixelFormats.Bgr32]
+[PixelFormats.Default]
+swift: 0
+
+namespace: System.Windows.Media.Imaging
+
+[type RenderTargetBitmap]
+[type BitmapSource]
+[type BitmapFrame]
+swift: CSBitmap
+flags: class
+[new RenderTargetBitmap(int, int, double, double, PixelFormat)]
+swift: CSBitmap({0}, {1})
+[RenderTargetBitmap.Render]
+swift: {this}.render({0})
+flags: throws
+note: A MediaElement gives the frame of the video that is shown now; other elements cannot be drawn into a picture in Swift.
+[BitmapFrame.Create(BitmapSource)]
+swift: {0}
+[type PngBitmapEncoder]
+[type BitmapEncoder]
+swift: CSPngEncoder
+flags: class
+[new PngBitmapEncoder()]
+swift: CSPngEncoder()
+[BitmapEncoder.Frames]
+swift: {this}.frames
+[BitmapEncoder.Save]
+swift: {this}.save({0})
+flags: throws
+
+namespace: System.ComponentModel
+
+[type TypeConverter]
+swift: CSBrushConverter
+flags: class
+note: Only BrushConverter and ColorConverter are known in Swift.
+[TypeConverter.ConvertFrom(object)]
+swift: {this}.convertFrom({0})
+flags: throws
+note: Only BrushConverter and ColorConverter are known in Swift.
+[TypeConverter.ConvertFromString(string)]
+swift: {this}.convertFromString({0})
+flags: throws
+note: Only BrushConverter and ColorConverter are known in Swift.
+
+namespace: System.Windows
+
+[type Point]
+swift: CGPoint
+default: CGPoint.zero
+[new Point(double, double)]
+swift: CGPoint(x: {0}, y: {1})
+[Point.X]
+swift: Double({this}.x)
+[Point.Y]
+swift: Double({this}.y)
+[type Rect]
+swift: CGRect
+default: CGRect.zero
+[new Rect(double, double, double, double)]
+swift: CGRect(x: {0}, y: {1}, width: {2}, height: {3})
+
+namespace: System.Windows.Input
+
+[type Cursor]
+swift: String
+[Cursors.None]
+swift: "None"
+[Cursors.Arrow]
+swift: "Arrow"
+[Cursors.Hand]
+swift: "Hand"
+[Cursors.Wait]
+swift: "Wait"
+note: A phone has no mouse pointer; the cursor is kept, but not shown.
+
+namespace: System.Windows
+
+[type Window]
+[type FrameworkElement]
+[type UIElement]
+[type Controls.Control]
+[type Controls.Button]
+[type Controls.TextBlock]
+[type Controls.TextBox]
+[type Controls.Slider]
+[type Controls.MediaElement]
+swift: CSXamlNode
+flags: class
+note: A window read from XAML. Its properties and methods are used by name.

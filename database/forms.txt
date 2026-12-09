@@ -63,10 +63,38 @@ swift: CSControls
 flags: class
 [type ComboBox.ObjectCollection]
 [type ListBox.ObjectCollection]
-swift: CSItems
+swift: CSListItems
 flags: class
-[type MouseEventArgs]
 [type KeyEventArgs]
+swift: KeyEventArgs
+flags: class
+note: A phone reports only the return key of its keyboard, as Keys.Enter.
+[KeyEventArgs.KeyCode]
+[KeyEventArgs.KeyData]
+swift: {this}.keyCode
+[KeyEventArgs.Handled]
+swift: {this}.handled
+set: yes
+[KeyEventArgs.SuppressKeyPress]
+swift: {this}.suppressKeyPress
+set: yes
+[type Keys]
+swift: Keys
+[type KeyEventHandler]
+swift: (Any?, KeyEventArgs) throws -> Void
+[event Control.KeyDown]
+[event Control.KeyUp]
+swift: {this}.keyDown.append({ s, e in try ({value})(s, e as! KeyEventArgs) })
+note: Only the return key of the keyboard of the phone is reported.
+[ListControl.DisplayMember]
+[ListBox.DisplayMember]
+[ComboBox.DisplayMember]
+swift: {this}.displayMember
+set: yes
+[Button.DialogResult]
+swift: {this}.dialogResult
+set: yes
+[type MouseEventArgs]
 [type KeyPressEventArgs]
 [type PaintEventArgs]
 unsupported: Mouse, key and paint events do not exist on a phone.
@@ -239,7 +267,9 @@ note: Not needed in Swift. SwiftUI draws a control again when it changes.
 [TextBoxBase.WordWrap]
 [ComboBox.DropDownStyle]
 [ListControl.FormattingEnabled]
-[ProgressBar.Style]
+[ProgressBar.MarqueeAnimationSpeed]
+[ListBox.IntegralHeight]
+[Control.UseWaitCursor]
 [TrackBar.TickFrequency]
 [DateTimePicker.Format]
 set: none
@@ -398,6 +428,13 @@ set: yes
 [ProgressBar.Maximum]
 swift: {this}.maximum
 set: yes
+[ProgressBar.Style]
+swift: {this}.style
+set: yes
+note: Marquee becomes the turning wheel of iOS.
+[type ProgressBarStyle]
+swift: ProgressBarStyle
+default: ProgressBarStyle.blocks
 [ProgressBar.Step]
 swift: {this}.step
 set: yes
@@ -549,6 +586,7 @@ swift: CSColor(0, 0, 255)
 swift: CSColor(255, 255, 0)
 [Color.Orange]
 swift: CSColor(255, 165, 0)
+[SystemColors.GrayText]
 [Color.Gray]
 swift: CSColor(128, 128, 128)
 [Color.LightGray]

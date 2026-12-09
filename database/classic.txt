@@ -1,0 +1,1207 @@
+# Older parts of .NET that a lot of C# still uses. The Swift helpers are in runtime-classic.swift and runtime-streams.swift.
+# flags: nullitems = foreach can give null; setthrows = only setting it can fail
+
+# ---- collections without a type ----
+
+namespace: System.Collections
+
+[type Hashtable]
+swift: Hashtable
+array: {this}.csItems
+flags: class nullitems
+note: The items come in the order they were added. In C# they come in no particular order.
+[type ArrayList]
+swift: ArrayList
+array: {this}.csItems
+flags: class nullitems
+[type DictionaryEntry]
+swift: DictionaryEntry
+[type IEnumerable]
+swift: CSItems
+array: {this}.csItems
+flags: nullitems
+[type ICollection]
+swift: CSCollection
+array: {this}.csItems
+flags: nullitems
+[type IList]
+swift: CSList
+array: {this}.csItems
+flags: nullitems
+note: An array or List can be read as an IList. Changing it that way fails with an error, because Swift would change a copy. An ArrayList can be changed.
+[type IDictionary]
+swift: CSMap
+array: {this}.csItems
+flags: nullitems
+note: A Dictionary can be read as an IDictionary. Changing it that way fails with an error, because Swift would change a copy. A Hashtable can be changed.
+[type IEnumerator]
+swift: CSIterator
+flags: class
+[type SortedList]
+[type Stack]
+[type Queue]
+unsupported: This old collection without a type is not converted.
+instead: Use Stack<T> or Queue<T>, or an ArrayList or Hashtable.
+
+[new Hashtable()]
+[new Hashtable(int)]
+swift: Hashtable()
+[new Hashtable(IDictionary)]
+swift: Hashtable({0})
+[new Hashtable(IEqualityComparer)]
+swift: Hashtable(ignoreCase: CS.ignoresCase({0}))
+[new Hashtable(IDictionary, IEqualityComparer)]
+swift: Hashtable({0}, ignoreCase: CS.ignoresCase({1}))
+[Hashtable.Synchronized]
+swift: {0}
+note: A Swift Hashtable is not safe when several threads use it at once. Use lock around it.
+[Hashtable.Item]
+swift: {this}[{0}]
+set: yes
+flags: optional
+[Hashtable.Count]
+swift: {this}.count
+[Hashtable.Add]
+swift: {this}.addNew({0?}, {1?})
+flags: throws
+[Hashtable.Contains]
+[Hashtable.ContainsKey]
+swift: {this}.has({0?})
+[Hashtable.ContainsValue]
+swift: {this}.hasValue({0?})
+[Hashtable.Remove]
+swift: {this}.drop({0?})
+[Hashtable.Clear]
+swift: {this}.dropAll()
+[Hashtable.Keys]
+[IDictionary.Keys]
+swift: {this}.csKeys
+[Hashtable.Values]
+[IDictionary.Values]
+swift: {this}.csValues
+[Hashtable.Clone]
+swift: {this}.copy()
+[Hashtable.SyncRoot]
+[ArrayList.SyncRoot]
+swift: {this}
+[IDictionary.Item]
+swift: {this}.lookUp({0})
+set: {this}.put({0}, {value})
+flags: optional setthrows
+[IDictionary.Add]
+swift: {this}.addNew({0?}, {1?})
+flags: throws
+[IDictionary.Contains]
+swift: {this}.has({0?})
+[IDictionary.Remove]
+swift: {this}.drop({0?})
+flags: throws
+[IDictionary.Clear]
+swift: {this}.dropAll()
+flags: throws
+[DictionaryEntry.Key]
+swift: {this}.key
+[DictionaryEntry.Value]
+swift: {this}.value
+flags: optional
+[new DictionaryEntry(object, object)]
+swift: DictionaryEntry({0}, {1?})
+
+[new ArrayList()]
+[new ArrayList(int)]
+swift: ArrayList()
+[new ArrayList(ICollection)]
+swift: ArrayList({0})
+[ArrayList.Synchronized(ArrayList)]
+swift: {0}
+note: A Swift ArrayList is not safe when several threads use it at once. Use lock around it.
+[ArrayList.Count]
+[ICollection.Count]
+swift: {this}.csCount
+[ArrayList.Item]
+[IList.Item]
+swift: {this}.item({0})
+set: {this}.setItem({0}, {value})
+flags: optional setthrows
+[ArrayList.Add]
+swift: {this}.addItem({0?})
+[IList.Add]
+swift: {this}.addItem({0?})
+flags: throws
+[ArrayList.AddRange]
+swift: {this}.addRange({0})
+[ArrayList.Insert]
+swift: {this}.insertItem({0}, {1?})
+[IList.Insert]
+swift: {this}.insertItem({0}, {1?})
+flags: throws
+[ArrayList.Remove]
+swift: {this}.remove({0?})
+[ArrayList.RemoveAt]
+swift: {this}.removeItem({0})
+[IList.RemoveAt]
+swift: {this}.removeItem({0})
+flags: throws
+[ArrayList.Clear]
+swift: {this}.clearItems()
+[IList.Clear]
+swift: {this}.clearItems()
+flags: throws
+[ArrayList.Contains]
+[IList.Contains]
+swift: ({this}.place({0?}) >= 0)
+[ArrayList.IndexOf(object)]
+[IList.IndexOf]
+swift: {this}.place({0?})
+[ArrayList.Reverse()]
+swift: {this}.reverse()
+[ArrayList.Sort()]
+swift: {this}.sort()
+flags: throws
+[ArrayList.ToArray()]
+swift: {this}.csItems.map({ x in x as Any })
+[IEnumerable.GetEnumerator]
+[ArrayList.GetEnumerator()]
+swift: CSIterator({this})
+[IEnumerator.MoveNext]
+swift: {this}.moveNext()
+[IEnumerator.Current]
+swift: {this}.current
+flags: optional
+[IEnumerator.Reset]
+swift: {this}.reset()
+
+namespace: System.Collections.Specialized
+
+[type OrderedDictionary]
+swift: OrderedDictionary
+array: {this}.csItems
+flags: class nullitems
+[new OrderedDictionary()]
+[new OrderedDictionary(int)]
+swift: OrderedDictionary()
+[new OrderedDictionary(IEqualityComparer)]
+swift: OrderedDictionary(ignoreCase: CS.ignoresCase({0}))
+[OrderedDictionary.Item(object)]
+swift: {this}[{0}]
+set: yes
+flags: optional
+[OrderedDictionary.Item(int)]
+swift: {this}.at({0})
+set: {this}.setAt({0}, {value})
+flags: optional
+[OrderedDictionary.Count]
+swift: {this}.count
+[OrderedDictionary.Add]
+swift: {this}.addNew({0?}, {1?})
+flags: throws
+[OrderedDictionary.Contains]
+swift: {this}.has({0?})
+[OrderedDictionary.Remove]
+swift: {this}.drop({0?})
+[OrderedDictionary.Clear]
+swift: {this}.dropAll()
+[OrderedDictionary.Insert]
+swift: {this}.insert({0}, {1?}, {2?})
+flags: throws
+[OrderedDictionary.RemoveAt]
+swift: {this}.removeAt({0})
+[OrderedDictionary.Keys]
+swift: {this}.csKeys
+[OrderedDictionary.Values]
+swift: {this}.csValues
+
+[type NameObjectCollectionBase]
+[type NameValueCollection]
+swift: NameValueCollection
+array: {this}.allKeys
+flags: class
+[type NameObjectCollectionBase.KeysCollection]
+swift: [String]
+[new NameValueCollection()]
+swift: NameValueCollection()
+[NameValueCollection.Item(string)]
+swift: {this}[{0}]
+set: yes
+flags: optional
+[NameValueCollection.Get(string)]
+swift: {this}[{0}]
+flags: optional
+[NameValueCollection.Set]
+swift: {this}[{0}] = {1}
+[NameValueCollection.Add(string, string)]
+swift: {this}.add({0}, {1})
+[NameValueCollection.Remove]
+swift: {this}.remove({0})
+[NameValueCollection.Clear]
+swift: {this}.clear()
+[NameValueCollection.AllKeys]
+swift: {this}.allKeys
+[NameObjectCollectionBase.Keys]
+swift: {this}.allKeys
+[NameObjectCollectionBase.Count]
+swift: {this}.count
+
+# ---- dictionaries that ignore capitals ----
+
+namespace: System.Collections.Generic
+
+[new Dictionary(IEqualityComparer)]
+[new Dictionary(int, IEqualityComparer)]
+swift: [{C0}: {C1}]()
+note: Swift has no comparer. With a StringComparer that ignores capitals, the keys are kept in lower case, and Keys and foreach give them in lower case. Other comparers are not used.
+[new HashSet(IEqualityComparer)]
+swift: Set<{C0}>()
+note: Swift has no comparer. With a StringComparer that ignores capitals, the items are kept in lower case. Other comparers are not used.
+[new Dictionary(IDictionary, IEqualityComparer)]
+[new HashSet(IEnumerable, IEqualityComparer)]
+unsupported: A comparer cannot be given to a Swift dictionary or set.
+instead: Store the keys in lower case with ToLowerInvariant(), or use a Hashtable with the comparer.
+
+namespace: System
+
+[type StringComparer]
+swift: StringComparison
+[StringComparer.Ordinal]
+swift: StringComparison.ordinal
+[StringComparer.OrdinalIgnoreCase]
+swift: StringComparison.ordinalIgnoreCase
+[StringComparer.CurrentCulture]
+swift: StringComparison.currentCulture
+[StringComparer.CurrentCultureIgnoreCase]
+swift: StringComparison.currentCultureIgnoreCase
+[StringComparer.InvariantCulture]
+swift: StringComparison.invariantCulture
+[StringComparer.InvariantCultureIgnoreCase]
+swift: StringComparison.invariantCultureIgnoreCase
+[StringComparer.Compare(string, string)]
+swift: CS.compare({0?}, {1?}, {this})
+[StringComparer.Equals(string, string)]
+swift: (CS.compare({0?}, {1?}, {this}) == 0)
+
+namespace: System.Linq
+
+[Enumerable.OrderBy(Func, IComparer)]
+swift: CS.orderBy({this}, {0}, {1})
+[Enumerable.OrderByDescending(Func, IComparer)]
+swift: CS.orderBy({this}, {0}, {1}, descending: true)
+[Enumerable.ThenBy(Func, IComparer)]
+swift: {this}.thenBy({0}, {1})
+[Enumerable.ThenByDescending(Func, IComparer)]
+swift: {this}.thenBy({0}, {1}, descending: true)
+
+# ---- values of any type ----
+
+namespace: System
+
+[type Array]
+swift: CSList
+array: {this}.csItems
+flags: nullitems
+[Array.IndexOf(Array, object)]
+swift: CS.place({0}, {1?})
+[Array.Copy(Array, Array, int)]
+swift: CS.copyItems({0}, 0, {&1}, 0, {2})
+flags: throws
+[Array.Copy(Array, int, Array, int, int)]
+swift: CS.copyItems({0}, {1}, {&2}, {3}, {4})
+flags: throws
+[type IComparable]
+swift: any Comparable
+[IComparable.CompareTo(object)]
+swift: CS.orderOf({this}, {0?})
+flags: throws
+[bool.CompareTo(bool)]
+swift: (({this} ? 1 : 0) - ({0} ? 1 : 0))
+[type DBNull]
+swift: DBNull
+flags: class
+[DBNull.Value]
+swift: DBNull.value
+[Type.FullName]
+swift: String(reflecting: {this})
+note: Swift writes the name of a type its own way, such as Swift.Int for System.Int32.
+[Type.IsGenericType]
+swift: String(describing: {this}).contains("<")
+[Type.IsArray]
+swift: CS.isArrayType({this})
+[Type.IsEnum]
+swift: CS.isEnumType({this})
+[Type.IsValueType]
+swift: !({this} is AnyClass)
+[Type.IsByRef]
+[Type.IsCOMObject]
+swift: false
+[Type.IsInstanceOfType]
+swift: CS.isInstance({0?}, {this})
+[Type.IsAssignableFrom]
+swift: CS.isAssignable({0}, to: {this})
+[Type.GetElementType]
+swift: CS.elementType({this})
+flags: optional
+[Nullable.GetUnderlyingType]
+swift: CS.wrappedType({0})
+flags: optional
+[Enum.Parse(Type, string)]
+[Enum.Parse(Type, string, bool)]
+swift: CS.parseEnumType({*})
+flags: throws
+[type Reflection.TargetInvocationException]
+[type Runtime.InteropServices.COMException]
+[type Reflection.TargetParameterCountException]
+swift: CSOtherException
+flags: class
+note: Nothing in Swift throws this.
+[Type.op_Equality]
+swift: ({0} == {1})
+[Type.op_Inequality]
+swift: ({0} != {1})
+[Type.IsPrimitive]
+swift: CS.isPrimitive({this})
+[Type.GetMethod]
+[Type.GetMethods]
+[Type.GetProperty]
+[Type.GetProperties]
+[Type.GetField]
+[Type.GetFields]
+[Type.GetMember]
+[Type.GetMembers]
+[Type.GetConstructor]
+[Type.GetConstructors]
+[Type.InvokeMember]
+[Type.GetType]
+[Type.GetGenericArguments]
+[Type.GetInterfaces]
+[Array.CreateInstance]
+[Array.SetValue]
+[Enum.ToObject]
+[Convert.ChangeType]
+[AppDomain.GetAssemblies]
+[type Delegate]
+[type Attribute]
+unsupported: Swift cannot look up types and members while the app runs.
+instead: Use "is" and "as" with the types you expect, an interface, or a Dictionary of functions.
+
+[type Version]
+swift: CSVersion
+[new Version(int, int)]
+[new Version(int, int, int)]
+[new Version(int, int, int, int)]
+swift: CSVersion({*})
+[new Version(string)]
+[Version.Parse(string)]
+swift: CSVersion({0})
+flags: throws
+[Version.Major]
+swift: {this}.major
+[Version.Minor]
+swift: {this}.minor
+[Version.Build]
+swift: {this}.build
+[Version.Revision]
+swift: {this}.revision
+[Version.ToString()]
+swift: {this}.description
+[Version.CompareTo(Version)]
+swift: CS.order({this}, {0})
+[Version.op_Equality]
+swift: ({0} == {1})
+[Version.op_Inequality]
+swift: ({0} != {1})
+[Version.op_LessThan]
+swift: ({0} < {1})
+[Version.op_LessThanOrEqual]
+swift: ({0} <= {1})
+[Version.op_GreaterThan]
+swift: ({0} > {1})
+[Version.op_GreaterThanOrEqual]
+swift: ({0} >= {1})
+
+[char.Parse(string)]
+swift: CS.oneChar({0})
+flags: throws
+[Convert.ToInt32(object)]
+[Convert.ToInt64(object)]
+[Convert.ToInt64(double)]
+[Convert.ToInt64(decimal)]
+[Convert.ToInt32(object, IFormatProvider)]
+[Convert.ToInt64(object, IFormatProvider)]
+swift: CS.wholeNumber({0?})
+flags: throws
+[Convert.ToUInt64(object)]
+swift: UInt64(CS.wholeNumber({0?}))
+flags: throws
+[Convert.ToDouble(object)]
+[Convert.ToDouble(object, IFormatProvider)]
+swift: CS.realNumber({0?})
+flags: throws
+[Convert.ToDecimal(object)]
+[Convert.ToDecimal(object, IFormatProvider)]
+swift: CS.exactNumber({0?})
+flags: throws
+[Convert.ToChar(object)]
+swift: CS.char(CS.wholeNumber({0?}))
+flags: throws
+[Convert.ToChar(string)]
+swift: CS.oneChar({0})
+flags: throws
+[decimal.Parse(string, NumberStyles)]
+[decimal.Parse(string, NumberStyles, IFormatProvider)]
+swift: CS.parseDecimal({0})
+flags: throws
+[int.TryParse(string, NumberStyles, IFormatProvider, int)]
+[long.TryParse(string, NumberStyles, IFormatProvider, long)]
+[decimal.TryParse(string, NumberStyles, IFormatProvider, decimal)]
+swift: CS.tryParse({0?}, {3})
+note: The NumberStyles are not used. Swift reads a whole number, with spaces around it and a minus sign.
+[new DateTime(long)]
+swift: CS.fromTicks({0})
+[DateTime.TryParse(string, IFormatProvider, DateTimeStyles, DateTime)]
+swift: CS.tryParse({0?}, {3})
+note: Swift tries the common ways to write a date: 2024-12-31, 12/31/2024 and ISO 8601, with or without a time.
+[new TimeSpan(long)]
+swift: TimeSpan(Double({0}) / 10_000_000)
+[TimeSpan.MaxValue]
+swift: TimeSpan(922337203685.4775)
+[TimeSpan.Parse(string)]
+[TimeSpan.Parse(string, IFormatProvider)]
+swift: CS.parseTimeSpan({0})
+flags: throws
+[string.LastIndexOfAny(char[])]
+swift: CS.lastIndexOfAny({this}, {0})
+
+# ---- the phone as a computer ----
+
+[Environment.GetEnvironmentVariable(string)]
+swift: CS.environment({0})
+flags: optional
+note: An iPhone app has none of the Windows variables such as ProgramFiles, TEMP or USERNAME, so this gives null for them.
+[Environment.SetEnvironmentVariable(string, string)]
+swift: CS.setEnvironment({0}, {1?})
+[Environment.GetEnvironmentVariables()]
+swift: CS.allEnvironment()
+[Environment.ExpandEnvironmentVariables]
+swift: CS.expandEnvironment({0})
+note: An iPhone app has none of the Windows variables such as ProgramFiles, TEMP or USERNAME. Those stay as they are.
+[type OperatingSystem]
+swift: ProcessInfo
+import: Foundation
+flags: class
+[Environment.OSVersion]
+swift: ProcessInfo.processInfo
+import: Foundation
+[OperatingSystem.VersionString]
+[OperatingSystem.ToString()]
+swift: {this}.operatingSystemVersionString
+[OperatingSystem.Version]
+swift: CS.systemVersion()
+[Environment.Version]
+swift: CSVersion(10, 0, 0)
+note: There is no .NET on an iPhone. The converter writes 10.0.0.
+[Console.Error]
+[Console.Out]
+swift: CS.consoleWriter()
+note: An iPhone app has no separate error output. It goes to the same place as Console.WriteLine.
+
+namespace: System.Text
+
+[Encoding.GetEncoding(int)]
+[Encoding.GetEncoding(string)]
+swift: CS.encodingOf({0})
+flags: throws
+[Encoding.BigEndianUnicode]
+swift: String.Encoding.utf16BigEndian
+[Encoding.UTF32]
+swift: String.Encoding.utf32LittleEndian
+[StringBuilder.Insert(int, string, int)]
+swift: {this}.insert({0}, String(repeating: {1}, count: {2}))
+
+namespace: System.Text.RegularExpressions
+
+[Regex.Match(string, int)]
+swift: {this}.match({0}, from: {1})
+[Regex.Split(string, int)]
+swift: {this}.split({0}, {1})
+[Regex.GetGroupNames]
+swift: {this}.groupNames
+
+namespace: System.Runtime.ExceptionServices
+
+[type ExceptionDispatchInfo]
+swift: Exception
+flags: class
+[ExceptionDispatchInfo.Capture]
+swift: {0}
+[ExceptionDispatchInfo.Throw()]
+swift: CS.rethrow({this})
+flags: throws
+
+# ---- files, folders and streams ----
+
+namespace: System.IO
+
+[type Stream]
+swift: CSStream
+dispose: {this}.close()
+flags: class
+[type MemoryStream]
+swift: MemoryStream
+dispose: {this}.close()
+flags: class
+[type FileStream]
+swift: FileStream
+dispose: {this}.close()
+flags: class
+[type SeekOrigin]
+swift: SeekOrigin
+default: SeekOrigin.begin
+[type FileMode]
+swift: FileMode
+[type BinaryReader]
+[type BinaryWriter]
+[type BufferedStream]
+unsupported: This kind of stream is not converted.
+instead: Use FileStream, MemoryStream, StreamReader or StreamWriter.
+[new MemoryStream()]
+[new MemoryStream(int)]
+swift: MemoryStream()
+[new MemoryStream(byte[])]
+swift: MemoryStream({0})
+[MemoryStream.ToArray]
+swift: {this}.bytes
+[new FileStream(string, FileMode)]
+[new FileStream(string, FileMode, FileAccess)]
+[new FileStream(string, FileMode, FileAccess, FileShare)]
+swift: FileStream({0}, {1})
+flags: throws
+[FileStream.Name]
+swift: {this}.name
+[File.Open(string, FileMode)]
+[File.Open(string, FileMode, FileAccess)]
+[File.Open(string, FileMode, FileAccess, FileShare)]
+swift: FileStream({0}, {1})
+flags: throws
+[File.OpenRead]
+swift: FileStream({0}, FileMode.open)
+flags: throws
+[File.OpenWrite]
+swift: FileStream({0}, FileMode.openOrCreate)
+flags: throws
+[File.Create(string)]
+swift: FileStream({0}, FileMode.create)
+flags: throws
+[Stream.Length]
+[MemoryStream.Length]
+[FileStream.Length]
+swift: {this}.length
+[Stream.Position]
+[MemoryStream.Position]
+[FileStream.Position]
+swift: {this}.position
+set: yes
+[Stream.CanWrite]
+swift: {this}.canWrite
+[Stream.CanRead]
+swift: true
+[Stream.Read(byte[], int, int)]
+swift: {this}.read({&0}, {1}, {2})
+flags: throws
+[Stream.Write(byte[], int, int)]
+swift: {this}.write({0}, {1}, {2})
+flags: throws
+[Stream.ReadByte]
+swift: {this}.readByte()
+flags: throws
+[Stream.WriteByte]
+swift: {this}.put([{0}])
+flags: throws
+[Stream.CopyTo(Stream)]
+swift: {this}.copy(to: {0})
+flags: throws
+[MemoryStream.WriteTo]
+swift: {0}.put({this}.bytes)
+flags: throws
+[Stream.Seek]
+swift: {this}.seek({0}, {1})
+[Stream.SetLength]
+swift: {this}.setLength({0})
+flags: throws
+[Stream.Flush()]
+swift: {this}.flush()
+[Stream.Close]
+[Stream.Dispose()]
+swift: {this}.close()
+[new StreamReader(Stream)]
+swift: StreamReader(text: CS.rest({0}))
+flags: throws
+note: Swift reads everything at once.
+[new StreamReader(Stream, Encoding)]
+swift: StreamReader(text: CS.rest({0}, {1}))
+flags: throws
+note: Swift reads everything at once.
+[new StreamReader(string, Encoding)]
+swift: StreamReader(text: CS.readText({0}, {1}))
+flags: throws
+note: Swift reads the whole file at once.
+[TextReader.ReadToEnd]
+swift: {this}.readToEnd()
+[TextReader.Close]
+swift: {this}.close()
+[StreamReader.ReadToEndAsync()]
+swift: {this}.readToEnd()
+flags: async
+[new StreamWriter(Stream)]
+swift: CS.streamWriter({0})
+[new StreamWriter(Stream, Encoding)]
+swift: CS.streamWriter({0}, {1})
+
+[File.ReadLines(string, Encoding)]
+[File.ReadAllLines(string, Encoding)]
+swift: CS.lines(CS.readText({0}, {1}))
+flags: throws
+[File.AppendAllText(string, string, Encoding)]
+swift: CS.writeText({0}, (CS.fileExists({0}) ? CS.readText({0}, {2}) : "") + {1}, {2})
+flags: throws
+[type FileAttributes]
+swift: FileAttributes
+default: FileAttributes([])
+note: Files on an iPhone can be read only, or hidden with a dot in front of the name. The other Windows settings do not exist.
+[File.GetAttributes(string)]
+swift: CS.fileAttributes({0})
+flags: throws
+[File.SetAttributes(string, FileAttributes)]
+swift: CS.setFileAttributes({0}, {1})
+flags: throws
+[Path.HasExtension(string)]
+swift: (CS.fileExtension({0}) != "")
+[Path.GetPathRoot(string)]
+swift: ({0}.hasPrefix("/") ? "/" : "")
+note: An iPhone has no drives such as C:\. The root is /.
+[Directory.Move]
+swift: CS.moveFolder({0}, {1})
+flags: throws
+[Directory.GetFileSystemEntries(string)]
+swift: DirectoryInfo({0}).everything().map({ x in x.fullName })
+flags: throws
+
+[type FileSystemInfo]
+swift: FileSystemInfo
+flags: class
+[type FileInfo]
+swift: FileInfo
+flags: class
+[type DirectoryInfo]
+swift: DirectoryInfo
+flags: class
+[new FileInfo(string)]
+swift: FileInfo({0})
+note: An app can only use its own folders, such as Documents. Paths such as C:\ do not exist on an iPhone.
+[new DirectoryInfo(string)]
+swift: DirectoryInfo({0})
+note: An app can only use its own folders, such as Documents. Paths such as C:\ do not exist on an iPhone.
+[FileSystemInfo.FullName]
+swift: {this}.fullName
+[FileSystemInfo.Name]
+[FileInfo.Name]
+[DirectoryInfo.Name]
+swift: {this}.name
+[FileSystemInfo.Extension]
+swift: {this}.suffix
+[FileSystemInfo.Exists]
+[FileInfo.Exists]
+[DirectoryInfo.Exists]
+swift: {this}.exists
+[FileSystemInfo.LastWriteTime]
+[FileSystemInfo.LastWriteTimeUtc]
+swift: {this}.lastWriteTime
+[FileSystemInfo.CreationTime]
+[FileSystemInfo.CreationTimeUtc]
+swift: {this}.creationTime
+[FileSystemInfo.Attributes]
+swift: {this}.attributes()
+set: {this}.setAttributes({value})
+flags: throws
+[FileSystemInfo.Delete]
+[FileInfo.Delete]
+[DirectoryInfo.Delete()]
+swift: {this}.delete()
+flags: throws
+[FileSystemInfo.ToString()]
+swift: {this}.description
+[FileSystemInfo.Refresh]
+swift: CS.unused({this})
+[FileInfo.Length]
+swift: {this}.length()
+flags: throws
+[FileInfo.DirectoryName]
+swift: {this}.directoryName
+[FileInfo.Directory]
+swift: {this}.directory
+[FileInfo.IsReadOnly]
+swift: {this}.isReadOnly()
+set: {this}.setReadOnly({value})
+flags: throws
+[FileInfo.CopyTo(string)]
+swift: {this}.copy(to: {0})
+flags: throws
+[FileInfo.CopyTo(string, bool)]
+swift: {this}.copy(to: {0}, overwrite: {1})
+flags: throws
+[FileInfo.MoveTo(string)]
+swift: {this}.move(to: {0})
+flags: throws
+[FileInfo.OpenRead]
+swift: FileStream({this}.fullName, FileMode.open)
+flags: throws
+[FileInfo.OpenText]
+swift: StreamReader({this}.fullName)
+flags: throws
+[DirectoryInfo.Parent]
+swift: {this}.parent
+flags: optional
+[DirectoryInfo.Create()]
+swift: {this}.create()
+flags: throws
+[DirectoryInfo.CreateSubdirectory(string)]
+swift: {this}.subfolder({0})
+flags: throws
+[DirectoryInfo.Delete(bool)]
+swift: {this}.delete(all: {0})
+flags: throws
+[DirectoryInfo.GetFiles()]
+[DirectoryInfo.EnumerateFiles()]
+swift: {this}.files()
+flags: throws
+[DirectoryInfo.GetFiles(string)]
+[DirectoryInfo.EnumerateFiles(string)]
+swift: {this}.files({0})
+flags: throws
+[DirectoryInfo.GetFiles(string, SearchOption)]
+[DirectoryInfo.EnumerateFiles(string, SearchOption)]
+swift: {this}.files({0}, deep: {1})
+flags: throws
+[DirectoryInfo.GetDirectories()]
+[DirectoryInfo.EnumerateDirectories()]
+swift: {this}.folders()
+flags: throws
+[DirectoryInfo.GetFileSystemInfos()]
+[DirectoryInfo.EnumerateFileSystemInfos()]
+swift: {this}.everything()
+flags: throws
+
+# ---- web ----
+
+namespace: System.Net
+
+[WebUtility.HtmlDecode(string)]
+swift: CS.htmlDecode({0})
+[type WebRequest]
+[type HttpWebRequest]
+swift: HttpWebRequest
+flags: class
+[type WebResponse]
+[type HttpWebResponse]
+swift: HttpWebResponse
+dispose: {this}.close()
+flags: class
+[type WebException]
+swift: WebException
+flags: class
+[type WebHeaderCollection]
+swift: NameValueCollection
+array: {this}.allKeys
+flags: class
+[WebRequest.Create(string)]
+[WebRequest.CreateHttp(string)]
+swift: HttpWebRequest(CS.url({0}))
+flags: throws
+[WebRequest.Create(Uri)]
+[WebRequest.CreateHttp(Uri)]
+swift: HttpWebRequest({0})
+[WebRequest.Method]
+[HttpWebRequest.Method]
+swift: {this}.method
+set: yes
+[WebRequest.Timeout]
+[HttpWebRequest.Timeout]
+swift: {this}.timeout
+set: yes
+[WebRequest.Headers]
+[HttpWebRequest.Headers]
+[WebResponse.Headers]
+[HttpWebResponse.Headers]
+swift: {this}.headers
+[WebRequest.ContentType]
+[HttpWebRequest.ContentType]
+swift: ({this}.headers["Content-Type"] ?? "")
+set: {this}.headers["Content-Type"] = {value}
+[HttpWebRequest.UserAgent]
+swift: ({this}.headers["User-Agent"] ?? "")
+set: {this}.headers["User-Agent"] = {value}
+[HttpWebRequest.Accept]
+swift: ({this}.headers["Accept"] ?? "")
+set: {this}.headers["Accept"] = {value}
+[HttpWebRequest.Referer]
+swift: ({this}.headers["Referer"] ?? "")
+set: {this}.headers["Referer"] = {value}
+[HttpWebRequest.Host]
+swift: ({this}.headers["Host"] ?? "")
+set: {this}.headers["Host"] = {value}
+[WebRequest.ContentLength]
+[HttpWebRequest.ContentLength]
+[HttpWebRequest.AutomaticDecompression]
+[HttpWebRequest.KeepAlive]
+[WebRequest.UseDefaultCredentials]
+[HttpWebRequest.UseDefaultCredentials]
+[ServicePointManager.SecurityProtocol]
+[ServicePointManager.Expect100Continue]
+[ServicePointManager.DefaultConnectionLimit]
+set: none
+note: iOS takes care of this itself, so it was left out.
+unsupported: iOS takes care of this itself, so it cannot be read.
+instead: Leave it out.
+[WebRequest.GetRequestStream()]
+[HttpWebRequest.GetRequestStream()]
+swift: {this}.requestStream()
+[WebRequest.GetResponse()]
+[HttpWebRequest.GetResponse()]
+swift: {this}.response()
+flags: throws
+note: This waits for the answer. Do not use it on the main thread, such as in a button click, because the app freezes there. Use Task.Run or HttpClient with await.
+[WebResponse.GetResponseStream()]
+[HttpWebResponse.GetResponseStream()]
+swift: {this}.stream()
+[WebResponse.ContentType]
+[HttpWebResponse.ContentType]
+swift: {this}.contentType
+[WebResponse.ContentLength]
+[HttpWebResponse.ContentLength]
+swift: {this}.contentLength
+[WebResponse.ResponseUri]
+[HttpWebResponse.ResponseUri]
+swift: {this}.address
+[HttpWebResponse.StatusCode]
+swift: {this}.statusCode
+[HttpWebResponse.StatusDescription]
+swift: {this}.statusDescription
+[WebResponse.Close]
+[WebResponse.Dispose()]
+[HttpWebResponse.Close]
+swift: {this}.close()
+[WebException.Response]
+swift: {this}.response
+flags: optional
+
+namespace: System.Web
+
+[HttpUtility.ParseQueryString(string)]
+swift: CS.parseQuery({0})
+[HttpUtility.UrlEncode(string)]
+swift: CS.urlEncode({0}).replacingOccurrences(of: "%20", with: "+")
+import: Foundation
+[HttpUtility.UrlDecode(string)]
+swift: CS.urlDecode({0}.replacingOccurrences(of: "+", with: " "))
+import: Foundation
+[HttpUtility.HtmlEncode(string)]
+swift: CS.htmlEncode({0})
+[HttpUtility.HtmlDecode(string)]
+swift: CS.htmlDecode({0})
+
+namespace: System.Web.Script.Serialization
+
+[type JavaScriptSerializer]
+swift: JsonSerializerOptions
+flags: class
+[new JavaScriptSerializer()]
+swift: JsonSerializerOptions()
+[JavaScriptSerializer.MaxJsonLength]
+set: none
+note: Swift has no limit for this.
+unsupported: Swift has no limit for this.
+instead: Leave it out.
+[JavaScriptSerializer.DeserializeObject]
+swift: CS.jsonObject({0})
+flags: throws optional
+[JavaScriptSerializer.Serialize]
+swift: CS.toJson({0}, nil)
+flags: throws codable
+note: The properties are written in alphabetical order in Swift. C# keeps the order of the class.
+[JavaScriptSerializer.Deserialize]
+swift: CS.fromJson({0}, {T0}.self, CS.with(JsonSerializerOptions(), { $0.propertyNameCaseInsensitive = true }))
+flags: throws codable
+
+# ---- XML ----
+
+namespace: System.Xml
+
+[type XmlNode]
+swift: XmlNode
+array: {this}.childNodes
+flags: class
+[type XmlElement]
+swift: XmlElement
+array: {this}.childNodes
+flags: class
+[type XmlDocument]
+swift: XmlDocument
+array: {this}.childNodes
+flags: class
+note: Comments, the first line with the version and namespaces are not kept.
+[type XmlText]
+swift: XmlText
+flags: class
+[type XmlCDataSection]
+swift: XmlCDataSection
+flags: class
+[type XmlAttribute]
+swift: XmlAttribute
+flags: class
+[type XmlNodeList]
+swift: [XmlNode]
+[type XmlNamedNodeMap]
+[type XmlAttributeCollection]
+swift: [XmlAttribute]
+[type XmlException]
+swift: XmlException
+flags: class
+[new XmlDocument()]
+swift: XmlDocument()
+[XmlDocument.LoadXml]
+swift: {this}.loadXml({0})
+flags: throws
+[XmlDocument.Load(string)]
+swift: {this}.load(CS.readBytes({0}))
+flags: throws
+note: Only files can be loaded this way, not web addresses.
+[XmlDocument.DocumentElement]
+swift: {this}.documentElement
+flags: optional
+[XmlDocument.GetElementsByTagName(string)]
+[XmlElement.GetElementsByTagName(string)]
+swift: {this}.elements({0})
+[XmlNode.Name]
+[XmlNode.LocalName]
+[XmlElement.Name]
+[XmlAttribute.Name]
+[XmlDocument.Name]
+swift: {this}.name
+[XmlNode.Value]
+swift: {this}.value
+flags: optional
+[XmlAttribute.Value]
+swift: ({this}.value ?? "")
+set: {this}.value = {value}
+[XmlNode.InnerText]
+[XmlElement.InnerText]
+[XmlAttribute.InnerText]
+[XmlDocument.InnerText]
+swift: {this}.innerText
+set: yes
+[XmlNode.InnerXml]
+[XmlElement.InnerXml]
+[XmlDocument.InnerXml]
+swift: {this}.innerXml
+[XmlNode.OuterXml]
+swift: {this}.outerXml
+[XmlNode.ChildNodes]
+swift: {this}.childNodes
+[XmlNode.HasChildNodes]
+swift: {this}.hasChildNodes
+[XmlNode.FirstChild]
+swift: {this}.childNodes.first
+flags: optional
+[XmlNode.LastChild]
+swift: {this}.childNodes.last
+flags: optional
+[XmlNode.ParentNode]
+[XmlAttribute.ParentNode]
+[XmlDocument.ParentNode]
+swift: {this}.parentNode
+flags: optional
+[XmlNode.Attributes]
+[XmlElement.Attributes]
+swift: {this}.attributes
+flags: optional
+[XmlNode.Item(string)]
+swift: {this}.child({0})
+flags: optional
+[XmlNodeList.Count]
+[XmlNamedNodeMap.Count]
+swift: {this}.count
+[XmlNodeList.Item(int)]
+[XmlAttributeCollection.Item(int)]
+swift: {this}[{0}]
+[XmlAttributeCollection.Item(string)]
+swift: {this}.first(where: { a in a.name == {0} })
+flags: optional
+[XmlElement.GetAttribute(string)]
+swift: {this}.attribute({0})
+[XmlElement.HasAttribute(string)]
+swift: {this}.hasAttribute({0})
+[XmlElement.SetAttribute(string, string)]
+swift: {this}.setAttribute({0}, {1})
+[XmlElement.RemoveAttribute(string)]
+swift: {this}.removeAttribute({0})
+
+# ---- hashes and encryption ----
+
+namespace: System.Security.Cryptography
+
+[type HashAlgorithm]
+[type MD5]
+[type SHA1]
+[type SHA256]
+[type SHA512]
+[type HMACSHA256]
+swift: HashAlgorithm
+flags: class nodispose
+[MD5.Create()]
+swift: HashAlgorithm.md5()
+[SHA1.Create()]
+swift: HashAlgorithm.sha1()
+[SHA256.Create()]
+swift: HashAlgorithm.sha256()
+[SHA512.Create()]
+swift: HashAlgorithm.sha512()
+[new HMACSHA256(byte[])]
+swift: HashAlgorithm.hmac256({0})
+[HashAlgorithm.ComputeHash(byte[])]
+swift: {this}.computeHash({0})
+[HashAlgorithm.ComputeHash(byte[], int, int)]
+swift: {this}.computeHash({0}, {1}, {2})
+[HashAlgorithm.ComputeHash(Stream)]
+swift: {this}.computeHash({0})
+flags: throws
+[HashAlgorithm.Dispose()]
+[HashAlgorithm.Clear]
+[SymmetricAlgorithm.Dispose()]
+[SymmetricAlgorithm.Clear]
+[DeriveBytes.Dispose()]
+[RandomNumberGenerator.Dispose()]
+swift: CS.unused({this})
+[type CryptographicException]
+swift: CryptographicException
+flags: class
+[new CryptographicException(string)]
+swift: CryptographicException({0})
+
+[type RandomNumberGenerator]
+[type RNGCryptoServiceProvider]
+swift: CSRandomBytes
+flags: class nodispose
+[RandomNumberGenerator.Create()]
+[new RNGCryptoServiceProvider()]
+swift: CSRandomBytes()
+[RandomNumberGenerator.GetBytes(byte[])]
+[RNGCryptoServiceProvider.GetBytes(byte[])]
+swift: {this}.fill({&0})
+[RandomNumberGenerator.GetBytes(int)]
+swift: CS.randomBytes({0})
+
+[type SymmetricAlgorithm]
+[type Aes]
+swift: Aes
+flags: class nodispose
+[type ICryptoTransform]
+swift: CSCipher
+flags: class nodispose
+[type CipherMode]
+swift: CipherMode
+[type PaddingMode]
+swift: PaddingMode
+[Aes.Create()]
+swift: Aes()
+[SymmetricAlgorithm.Key]
+swift: {this}.key
+set: yes
+[SymmetricAlgorithm.IV]
+swift: {this}.iv
+set: yes
+[SymmetricAlgorithm.KeySize]
+swift: {this}.keySize
+set: yes
+[SymmetricAlgorithm.Mode]
+swift: {this}.mode
+set: yes
+[SymmetricAlgorithm.Padding]
+swift: {this}.padding
+set: yes
+[SymmetricAlgorithm.GenerateKey]
+swift: {this}.key = CS.randomBytes({this}.key.count)
+[SymmetricAlgorithm.GenerateIV]
+swift: {this}.iv = CS.randomBytes(16)
+[SymmetricAlgorithm.CreateEncryptor()]
+swift: {this}.encryptor()
+[SymmetricAlgorithm.CreateEncryptor(byte[], byte[])]
+swift: {this}.encryptor({0}, {1?})
+[SymmetricAlgorithm.CreateDecryptor()]
+swift: {this}.decryptor()
+[SymmetricAlgorithm.CreateDecryptor(byte[], byte[])]
+swift: {this}.decryptor({0}, {1?})
+[ICryptoTransform.TransformFinalBlock]
+swift: {this}.transformFinalBlock({0}, {1}, {2})
+flags: throws
+
+[type HashAlgorithmName]
+swift: HashAlgorithmName
+default: HashAlgorithmName.sha1
+[HashAlgorithmName.SHA1]
+swift: HashAlgorithmName.sha1
+[HashAlgorithmName.SHA256]
+swift: HashAlgorithmName.sha256
+[HashAlgorithmName.SHA384]
+swift: HashAlgorithmName.sha384
+[HashAlgorithmName.SHA512]
+swift: HashAlgorithmName.sha512
+[type DeriveBytes]
+[type Rfc2898DeriveBytes]
+swift: Rfc2898DeriveBytes
+flags: class nodispose
+[new Rfc2898DeriveBytes(string, byte[], int)]
+[new Rfc2898DeriveBytes(byte[], byte[], int)]
+swift: Rfc2898DeriveBytes({0}, {1}, {2})
+[new Rfc2898DeriveBytes(string, byte[], int, HashAlgorithmName)]
+[new Rfc2898DeriveBytes(byte[], byte[], int, HashAlgorithmName)]
+swift: Rfc2898DeriveBytes({0}, {1}, {2}, {3})
+[Rfc2898DeriveBytes.GetBytes]
+swift: {this}.getBytes({0})
+flags: throws
+
+[type RSA]
+[type ProtectedData]
+[type CryptoStream]
+unsupported: This kind of encryption is not converted.
+instead: Use Aes with CreateEncryptor().TransformFinalBlock, or CryptoKit in Swift.
+
+# ---- WPF parts that work like Windows Forms ----
+
+namespace: System.Windows
+
+[MessageBox.Show(string)]
+swift: CSScreen.message({0})
+flags: exits
+note: The code goes on at once in Swift. In C# it waits until the message is closed.
+[MessageBox.Show(string, string)]
+swift: CSScreen.message({0}, {1})
+flags: exits
+note: The code goes on at once in Swift. In C# it waits until the message is closed.
+
+namespace: System.Windows.Threading
+
+[type DispatcherTimer]
+swift: CSTimer
+flags: class
+[new DispatcherTimer()]
+swift: CSTimer()
+[DispatcherTimer.Interval]
+swift: TimeSpan(Double({this}.interval) / 1000)
+set: {this}.interval = Int({value}.totalMilliseconds)
+[DispatcherTimer.IsEnabled]
+swift: {this}.enabled
+set: yes
+[DispatcherTimer.Start]
+swift: {this}.start()
+[DispatcherTimer.Stop]
+swift: {this}.stop()
+[event DispatcherTimer.Tick]
+swift: {this}.tick.append({value})

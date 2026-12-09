@@ -1,0 +1,8 @@
+Ages: 2 31 True
+Found: True 40
+Tags: 1 True
+Exact: 2
+Decrypted: hello iphone
+Changed: Wrong key, or the message was changed.
+Segment: 2 4
+Socket: None

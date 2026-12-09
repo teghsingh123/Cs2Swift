@@ -18,6 +18,8 @@ class CSControl: NSObject, ObservableObject, Identifiable {
     var click = [EventHandler]()
     var textChanged = [EventHandler]()
     var changed = [EventHandler]()
+    /// Only the Enter key: the return key of the keyboard of the phone.
+    var keyDown = [EventHandler]()
     lazy var controls = CSControls(self)
     weak var parent: CSControl?
 
@@ -33,14 +35,155 @@ class CSControl: NSObject, ObservableObject, Identifiable {
         if Thread.isMainThread { objectWillChange.send(); parent?.redraw() }
         else { DispatchQueue.main.async { self.redraw() } }
     }
-    func fire(_ handlers: [EventHandler]) {
-        do { for h in handlers { try h(self, EventArgs()) } } catch { CSScreen.message(CS.exception(error).message, "Error") }
+    func fire(_ handlers: [EventHandler], _ e: EventArgs = EventArgs()) {
+        do { for h in handlers { try h(self, e) } } catch { CSScreen.message(CS.exception(error).message, "Error") }
     }
+    /// The return key of the keyboard was pressed.
+    func pressEnter() { fire(keyDown, KeyEventArgs(.enter)) }
+    /// The form this control is on.
+    var form: CSForm? { return self as? CSForm ?? parent?.form }
     /// From top to bottom, and from left to right when two controls are at the same height.
     var shown: [CSControl] {
         return controls.all.enumerated().filter { $0.element.visible }
             .sorted { ($0.element.top, $0.element.left, $0.offset) < ($1.element.top, $1.element.left, $1.offset) }.map { $0.element }
     }
+}
+
+/// PowerShell code reads and changes controls by name: $button.Text = "Go"; $button.Add_Click({ ... })
+extension CSControl: CSDynamic {
+    private static let looks: Set<String> = ["font", "backcolor", "forecolor", "cursor", "usewaitcursor", "anchor", "dock", "integralheight", "startposition", "topmost", "formborderstyle", "maximizebox", "minimizebox", "autosize", "borderstyle", "flatstyle", "textalign", "padding", "margin", "tabindex", "tabstop", "showintaskbar", "keypreview", "acceptbutton", "cancelbutton", "icon", "marqueeanimationspeed", "scrollbars", "wordwrap", "multicolumn"]
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "text": return .some(text)
+        case "name": return .some(name)
+        case "visible": return .some(visible)
+        case "enabled": return .some(enabled)
+        case "tag": return .some(tag)
+        case "top": return .some(top)
+        case "left": return .some(left)
+        case "width": return .some(width)
+        case "height": return .some(height)
+        case "location": return .some(location)
+        case "size": return .some(size)
+        case "controls": return .some(controls.all.map { $0 as Any })
+        case "parent": return .some(parent)
+        case "focused", "ismouseover", "usewaitcursor": return .some(false)
+        default: break
+        }
+        switch self {
+        case let c as CSCheckBox where n == "checked": return .some(c.checked)
+        case let c as CSRadioButton where n == "checked": return .some(c.checked)
+        case let c as CSListBox:
+            switch n {
+            case "selectedindex": return .some(c.selectedIndex)
+            case "selecteditem": return .some(c.selectedItem)
+            case "items": return .some(c.items.all)
+            case "displaymember": return .some(c.displayMember)
+            default: break
+            }
+        case let c as CSNumeric where n == "value": return .some(c.value)
+        case let c as CSProgress where n == "value" || n == "maximum" || n == "minimum": return .some(n == "value" ? c.value : n == "maximum" ? c.maximum : c.minimum)
+        case let c as CSDatePicker where n == "value": return .some(c.value)
+        case let c as CSTextBox where n == "readonly": return .some(c.readOnly)
+        case let c as CSForm where n == "dialogresult": return .some(c.dialogResult)
+        case let c as CSButton where n == "dialogresult": return .some(c.dialogResult)
+        default: break
+        }
+        return CSControl.looks.contains(n) ? .some(nil) : nil
+    }
+    func csSet(_ n: String, _ v: Any?) throws -> Bool {
+        let v = CS.plain(v)
+        func number() -> Int { return (v as? Int) ?? (v as? Double).map { Int($0) } ?? Int(CS.str(v)) ?? 0 }
+        func flag() -> Bool { return (v as? Bool) ?? (CS.str(v).lowercased() == "true") }
+        switch n {
+        case "text": text = CS.str(v); return true
+        case "name": name = CS.str(v); return true
+        case "visible": visible = flag(); return true
+        case "enabled": enabled = flag(); return true
+        case "tag": tag = v; return true
+        case "top": top = number(); return true
+        case "left": left = number(); return true
+        case "width": width = number(); return true
+        case "height": height = number(); return true
+        case "location": if let p = v as? CSPoint { location = p }; return true
+        case "size": if let s = v as? CSSize { size = s }; return true
+        default: break
+        }
+        switch self {
+        case let c as CSCheckBox where n == "checked": c.checked = flag(); return true
+        case let c as CSRadioButton where n == "checked": c.checked = flag(); return true
+        case let c as CSListBox where n == "selectedindex": c.selectedIndex = number(); return true
+        case let c as CSListBox where n == "selecteditem": c.selectedItem = v; return true
+        case let c as CSListBox where n == "displaymember": c.displayMember = CS.str(v); return true
+        case let c as CSProgress where n == "value": c.value = number(); return true
+        case let c as CSProgress where n == "maximum": c.maximum = number(); return true
+        case let c as CSProgress where n == "minimum": c.minimum = number(); return true
+        case let c as CSNumeric where n == "value": c.value = Decimal(number()); return true
+        case let c as CSDatePicker where n == "value": if let d = v as? Date { c.value = d }; return true
+        case let c as CSTextBox where n == "readonly": c.readOnly = flag(); return true
+        case let c as CSButton where n == "dialogresult": if let d = v as? DialogResult { c.dialogResult = d }; return true
+        case let c as CSForm where n == "dialogresult": if let d = v as? DialogResult { c.dialogResult = d }; return true
+        default: break
+        }
+        return CSControl.looks.contains(n)
+    }
+    func csCall(_ n: String, _ a: [Any?]) throws -> Any?? {
+        if n.hasPrefix("add_") {
+            guard let h = (a.first ?? nil) as? EventHandler else { throw InvalidCastException("The handler of " + n.dropFirst(4) + " must be a script block or a function.") }
+            switch n.dropFirst(4) {
+            case "click", "doubleclick", "mouseclick": click.append(h)
+            case "textchanged": textChanged.append(h)
+            case "keydown", "keyup", "keypress": keyDown.append(h)
+            case "selectedindexchanged", "valuechanged", "checkedchanged", "scroll": changed.append(h)
+            case "load", "shown": (self as? CSForm)?.load.append(h)
+            default: break
+            }
+            return .some(nil)
+        }
+        switch n {
+        case "show": if let f = self as? CSForm { CSScreen.open(f) } else { show() }; return .some(nil)
+        case "showdialog": if let f = self as? CSForm { return .some(CSScreen.open(f)) }; return nil
+        case "close": if let f = self as? CSForm { CSScreen.close(f) }; return .some(nil)
+        case "hide": hide(); return .some(nil)
+        case "focus", "select", "activate", "bringtofront": return .some(focus())
+        case "performclick": fire(click); return .some(nil)
+        case "refresh", "invalidate", "update", "suspendlayout", "resumelayout", "dispose": redraw(); return .some(nil)
+        case "clear": (self as? CSTextBox)?.clear(); return .some(nil)
+        default: return nil
+        }
+    }
+    var csNames: [String] { return ["Name", "Text", "Visible", "Enabled"] }
+}
+
+//## KeyEventArgs
+/// The key of a KeyDown event. A phone reports only the return key, as Keys.Enter.
+class KeyEventArgs: EventArgs, CSDynamic {
+    let keyCode: Keys
+    var handled = false
+    var suppressKeyPress = false
+    init(_ keyCode: Keys) { self.keyCode = keyCode }
+    var keyData: Keys { return keyCode }
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "keycode", "keydata", "keyvalue": return .some(n == "keyvalue" ? keyCode.rawValue : keyCode as Any)
+        case "handled": return .some(handled)
+        case "suppresskeypress": return .some(suppressKeyPress)
+        case "control", "shift", "alt": return .some(false)
+        default: return nil
+        }
+    }
+    func csSet(_ n: String, _ v: Any?) throws -> Bool {
+        let on = (CS.plain(v) as? Bool) ?? false
+        if n == "handled" { handled = on; return true }
+        if n == "suppresskeypress" { suppressKeyPress = on; return true }
+        return false
+    }
+}
+
+//## Keys
+enum Keys: Int, CSEnum {
+    case none = 0, back = 8, tab = 9, enter = 13, escape = 27, space = 32, left = 37, up = 38, right = 39, down = 40, delete = 46
+    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
 }
 
 //## CSControls
@@ -73,7 +216,14 @@ class CSForm: CSControl {
 class CSLabel: CSControl { }
 
 //## CSButton
-class CSButton: CSControl { }
+class CSButton: CSControl {
+    /// When it is not None, a click closes the form with this result.
+    var dialogResult = DialogResult.none
+    func pressed() {
+        fire(click)
+        if dialogResult != .none, let f = form { f.dialogResult = dialogResult; CSScreen.close(f) }
+    }
+}
 
 //## CSPanel
 class CSPanel: CSControl { }
@@ -107,8 +257,8 @@ class CSRadioButton: CSControl {
     }
 }
 
-//## CSItems
-class CSItems {
+//## CSListItems
+class CSListItems {
     private(set) var all = [Any]()
     private unowned let owner: CSListBox
     init(_ owner: CSListBox) { self.owner = owner }
@@ -128,7 +278,21 @@ class CSItems {
 
 //## CSListBox
 class CSListBox: CSControl {
-    lazy var items = CSItems(self)
+    lazy var items = CSListItems(self)
+    /// The property of the items that is shown, as DisplayMember.
+    var displayMember = "" { didSet { redraw() } }
+    func label(_ i: Int) -> String {
+        let item = items.all[i]
+        if displayMember == "" { return CS.str(item) }
+        let n = displayMember.lowercased()
+        if let d = item as? CSDynamic, let v = d.csGet(n) { return CS.str(v) }
+        var mirror: Mirror? = Mirror(reflecting: item)
+        while let m = mirror {
+            for c in m.children where c.label?.lowercased() == n { return CS.str(c.value) }
+            mirror = m.superclassMirror
+        }
+        return CS.str(item)
+    }
     var selectedIndex = -1 {
         didSet {
             if selectedIndex == oldValue { return }
@@ -159,9 +323,13 @@ class CSProgress: CSControl {
     var minimum = 0 { didSet { redraw() } }
     var maximum = 100 { didSet { redraw() } }
     var step = 10
+    var style = ProgressBarStyle.blocks { didSet { redraw() } }
     var value = 0 { didSet { if value != oldValue { redraw(); fire(changed) } } }
     func performStep() { value = Swift.min(maximum, value + step) }
 }
+
+//## ProgressBarStyle
+enum ProgressBarStyle { case blocks, continuous, marquee }
 
 //## CSSlider
 class CSSlider: CSProgress {
@@ -314,7 +482,7 @@ struct CSControlView: View {
         switch control {
         case let c as CSTextBox: CSTextBoxView(box: c)
         case let c as CSButton:
-            Button { c.fire(c.click) } label: { Text(c.text).frame(maxWidth: .infinity) }
+            Button { c.pressed() } label: { Text(c.text).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .tint(c.backColor?.color)
         case let c as CSCheckBox: Toggle(c.text, isOn: bind(c, \.checked))
@@ -323,13 +491,13 @@ struct CSControlView: View {
         case let c as CSComboBox:
             Picker(c.name, selection: bind(c, \.selectedIndex)) {
                 Text("").tag(-1)
-                ForEach(0..<c.items.count, id: \.self) { i in Text(CS.str(c.items[i])).tag(i) }
+                ForEach(0..<c.items.count, id: \.self) { i in Text(c.label(i)).tag(i) }
             }
             .pickerStyle(.menu)
         case let c as CSListBox:
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(0..<c.items.count, id: \.self) { i in
-                    Button { c.selectedIndex = i } label: { Text(CS.str(c.items[i])).frame(maxWidth: .infinity, alignment: .leading).padding(8) }
+                    Button { c.selectedIndex = i } label: { Text(c.label(i)).frame(maxWidth: .infinity, alignment: .leading).padding(8) }
                         .background(c.selectedIndex == i ? Color.accentColor.opacity(0.2) : Color.clear)
                 }
             }
@@ -339,6 +507,7 @@ struct CSControlView: View {
             Stepper(CS.str(c.value), onIncrement: { c.value = Swift.min(c.maximum, c.value + c.increment) }, onDecrement: { c.value = Swift.max(c.minimum, c.value - c.increment) })
         case let c as CSSlider:
             Slider(value: Binding(get: { Double(c.value) }, set: { c.value = Int($0.rounded()) }), in: Double(c.minimum)...Double(Swift.max(c.minimum + 1, c.maximum)))
+        case let c as CSProgress where c.style == .marquee: ProgressView()
         case let c as CSProgress: ProgressView(value: Double(c.value - c.minimum), total: Double(Swift.max(1, c.maximum - c.minimum)))
         case let c as CSDatePicker: DatePicker(c.name, selection: bind(c, \.value), displayedComponents: .date).labelsHidden()
         case let c as CSPanel:
@@ -362,9 +531,9 @@ struct CSTextBoxView: View {
         if box.multiline {
             TextEditor(text: text).frame(minHeight: 120).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.5)))
         } else if box.password {
-            SecureField(box.placeholder, text: text).textFieldStyle(.roundedBorder)
+            SecureField(box.placeholder, text: text).textFieldStyle(.roundedBorder).onSubmit { box.pressEnter() }
         } else {
-            TextField(box.placeholder, text: text).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+            TextField(box.placeholder, text: text).textFieldStyle(.roundedBorder).autocorrectionDisabled().onSubmit { box.pressEnter() }
         }
     }
 }

@@ -76,20 +76,6 @@ flags: throws
 [File.AppendText]
 swift: StreamWriter({0}, true)
 flags: throws
-[File.Open]
-[File.OpenRead]
-[File.OpenWrite]
-[File.Create]
-[type FileStream]
-[type MemoryStream]
-[type Stream]
-[type BinaryReader]
-[type BinaryWriter]
-[type BufferedStream]
-unsupported: Streams of bytes are not converted.
-instead: Use File.ReadAllBytes and File.WriteAllBytes, or StreamReader and StreamWriter for text.
-[File.GetAttributes]
-[File.SetAttributes]
 [File.SetLastWriteTime]
 [File.Encrypt]
 unsupported: iPhone files do not have these settings.
@@ -139,11 +125,6 @@ note: On an iPhone this is "/", where nothing can be written. Use Documents.
 [type FileSystemWatcher]
 unsupported: This has no iPhone form.
 instead: Use full paths in the Documents folder.
-[type DirectoryInfo]
-[type FileInfo]
-[type FileSystemInfo]
-unsupported: These objects are not converted.
-instead: Use the static methods of File, Directory and Path with the path as text.
 
 [Path.Combine(string, string)]
 swift: CS.path([{0}, {1}])
@@ -268,15 +249,10 @@ import: Foundation
 [Environment.Exit]
 unsupported: An iPhone app must not close itself.
 instead: Return from the method.
-[Environment.GetEnvironmentVariable]
-[Environment.SetEnvironmentVariable]
-[Environment.ExpandEnvironmentVariables]
 [Environment.GetCommandLineArgs]
 [Environment.MachineName]
 [Environment.UserName]
 [Environment.UserDomainName]
-[Environment.OSVersion]
-[Environment.Version]
 [Environment.Is64BitOperatingSystem]
 [Environment.SystemDirectory]
 unsupported: This is about the Windows PC, and has no meaning on an iPhone.

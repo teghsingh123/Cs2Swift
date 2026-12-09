@@ -190,14 +190,37 @@ static func tryParseEnum<T: CSEnum>(_ text: String?, _ value: inout T?, ignoreCa
 }
 
 //## CSEnum
-protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable where RawValue == Int { }
+protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
+extension CSEnum {
+    /// From its name, in any capitals, or its number.
+    static func csParse(_ v: Any) throws -> Any {
+        let text = CS.str(v).trimmingCharacters(in: .whitespaces)
+        if let found = allCases.first(where: { $0.description.lowercased() == text.lowercased() }) { return found }
+        if let n = Int(text) ?? (CS.plain(v) as? Int), let found = Self(rawValue: n) { return found }
+        throw ArgumentException("Requested value '" + text + "' was not found in " + String(describing: Self.self) + ".")
+    }
+    var csNumber: Int { return rawValue }
+}
 
 //## CSFlags
-protocol CSFlags: CustomStringConvertible, Codable {
+protocol CSFlags: CustomStringConvertible, Codable, CSEnumValue {
     var rawValue: Int { get }
+    init(rawValue: Int)
     static var names: [(String, Int)] { get }
 }
 extension CSFlags {
+    /// From names joined with commas, or a number.
+    static func csParse(_ v: Any) throws -> Any {
+        if let n = CS.plain(v) as? Int { return Self(rawValue: n) }
+        var total = 0
+        for part in CS.str(v).split(separator: ",") {
+            let p = part.trimmingCharacters(in: .whitespaces).lowercased()
+            guard let hit = names.first(where: { $0.0.lowercased() == p }) else { throw ArgumentException("Requested value '" + p + "' was not found.") }
+            total |= hit.1
+        }
+        return Self(rawValue: total)
+    }
+    var csNumber: Int { return rawValue }
     var description: String {
         if let exact = Self.names.first(where: { $0.1 == rawValue }) { return exact.0 }
         var (left, parts) = (rawValue, [String]())
@@ -233,7 +256,10 @@ struct CSGrid<T> {
 enum MidpointRounding { case toEven, awayFromZero, toZero, toNegativeInfinity, toPositiveInfinity }
 
 //## ConsoleColor
-enum ConsoleColor { case black, darkBlue, darkGreen, darkCyan, darkRed, darkMagenta, darkYellow, gray, darkGray, blue, green, cyan, red, magenta, yellow, white }
+enum ConsoleColor: Int, CSEnum {
+    case black, darkBlue, darkGreen, darkCyan, darkRed, darkMagenta, darkYellow, gray, darkGray, blue, green, cyan, red, magenta, yellow, white
+    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+}
 
 //## IDisposable
 protocol IDisposable: AnyObject { func dispose() throws }
@@ -360,6 +386,10 @@ class OverflowException: Exception, @unchecked Sendable {
 class InvalidCastException: Exception, @unchecked Sendable {
     override var standardMessage: String { return "Specified cast is not valid." }
 }
+
+//## CSOtherException
+/// For exceptions that only belong to Windows.
+class CSOtherException: Exception, @unchecked Sendable { }
 
 //## KeyNotFoundException
 class KeyNotFoundException: Exception, @unchecked Sendable {

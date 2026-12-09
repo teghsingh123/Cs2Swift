@@ -146,6 +146,3 @@ instead: Use JsonDocument from System.Text.Json, or a class.
 
 namespace: System.Web.Script.Serialization
 
-[type JavaScriptSerializer]
-unsupported: This old JSON class is not converted.
-instead: Use JsonSerializer from System.Text.Json.

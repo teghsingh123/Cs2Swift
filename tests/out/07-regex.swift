@@ -133,6 +133,14 @@ enum CS {
         }
     }
 
+    /// From one position up to another, without the last one.
+    static func slice(_ s: String, _ from: Int, _ to: Int) -> String {
+        let u = s.unicodeScalars
+        precondition(from >= 0 && to >= from, "Position out of range")
+        let a = u.index(u.startIndex, offsetBy: from)
+        return String(u[a..<u.index(a, offsetBy: to - from)])
+    }
+
     static func formatDate(_ d: Date, _ format: String) -> String {
         let standard = ["d": "M/d/yyyy", "D": "dddd, MMMM d, yyyy", "t": "h:mm tt", "T": "h:mm:ss tt", "g": "M/d/yyyy h:mm tt", "G": "M/d/yyyy h:mm:ss tt", "": "M/d/yyyy h:mm:ss tt",
                         "f": "dddd, MMMM d, yyyy h:mm tt", "F": "dddd, MMMM d, yyyy h:mm:ss tt", "s": "yyyy-MM-ddTHH:mm:ss", "u": "yyyy-MM-dd HH:mm:ssZ", "o": "yyyy-MM-ddTHH:mm:ss.fffffffzzz", "O": "yyyy-MM-ddTHH:mm:ss.fffffffzzz",
@@ -303,6 +311,17 @@ class CSRegex: CustomStringConvertible {
     func match(_ text: String) -> CSMatch {
         return CSMatch(regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)), text, regex.numberOfCaptureGroups)
     }
+    /// Starts looking at a position. ^ and (?<=...) still see the text before it.
+    func match(_ text: String, from start: Int) -> CSMatch {
+        let (all, skip) = ((text as NSString).length, CS.slice(text, 0, start).utf16.count)
+        return CSMatch(regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: NSRange(location: skip, length: all - skip)), text, regex.numberOfCaptureGroups)
+    }
+    /// The numbers of the groups without a name, then the names.
+    var groupNames: [String] {
+        let find = try! NSRegularExpression(pattern: "\\(\\?<([A-Za-z_]\\w*)>")
+        let names = find.matches(in: pattern, range: NSRange(location: 0, length: (pattern as NSString).length)).map { (pattern as NSString).substring(with: $0.range(at: 1)) }
+        return (0...Swift.max(0, regex.numberOfCaptureGroups - names.count)).map { String($0) } + names
+    }
     func replace(_ text: String, _ change: (CSMatch) throws -> String) rethrows -> String {
         let ns = text as NSString
         var (out, at) = ("", 0)
@@ -337,10 +356,10 @@ class CSRegex: CustomStringConvertible {
             return out
         }
     }
-    func split(_ text: String) -> [String] {
+    func split(_ text: String, _ count: Int = 0) -> [String] {
         let ns = text as NSString
         var (parts, at) = ([String](), 0)
-        for m in matches(text) {
+        for (n, m) in matches(text).enumerated() where count <= 0 || n < count - 1 {
             parts.append(ns.substring(with: NSRange(location: at, length: m.start - at)))
             for g in 1..<Swift.max(1, m.groups.count) where m.groups[g].success { parts.append(m.groups[g].value) }
             at = m.start + (m.value as NSString).length
@@ -428,7 +447,7 @@ class CSGroups {
     init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int) { (self.result, self.text, self.count) = (result, text, result == nil ? 1 : count + 1) }
     private let none = NSRange(location: NSNotFound, length: 0)
     subscript(_ i: Int) -> CSCapture { return CSCapture(i >= 0 && i < count ? result?.range(at: i) ?? none : none, text) }
-    subscript(_ name: String) -> CSCapture { return CSCapture(result?.range(withName: name) ?? none, text) }
+    subscript(_ name: String) -> CSCapture { if let i = Int(name) { return self[i] }; return CSCapture(result?.range(withName: name) ?? none, text) }
 }
 
 class FormatException: Exception, @unchecked Sendable {
@@ -445,4 +464,20 @@ class Exception: Error, CustomStringConvertible, @unchecked Sendable {
     var baseException: Exception { return innerException?.baseException ?? self }
 }
 
-protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable where RawValue == Int { }
+protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
+extension CSEnum {
+    /// From its name, in any capitals, or its number.
+    static func csParse(_ v: Any) throws -> Any {
+        let text = CS.str(v).trimmingCharacters(in: .whitespaces)
+        if let found = allCases.first(where: { $0.description.lowercased() == text.lowercased() }) { return found }
+        if let n = Int(text) ?? (CS.plain(v) as? Int), let found = Self(rawValue: n) { return found }
+        throw ArgumentException("Requested value '" + text + "' was not found in " + String(describing: Self.self) + ".")
+    }
+    var csNumber: Int { return rawValue }
+}
+
+/// Any enum of the program, as System.Enum in C#: it can be made from its name or its number.
+protocol CSEnumValue {
+    static func csParse(_ v: Any) throws -> Any
+    var csNumber: Int { get }
+}

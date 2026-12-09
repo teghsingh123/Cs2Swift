@@ -1,0 +1,136 @@
+# Low-level parts with a stand-in on the phone. The Swift is in runtime-native.swift.
+
+# ---- WebSockets ----
+
+namespace: System.Net.WebSockets
+
+[type ClientWebSocket]
+[type WebSocket]
+swift: ClientWebSocket
+flags: class
+[new ClientWebSocket()]
+swift: ClientWebSocket()
+[ClientWebSocket.ConnectAsync]
+swift: {this}.connect({0})
+flags: async throws
+note: An iPhone allows ws:// only when Info.plist allows it; wss:// always works.
+[ClientWebSocket.ReceiveAsync]
+[WebSocket.ReceiveAsync]
+swift: {this}.receive({0})
+flags: async throws
+[ClientWebSocket.SendAsync]
+[WebSocket.SendAsync]
+swift: {this}.send({0}, {1}, {2})
+flags: async throws
+[ClientWebSocket.CloseAsync]
+[ClientWebSocket.CloseOutputAsync]
+[WebSocket.CloseAsync]
+swift: {this}.close()
+flags: async throws
+[ClientWebSocket.State]
+[WebSocket.State]
+swift: {this}.state
+[ClientWebSocket.Dispose]
+[ClientWebSocket.Abort]
+[WebSocket.Dispose]
+swift: {this}.dispose()
+[type WebSocketState]
+swift: WebSocketState
+[type WebSocketMessageType]
+swift: WebSocketMessageType
+[type WebSocketReceiveResult]
+swift: WebSocketReceiveResult
+flags: class
+[WebSocketReceiveResult.Count]
+swift: {this}.count
+[WebSocketReceiveResult.MessageType]
+swift: {this}.messageType
+[WebSocketReceiveResult.EndOfMessage]
+swift: {this}.endOfMessage
+[type WebSocketException]
+swift: WebSocketException
+flags: class
+
+namespace: System
+
+[type ArraySegment]
+swift: CSArraySegment<{T0}>
+flags: class
+default: CSArraySegment()
+[new ArraySegment(T[])]
+swift: CSArraySegment(get: { {0} }, set: { v in {=0} = v })
+note: The part reads and writes the variable it was made from, because a Swift array is a value.
+[new ArraySegment(T[], int, int)]
+swift: CSArraySegment(get: { {0} }, set: { v in {=0} = v }, {1}, {2})
+note: The part reads and writes the variable it was made from, because a Swift array is a value.
+[ArraySegment.Count]
+swift: {this}.count
+[ArraySegment.Offset]
+swift: {this}.offset
+[ArraySegment.Array]
+swift: {this}.array
+[ArraySegment.ToArray]
+swift: {this}.items
+
+# ---- pinned memory and the bcrypt.dll of Windows ----
+
+namespace: System.Runtime.InteropServices
+
+[type GCHandle]
+swift: CSPin
+flags: class
+[GCHandle.Alloc(object, GCHandleType)]
+swift: CSPin({0}, {1})
+note: The bytes get a number that stands for their address. Only the stand-ins of Windows functions can use it.
+[GCHandle.Alloc(object)]
+swift: CSPin({0})
+[GCHandle.AddrOfPinnedObject]
+swift: {this}.address
+[GCHandle.Free]
+swift: {this}.free()
+[GCHandle.Target]
+swift: {this}.target
+[GCHandle.IsAllocated]
+swift: {this}.isAllocated
+[type GCHandleType]
+swift: Int
+[GCHandleType.Weak]
+swift: 0
+[GCHandleType.WeakTrackResurrection]
+swift: 1
+[GCHandleType.Normal]
+swift: 2
+[GCHandleType.Pinned]
+swift: 3
+[Marshal.SizeOf(Type)]
+swift: CS.sizeOf({0})
+note: The size of the Swift type, which can differ from the C# struct. The stand-ins of Windows functions do not need it.
+[type LayoutKind]
+swift: Int
+[LayoutKind.Sequential]
+swift: 0
+[LayoutKind.Explicit]
+swift: 2
+[LayoutKind.Auto]
+swift: 3
+
+namespace: System
+
+[syntax extern bcrypt.BCryptOpenAlgorithmProvider]
+swift: CSBCrypt.openAlgorithm(&{0}, {1})
+note: AES is done with CryptoKit inside the app.
+[syntax extern bcrypt.BCryptSetProperty]
+swift: CSBCrypt.setProperty({0}, {1}, {2})
+[syntax extern bcrypt.BCryptGenerateSymmetricKey]
+swift: CSBCrypt.generateKey({0}, &{1}, {4})
+note: Only AES in GCM mode is known.
+[syntax extern bcrypt.BCryptDecrypt]
+swift: CSBCrypt.decrypt({0}, {1}, {3}.pbNonce, {3}.pbTag, &{6}, &{8})
+note: AES-GCM with CryptoKit. The nonce and the tag come from the pbNonce and pbTag of the BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO.
+[syntax extern bcrypt.BCryptEncrypt]
+swift: CSBCrypt.encrypt({0}, {1}, {3}.pbNonce, {3}.pbTag, &{6}, &{8})
+note: AES-GCM with CryptoKit. The tag is kept in CSBCrypt.lastTag: Swift cannot write it to the pinned bytes.
+[syntax extern bcrypt.BCryptDestroyKey]
+swift: CSBCrypt.destroyKey({0})
+[syntax extern bcrypt.BCryptCloseAlgorithmProvider]
+swift: CSBCrypt.closeAlgorithm({0})

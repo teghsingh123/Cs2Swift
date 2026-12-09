@@ -3,13 +3,8 @@
 
 namespace: System.Diagnostics
 
-[type Process]
-[type ProcessStartInfo]
-unsupported: An iPhone app cannot start other programs.
-instead: Do the work in the app itself, or open a web page or another app with UIApplication.shared.open(url).
 [type EventLog]
 [type PerformanceCounter]
-[type FileVersionInfo]
 unsupported: This belongs to Windows.
 instead: Leave it out, or use Logger from the os module to write a log.
 
@@ -49,9 +44,6 @@ instead: Use Func<...> instead of Expression<Func<...>>.
 [area System.Net.Sockets]
 unsupported: Sockets are not converted.
 instead: Use NWConnection from the Network framework.
-[area System.Net.WebSockets]
-unsupported: WebSockets are not converted.
-instead: Use URLSession.shared.webSocketTask(with:).
 [area System.Net.Mail]
 unsupported: An app cannot send mail by itself.
 instead: Use MFMailComposeViewController, which lets the user send it.
@@ -107,10 +99,6 @@ instead: Make the value in a property when it is null.
 [type ReadOnlyMemory]
 unsupported: Spans are not converted.
 instead: Use an array or a string.
-[type IntPtr]
-[type UIntPtr]
-unsupported: Pointers are not converted.
-instead: Look for the same function in Foundation or UIKit.
 [type IAsyncDisposable]
 [type IProgress]
 [type Progress]
@@ -118,7 +106,6 @@ instead: Look for the same function in Foundation or UIKit.
 [type AsyncCallback]
 [type ICloneable]
 [type IConvertible]
-[type IFormattable]
 unsupported: Not converted.
 instead: Use a plain method or Action instead.
 [type BitConverter]

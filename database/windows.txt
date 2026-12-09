@@ -1,0 +1,580 @@
+# Windows parts with a stand-in on the phone. The Swift is in runtime-windows.swift.
+
+# ---- the registry ----
+
+namespace: Microsoft.Win32
+
+[type RegistryKey]
+swift: RegistryKey
+dispose: {this}.close()
+flags: class
+note: The registry is kept in the settings of this app. It starts empty: the keys of Windows itself are not there.
+[type RegistryValueKind]
+swift: RegistryValueKind
+default: RegistryValueKind.unknown
+[RegistryValueKind.DWord]
+swift: RegistryValueKind.dWord
+[RegistryValueKind.QWord]
+swift: RegistryValueKind.qWord
+[RegistryValueKind.MultiString]
+swift: RegistryValueKind.multiString
+[RegistryValueKind.ExpandString]
+swift: RegistryValueKind.expandString
+[Registry.CurrentUser]
+swift: RegistryKey.currentUser
+[Registry.LocalMachine]
+swift: RegistryKey.localMachine
+[Registry.ClassesRoot]
+swift: RegistryKey.classesRoot
+[Registry.Users]
+swift: RegistryKey.users
+[Registry.CurrentConfig]
+swift: RegistryKey.currentConfig
+[RegistryKey.OpenSubKey(string)]
+swift: {this}.openSubKey({0})
+flags: optional
+[RegistryKey.OpenSubKey(string, bool)]
+swift: {this}.openSubKey({0}, {1})
+flags: optional
+[RegistryKey.CreateSubKey(string)]
+[RegistryKey.CreateSubKey(string, bool)]
+swift: {this}.createSubKey({0})
+[RegistryKey.GetSubKeyNames]
+swift: {this}.getSubKeyNames()
+[RegistryKey.GetValueNames]
+swift: {this}.getValueNames()
+[RegistryKey.GetValue(string)]
+swift: {this}.getValue({0?})
+flags: optional
+[RegistryKey.GetValue(string, object)]
+swift: {this}.getValue({0?}, {1?})
+flags: optional
+[RegistryKey.SetValue(string, object)]
+swift: {this}.setValue({0?}, {1?})
+flags: throws
+[RegistryKey.SetValue(string, object, RegistryValueKind)]
+swift: {this}.setValue({0?}, {1?}, {2})
+flags: throws
+[RegistryKey.GetValueKind]
+swift: {this}.getValueKind({0?})
+flags: throws
+[RegistryKey.DeleteValue(string)]
+swift: {this}.deleteValue({0})
+flags: throws
+[RegistryKey.DeleteValue(string, bool)]
+swift: {this}.deleteValue({0}, {1})
+flags: throws
+[RegistryKey.DeleteSubKey(string)]
+swift: {this}.deleteSubKey({0})
+flags: throws
+[RegistryKey.DeleteSubKey(string, bool)]
+swift: {this}.deleteSubKey({0}, {1})
+flags: throws
+[RegistryKey.DeleteSubKeyTree(string)]
+swift: {this}.deleteSubKeyTree({0})
+flags: throws
+[RegistryKey.DeleteSubKeyTree(string, bool)]
+swift: {this}.deleteSubKeyTree({0}, {1})
+flags: throws
+[RegistryKey.Name]
+swift: {this}.name
+[RegistryKey.SubKeyCount]
+swift: {this}.subKeyCount
+[RegistryKey.ValueCount]
+swift: {this}.valueCount
+[RegistryKey.Close]
+[RegistryKey.Dispose()]
+swift: {this}.close()
+[RegistryKey.Flush]
+swift: {this}.flush()
+
+# ---- other programs ----
+
+namespace: System.Diagnostics
+
+[type Process]
+swift: CSProcess
+dispose: {this}.close()
+flags: class
+note: An iPhone app cannot start other programs. Web addresses open in their app, and curl, mklink, hostname and whoami are done inside the app; other programs fail with a clear message.
+[type ProcessStartInfo]
+swift: ProcessStartInfo
+flags: class
+[type ProcessWindowStyle]
+swift: ProcessWindowStyle
+default: ProcessWindowStyle.normal
+[type ProcessModule]
+swift: ProcessModule
+flags: class
+[type FileVersionInfo]
+swift: FileVersionInfo
+flags: class
+[type DataReceivedEventArgs]
+swift: DataReceivedEventArgs
+flags: class
+[type DataReceivedEventHandler]
+swift: (Any?, DataReceivedEventArgs) throws -> Void
+[new Process()]
+swift: CSProcess()
+[new ProcessStartInfo()]
+swift: ProcessStartInfo()
+[new ProcessStartInfo(string)]
+swift: ProcessStartInfo({0})
+[new ProcessStartInfo(string, string)]
+swift: ProcessStartInfo({0}, {1})
+[Process.Start(ProcessStartInfo)]
+[Process.Start(string)]
+[Process.Start(string, string)]
+swift: CSProcess.start({*})
+flags: throws exits
+[Process.Start()]
+swift: {this}.start()
+flags: throws exits
+[Process.GetCurrentProcess]
+swift: CSProcess.current
+[Process.GetProcesses()]
+swift: CSProcess.getProcesses()
+note: An iPhone app sees only itself.
+[Process.GetProcessesByName(string)]
+swift: CSProcess.getProcessesByName({0})
+note: An iPhone app sees only itself.
+[Process.GetProcessById(int)]
+swift: CSProcess.getProcessById({0})
+flags: throws
+note: An iPhone app sees only itself.
+[Process.StartInfo]
+swift: {this}.startInfo
+set: yes
+[Process.Id]
+swift: {this}.id
+[Process.ProcessName]
+swift: {this}.processName
+[Process.ExitCode]
+swift: {this}.exitCode
+[Process.HasExited]
+swift: {this}.hasExited
+[Process.StartTime]
+swift: {this}.startTime
+[Process.EnableRaisingEvents]
+swift: {this}.enableRaisingEvents
+set: yes
+[Process.StandardOutput]
+swift: {this}.standardOutput
+[Process.StandardError]
+swift: {this}.standardError
+[Process.StandardInput]
+swift: {this}.standardInput
+[Process.WaitForExit()]
+swift: {this}.waitForExit()
+[Process.WaitForExit(int)]
+swift: {this}.waitForExit({0})
+flags: exits
+[Process.WaitForExitAsync]
+swift: {this}.waitForExit()
+flags: async
+[Process.Kill()]
+[Process.Kill(bool)]
+swift: {this}.kill()
+flags: throws
+[Process.Close]
+swift: {this}.close()
+[Process.Refresh]
+swift: {this}.refresh()
+[Process.BeginOutputReadLine]
+swift: {this}.beginOutputReadLine()
+flags: throws
+[Process.BeginErrorReadLine]
+swift: {this}.beginErrorReadLine()
+flags: throws
+[Process.Responding]
+swift: {this}.responding
+[Process.MainWindowTitle]
+swift: {this}.mainWindowTitle
+[Process.MainModule]
+swift: {this}.mainModule
+[Process.WorkingSet64]
+swift: {this}.workingSet64
+[Process.PrivateMemorySize64]
+swift: {this}.privateMemorySize64
+[Process.PagedMemorySize64]
+swift: {this}.pagedMemorySize64
+[Process.VirtualMemorySize64]
+swift: {this}.virtualMemorySize64
+[Process.NonpagedSystemMemorySize64]
+swift: {this}.nonpagedSystemMemorySize64
+[Process.HandleCount]
+swift: {this}.handleCount
+[Process.TotalProcessorTime]
+swift: {this}.totalProcessorTime
+[event Process.OutputDataReceived]
+swift: {this}.outputDataReceived.append({value})
+[event Process.ErrorDataReceived]
+swift: {this}.errorDataReceived.append({value})
+[event Process.Exited]
+swift: {this}.exited.append({value})
+[ProcessModule.FileName]
+swift: {this}.fileName
+[ProcessModule.ModuleName]
+swift: {this}.moduleName
+[ProcessModule.FileVersionInfo]
+swift: {this}.fileVersionInfo
+[FileVersionInfo.GetVersionInfo]
+swift: FileVersionInfo.getVersionInfo({0})
+note: An iPhone app can only read the version of itself.
+[FileVersionInfo.CompanyName]
+swift: {this}.companyName
+[FileVersionInfo.FileDescription]
+swift: {this}.fileDescription
+[FileVersionInfo.FileVersion]
+swift: {this}.fileVersion
+[FileVersionInfo.ProductName]
+swift: {this}.productName
+[FileVersionInfo.ProductVersion]
+swift: {this}.productVersion
+[FileVersionInfo.FileName]
+swift: {this}.fileName
+[DataReceivedEventArgs.Data]
+swift: {this}.data
+flags: optional
+[ProcessStartInfo.FileName]
+swift: {this}.fileName
+set: yes
+[ProcessStartInfo.Arguments]
+swift: {this}.arguments
+set: yes
+[ProcessStartInfo.ArgumentList]
+swift: {this}.argumentList
+flags: mutates
+[ProcessStartInfo.WorkingDirectory]
+swift: {this}.workingDirectory
+set: yes
+[ProcessStartInfo.Verb]
+swift: {this}.verb
+set: yes
+[ProcessStartInfo.UseShellExecute]
+swift: {this}.useShellExecute
+set: yes
+[ProcessStartInfo.CreateNoWindow]
+swift: {this}.createNoWindow
+set: yes
+[ProcessStartInfo.RedirectStandardOutput]
+swift: {this}.redirectStandardOutput
+set: yes
+[ProcessStartInfo.RedirectStandardError]
+swift: {this}.redirectStandardError
+set: yes
+[ProcessStartInfo.RedirectStandardInput]
+swift: {this}.redirectStandardInput
+set: yes
+[ProcessStartInfo.StandardOutputEncoding]
+swift: {this}.standardOutputEncoding
+set: yes
+flags: optional
+[ProcessStartInfo.StandardErrorEncoding]
+swift: {this}.standardErrorEncoding
+set: yes
+flags: optional
+[ProcessStartInfo.WindowStyle]
+swift: {this}.windowStyle
+set: yes
+[ProcessStartInfo.ErrorDialog]
+swift: {this}.errorDialog
+set: yes
+[ProcessStartInfo.LoadUserProfile]
+swift: {this}.loadUserProfile
+set: yes
+[ProcessStartInfo.UserName]
+swift: {this}.userName
+set: yes
+
+# ---- WMI ----
+
+namespace: System.Management
+
+[type ManagementObjectSearcher]
+swift: ManagementObjectSearcher
+dispose: {this}.dispose()
+flags: class
+note: WMI is answered with facts about the phone: Win32_OperatingSystem, Win32_ComputerSystem, Win32_Processor and Win32_LogicalDisk. Other classes give nothing.
+[type ManagementObjectCollection]
+swift: [ManagementObject]
+[type ManagementBaseObject]
+[type ManagementObject]
+swift: ManagementObject
+dispose: {this}.dispose()
+flags: class
+[type ManagementPath]
+swift: String
+[type PropertyDataCollection]
+swift: [PropertyData]
+[type PropertyData]
+swift: PropertyData
+flags: class
+[type CimType]
+swift: CimType
+default: CimType.none
+[CimType.DateTime]
+swift: CimType.dateTime
+[CimType.String]
+swift: CimType.string
+[new ManagementObjectSearcher(string)]
+swift: ManagementObjectSearcher({0})
+[new ManagementObjectSearcher(string, string)]
+swift: ManagementObjectSearcher({0}, {1})
+[ManagementObjectSearcher.Get]
+swift: {this}.get()
+[ManagementBaseObject.Properties]
+swift: {this}.properties
+[ManagementBaseObject.Item(string)]
+swift: {this}[{0}]
+flags: optional
+[ManagementBaseObject.ClassPath]
+swift: {this}.className
+[ManagementPath.ClassName]
+swift: {this}
+[ManagementObject.Path]
+swift: {this}.path
+[ManagementPath.Path]
+swift: {this}
+[ManagementBaseObject.Dispose()]
+swift: {this}.dispose()
+[PropertyData.Name]
+swift: {this}.name
+[PropertyData.Value]
+swift: {this}.value
+flags: optional
+[PropertyData.Type]
+swift: {this}.type
+[ManagementDateTimeConverter.ToDateTime]
+swift: ManagementDateTimeConverter.toDateTime({0})
+flags: throws
+[ManagementDateTimeConverter.ToTimeSpan]
+swift: ManagementDateTimeConverter.toTimeSpan({0})
+flags: throws
+
+# ---- threads ----
+
+namespace: System.Collections.Concurrent
+
+[type BlockingCollection]
+swift: BlockingCollection<{T0}>
+dispose: {this}.dispose()
+flags: class
+[new BlockingCollection()]
+swift: BlockingCollection<{C0}>()
+[BlockingCollection.Add(T)]
+swift: {this}.add({0})
+flags: throws
+[BlockingCollection.CompleteAdding]
+swift: {this}.completeAdding()
+[BlockingCollection.Take()]
+swift: {this}.take()!
+[BlockingCollection.TryTake(T)]
+swift: {this}.tryTake({&0})
+[BlockingCollection.GetConsumingEnumerable()]
+swift: {this}.getConsumingEnumerable()
+[BlockingCollection.Count]
+swift: {this}.count
+[BlockingCollection.IsCompleted]
+swift: {this}.isCompleted
+[BlockingCollection.IsAddingCompleted]
+swift: {this}.isAddingCompleted
+[BlockingCollection.Dispose()]
+swift: {this}.dispose()
+
+namespace: System.Threading
+
+[Interlocked.Increment(int)]
+[Interlocked.Increment(long)]
+swift: CS.interlocked({&0}, add: 1)
+[Interlocked.Decrement(int)]
+[Interlocked.Decrement(long)]
+swift: CS.interlocked({&0}, add: -1)
+[Interlocked.Add(int, int)]
+[Interlocked.Add(long, long)]
+swift: CS.interlocked({&0}, add: {1})
+[Interlocked.Exchange(int, int)]
+[Interlocked.Exchange(long, long)]
+swift: CS.exchange({&0}, {1})
+[Interlocked.CompareExchange(int, int, int)]
+[Interlocked.CompareExchange(long, long, long)]
+swift: CS.compareExchange({&0}, {1}, {2})
+[type ApartmentState]
+swift: Int
+default: 0
+[ApartmentState.STA]
+[ApartmentState.MTA]
+[ApartmentState.Unknown]
+swift: 0
+[Thread.SetApartmentState]
+swift: CS.unused({0})
+note: iPhones have no apartment states. This does nothing.
+[Thread.Join()]
+swift: CS.unused({this})
+note: The thread is not waited for; Swift has no Join. Wait for a flag or use Task.Run and await.
+
+namespace: System.Threading.Tasks
+
+[type TaskCompletionSource]
+swift: TaskCompletionSource<{T0}>
+flags: class
+[new TaskCompletionSource()]
+swift: TaskCompletionSource<{C0}>()
+[TaskCompletionSource.SetResult()]
+swift: {this}.setResult(())
+flags: throws
+[TaskCompletionSource.SetResult]
+swift: {this}.setResult({0})
+flags: throws
+[TaskCompletionSource.TrySetResult()]
+swift: {this}.trySetResult(())
+[TaskCompletionSource.TrySetResult]
+swift: {this}.trySetResult({0})
+[TaskCompletionSource.SetException(Exception)]
+swift: {this}.setException({0})
+flags: throws
+[TaskCompletionSource.TrySetException(Exception)]
+swift: {this}.trySetException({0})
+[TaskCompletionSource.SetCanceled()]
+swift: {this}.setCanceled()
+flags: throws
+[TaskCompletionSource.TrySetCanceled()]
+swift: {this}.trySetCanceled()
+[TaskCompletionSource.Task]
+swift: {this}.task
+[Task.Result]
+swift: CS.wait({this})
+flags: throws
+note: This waits on the thread it runs on. On the main thread, such as in a button click, the app stops reacting until the task is done; await it instead.
+[Task.Wait()]
+swift: CS.wait({this})
+flags: throws exits
+note: This waits on the thread it runs on. On the main thread, such as in a button click, the app stops reacting until the task is done; await it instead.
+[Task.Wait(int)]
+swift: CS.wait({this}, {0})
+flags: throws exits
+note: This waits on the thread it runs on. On the main thread, such as in a button click, the app stops reacting until the task is done; await it instead.
+
+# ---- small types ----
+
+namespace: System
+
+[type IFormattable]
+swift: CSFormattable
+[IFormattable.ToString(string, IFormatProvider)]
+swift: CS.formatted({this}, {0?})
+[type Enum]
+swift: CSEnumValue
+[Console.ForegroundColor]
+swift: CS.consoleColor
+set: yes
+note: The text in the app has no colors. The color is kept, but not shown.
+[Console.BackgroundColor]
+swift: CS.consoleBackground
+set: yes
+note: The text in the app has no colors. The color is kept, but not shown.
+[type Math]
+swift: CSMath
+
+namespace: System.Net
+
+[type IPAddress]
+swift: IPAddress
+[IPAddress.Parse]
+swift: IPAddress.parse({0})
+flags: throws
+[IPAddress.TryParse(string, IPAddress)]
+swift: IPAddress.tryParse({0?}, {&1})
+[IPAddress.Loopback]
+swift: IPAddress.loopback
+[IPAddress.Any]
+swift: IPAddress.any
+[IPAddress.IPv6Loopback]
+swift: IPAddress.ipv6Loopback
+[IPAddress.ToString()]
+swift: {this}.description
+
+namespace: System.Data
+
+[type DataTable]
+swift: DataTable
+flags: class
+[type DataRow]
+swift: DataRow
+flags: class
+[type DataColumn]
+swift: DataColumn
+flags: class
+[type DataColumnCollection]
+swift: [DataColumn]
+[type DataRowCollection]
+swift: [DataRow]
+[new DataTable()]
+swift: DataTable()
+[new DataTable(string)]
+swift: DataTable({0})
+[DataTable.Columns]
+swift: {this}.columns
+[DataTable.Rows]
+swift: {this}.rows
+[DataTable.TableName]
+swift: {this}.tableName
+set: yes
+[DataTable.NewRow]
+swift: {this}.newRow()
+[DataRow.Table]
+swift: {this}.table
+[DataRow.Item(string)]
+swift: {this}[{0}]
+set: yes
+flags: optional
+[DataColumnCollection.Contains(string)]
+swift: {this}.contains(where: { c in c.columnName.lowercased() == {0}.lowercased() })
+[DataColumnCollection.Count]
+[DataRowCollection.Count]
+swift: {this}.count
+[DataColumn.ColumnName]
+swift: {this}.columnName
+
+# ---- calls into Windows DLLs that have a stand-in ----
+# [extern dll.Function] gives the Swift for a [DllImport] method: {0} is its first argument.
+
+[syntax extern kernel32.GetConsoleWindow]
+swift: 0
+note: An iPhone app has no console window.
+[syntax extern kernel32.AllocConsole]
+[syntax extern kernel32.FreeConsole]
+[syntax extern kernel32.AttachConsole]
+swift: true
+note: An iPhone app has no console window. Console.WriteLine goes to the log of Xcode.
+[syntax extern user32.ShowWindow]
+[syntax extern user32.SetForegroundWindow]
+[syntax extern user32.BringWindowToTop]
+swift: true
+note: An iPhone app has no windows to show or hide.
+[syntax extern kernel32.SetThreadExecutionState]
+swift: numericCast(CS.keepAwake(Int({0})))
+note: Keeps the screen of the phone on while the flags ask for the display or the system to stay on.
+[syntax extern kernel32.Beep]
+swift: true
+note: iPhones cannot beep like Windows. Nothing is played.
+[syntax extern kernel32.GetTickCount]
+[syntax extern kernel32.GetTickCount64]
+swift: numericCast(Int(ProcessInfo.processInfo.systemUptime * 1000))
+[syntax extern kernel32.Sleep]
+swift: Thread.sleep(forTimeInterval: Double({0}) / 1000)
+
+namespace: System
+
+[type IntPtr]
+[type UIntPtr]
+swift: Int
+default: 0
+note: An IntPtr becomes an Int. It cannot point at memory in Swift.
+[IntPtr.Zero]
+[UIntPtr.Zero]
+swift: 0
+[IntPtr.op_Equality]
+swift: ({0} == {1})
+[IntPtr.op_Inequality]
+swift: ({0} != {1})

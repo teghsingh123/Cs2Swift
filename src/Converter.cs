@@ -61,7 +61,7 @@ namespace Cs2Swift
 
             // Each pass uses what the previous one found out: what can be nil, what changes, what can fail.
             string code = null;
-            for (int pass = 0; pass < 25; pass++)
+            for (pass = 0; pass < 25; pass++)
             {
                 changed = false;
                 code = Generate();
@@ -78,6 +78,7 @@ namespace Cs2Swift
         readonly Dictionary<ISymbol, Info> infos = new(SymbolEqualityComparer.Default);
         readonly Dictionary<ISymbol, ISymbol> roots = new(SymbolEqualityComparer.Default);
         bool changed, delegatesThrow;
+        int pass;
 
         /// <summary>An overridden member and the member it overrides must agree, so they share one Info.</summary>
         void FindRoots()
@@ -329,7 +330,7 @@ namespace Cs2Swift
             {
                 if (entry.Has("hashable")) MarkHashable(n.TypeArguments[0]);
                 Use(entry, t);
-                return Regex.Replace(entry.Swift, @"\{T(\d)\}", m => Inner(AllArguments(n)[int.Parse(m.Groups[1].Value)]));
+                return Regex.Replace(entry.Swift, @"\{T(\d)\}", m => AllArguments(n) is var all && int.Parse(m.Groups[1].Value) < all.Count ? Inner(all[int.Parse(m.Groups[1].Value)]) : "Void");
             }
             if (entry == null && n.TypeKind == TypeKind.Delegate)
             {
@@ -439,7 +440,7 @@ namespace Cs2Swift
         {
             result.Problems.Clear(); result.Imports.Clear(); result.Start = null; result.UsesForms = false;
             w = new StringBuilder(); indent = 0;
-            done.Clear(); commented.Clear(); lifted.Clear(); localNames.Clear(); todo.Clear(); pre.Clear(); caught.Clear(); after.Clear(); fn = null;
+            done.Clear(); commented.Clear(); lifted.Clear(); jumps.Clear(); localNames.Clear(); todo.Clear(); pre.Clear(); caught.Clear(); after.Clear(); fn = null;
             var statements = trees.SelectMany(t => t.GetCompilationUnitRoot().Members.OfType<GlobalStatementSyntax>()).ToList();
             foreach (var t in trees)
             {
@@ -451,6 +452,7 @@ namespace Cs2Swift
                 foreach (var m in root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax).OfType<MemberDeclarationSyntax>()) TopMember(m);
             }
             while (lifted.Count > 0) TypeDeclaration(lifted.Dequeue());
+            if (Ps2Cs) ByName();
             return w.ToString();
         }
 
@@ -503,7 +505,7 @@ namespace Cs2Swift
             var missing = new List<string>();
             string plain = StripText(code);
             result.UsesForms = Regex.IsMatch(plain, @"\bCS(Form|Screen)\b");
-            var helpers = db.HelpersFor(plain + (result.UsesForms ? " CSScreenView" : ""), missing);
+            var helpers = db.HelpersFor(plain + (result.UsesForms ? " CSScreenView" : "") + (plain.Contains(".csItems") ? " CSItems" : "") + (plain.Contains(".csCount") ? " CSCollection" : ""), missing);
             foreach (var m in missing) Issue("unknown", "CS." + m, null, "The database refers to a helper that does not exist. Check the .swift files in the database folder and custom.txt.");
             result.Imports.Add("Foundation");
             foreach (var h in helpers) foreach (var i in h.Imports) result.Imports.Add(i);

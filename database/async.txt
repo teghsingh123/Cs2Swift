@@ -32,8 +32,6 @@ swift: Task<Void, Error> { }
 [Task.Exception]
 unsupported: A Swift task does not tell if it is ready.
 instead: Await it, or set a bool at the end of the method.
-[Task.Result]
-[Task.Wait]
 [Task.WaitAll]
 [Task.WaitAny]
 [Task.GetAwaiter]
@@ -45,9 +43,6 @@ instead: Use await, and put the rest of the code after it.
 [Task.WhenAny]
 unsupported: WhenAny is not converted.
 instead: Use a TaskGroup in Swift and take the first result.
-[type TaskCompletionSource]
-unsupported: Swift uses another form for this.
-instead: Use withCheckedContinuation.
 [type TaskScheduler]
 [type TaskFactory]
 [type Parallel]
@@ -85,11 +80,9 @@ flags: throws
 swift: true
 set: _ = {value}
 note: Threads never keep an iPhone app open, so this has no effect.
-[Thread.Join()]
 [Thread.Abort()]
 [Thread.Interrupt]
 [Thread.CurrentThread]
-[Thread.SetApartmentState]
 unsupported: This has no safe form on an iPhone.
 instead: Use Task.Run and await.
 [type CancellationTokenSource]
@@ -152,6 +145,5 @@ namespace: System.Collections.Concurrent
 [type ConcurrentQueue]
 [type ConcurrentBag]
 [type ConcurrentStack]
-[type BlockingCollection]
 unsupported: Swift has no collections that several threads can change at once.
 instead: Use a normal collection inside lock, or a Swift actor.

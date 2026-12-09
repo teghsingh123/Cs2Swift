@@ -138,6 +138,22 @@ swift: OverflowException({0})
 [type InvalidCastException]
 swift: InvalidCastException
 flags: class
+[new InvalidCastException()]
+swift: InvalidCastException()
+[new InvalidCastException(string, Exception)]
+swift: InvalidCastException({0}, {1?})
+[type MissingMethodException]
+[type Security.SecurityException]
+[type ComponentModel.Win32Exception]
+swift: CSOtherException
+flags: class
+note: Nothing in Swift throws this by itself.
+[new MissingMethodException(string)]
+[new ComponentModel.Win32Exception(string)]
+swift: CSOtherException({0})
+[new MissingMethodException(string, string)]
+[new ComponentModel.Win32Exception(int, string)]
+swift: CSOtherException({1})
 [new InvalidCastException(string)]
 swift: InvalidCastException({0})
 [type OutOfMemoryException]

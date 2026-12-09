@@ -53,7 +53,8 @@ foreach ($t in Get-ChildItem $PSScriptRoot | Where-Object { $_.Name -match '^\d'
         $report = @(Read-Report $script:log)
         foreach ($m in @(Get-Marks $file '=')) { $script:checks++; if (-not $text.Contains($m.Text)) { Fail "line $($m.Line): the Swift does not have: $($m.Text)" } }
         foreach ($m in @(Get-Marks $file '!')) { $script:checks++; if (-not ($report | Where-Object { $_.Note -and $_.Line -eq $m.Line -and $_.Text.Contains($m.Text) })) { Fail "line $($m.Line): there is no note with: $($m.Text)" } }
-        if (-not (Select-String -Path $file -Pattern '^// no output' -Quiet)) {
+        # "// expected by hand": the C# cannot run here, and tests\expected holds what it should print.
+        if (-not (Select-String -Path $file -Pattern '^// (no output|expected by hand)' -Quiet)) {
             $typed = Join-Path $PSScriptRoot "input-$($t.BaseName.Split('-')[0]).txt"
             if (-not (Test-Path $typed)) { $typed = 'nul' }
             $lines = & cmd /c "`"$root\cs2swift.exe`" --run `"$file`" 2>&1 < `"$typed`""

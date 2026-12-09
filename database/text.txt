@@ -203,9 +203,6 @@ swift: String(describing: {this})
 namespace: System
 [Type.Name]
 swift: String(describing: {this})
-[Type.FullName]
-unsupported: Swift types have no namespace.
-instead: Use Name.
 namespace:
 
 # ---- char ----
@@ -406,20 +403,12 @@ swift: CS.int(CS.round({0}, 0))
 [Convert.ToInt64(int)]
 swift: {0}
 [Convert.ToInt32(string, int)]
+[Convert.ToInt64(string, int)]
 swift: CS.parseInt({0}, radix: {1})
 flags: throws
 [Convert.ToDouble(string)]
 [Convert.ToDouble(string, IFormatProvider)]
 swift: CS.parseDouble({0})
-flags: throws
-[Convert.ToDouble(object)]
-swift: CS.parseDouble(CS.str({0?}))
-note: Works for numbers and text. For null and true/false it fails; C# gives 0 and 1.
-flags: throws
-[Convert.ToInt32(object)]
-[Convert.ToInt64(object)]
-swift: CS.parseInt(CS.str({0?}))
-note: Works for whole numbers and text. For null, true/false and numbers with decimals it fails; C# gives 0, 1 and the rounded number.
 flags: throws
 [Convert.ToDouble(int)]
 swift: Double({0})
@@ -589,12 +578,6 @@ swift: print("\u{1B}[2J", terminator: "")
 [Console.ResetColor]
 swift: CS.unused(nil)
 note: Text has no colors on the screen of the app. This does nothing.
-[Console.ForegroundColor]
-[Console.BackgroundColor]
-set: none
-note: Text has no colors on the screen of the app.
-unsupported: Text has no colors on the screen of the app.
-instead: Keep the color in a variable of your own.
 [Console.Title]
 [Console.CursorVisible]
 [Console.OutputEncoding]
@@ -617,10 +600,6 @@ instead: Use a TextField in SwiftUI, and run the rest of the code from a Button.
 [Console.CancelKeyPress]
 unsupported: An iPhone app has no console window.
 instead: Show text in a SwiftUI Text, with .foregroundColor for colors.
-[Console.Error]
-[Console.Out]
-unsupported: An iPhone app has no separate error output.
-instead: Use Console.WriteLine.
 namespace: System.Diagnostics
 [Debug.WriteLine(string)]
 [Debug.WriteLine(object)]

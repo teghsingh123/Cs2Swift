@@ -91,7 +91,19 @@ namespace Cs2Swift
         static string ConversionName(IMethodSymbol m) => "to" + char.ToUpper(m.ReturnType.Name[0]) + m.ReturnType.Name.Substring(1) + "From" + m.Parameters[0].Type.Name;
 
         /// <summary>The expression, with "!" if it is an optional. Like C#, the program stops there if it is null.</summary>
-        E Val(ExpressionSyntax e) => Unwrap(Conv(e));
+        E Val(ExpressionSyntax e) => IsNull(e) && Model(e).GetTypeInfo(e).ConvertedType?.SpecialType == SpecialType.System_Object ? Nothing() : Unwrap(Conv(e));
+
+        /// <summary>null as one of the items of a list of objects. From then on a check for null must look inside the object.</summary>
+        E Nothing() { if (!objectNulls) { objectNulls = true; changed = true; } return new E("(nil as Any?) as Any", Casting); }
+        bool objectNulls;
+        bool LooksInside(ExpressionSyntax e) => objectNulls && Type(e)?.SpecialType == SpecialType.System_Object;
+        /// <summary>The expression as an item of a collection, which can be null when they are objects.</summary>
+        E Item(ExpressionSyntax e, ITypeSymbol item)
+        {
+            if (item != null && item.SpecialType != SpecialType.System_Object || IsNull(e)) return Val(e);
+            var x = Conv(e);
+            return !x.Opt ? x : Nothing() is var _ ? x.With(x.In(Casting) + " as Any", Casting, false) : x;
+        }
         static E Unwrap(E x) => x.Opt ? x.With(x.In(Primary) + "!", Primary, false) : x;
 
         /// <summary>The expression, to be stored in this variable, property or parameter, or returned from this method.</summary>
@@ -430,7 +442,15 @@ namespace Cs2Swift
             return Fail(node, OneLine(label), null).With("CS.todo(" + Quote(OneLine(label) + " (C# line " + LineOf(node) + ")") + ", as: Any.self)");
         }
 
-        static string Label(ISymbol s) => s is IMethodSymbol { MethodKind: MethodKind.Constructor } c ? "new " + c.ContainingType.Name : s.ContainingType.Name + "." + (s is IPropertySymbol { IsIndexer: true } ? "[ ]" : s.Name);
+        /// <summary>The name for the report; with the parameters when other versions of the method are known.</summary>
+        string Label(ISymbol s)
+        {
+            string name = ShortLabel(s), key = Database.FullName(s.ContainingType);
+            if (s is not IMethodSymbol m || IsSource(s)) return name;
+            bool others = db.Entries.TryGetValue(m.MethodKind == MethodKind.Constructor ? "new " + key : "member " + key + "." + s.Name, out var list) && list.Any(e => e.Swift != null);
+            return others ? name + "(" + string.Join(", ", (m.ReducedFrom != null ? m.OriginalDefinition : m.OriginalDefinition).Parameters.Select(Database.ParamName)) + ")" : name;
+        }
+        static string ShortLabel(ISymbol s) => s is IMethodSymbol { MethodKind: MethodKind.Constructor } c ? "new " + c.ContainingType.Name : s.ContainingType.Name + "." + (s is IPropertySymbol { IsIndexer: true } ? "[ ]" : s.Name);
 
         /// <summary>A property, field, constant or enum value of a .NET type.</summary>
         E LibraryValue(ISymbol s, E self, ExpressionSyntax selfNode, SyntaxNode node, string label)
@@ -550,7 +570,13 @@ namespace Cs2Swift
             var x = Call(v, m);
             if (!TaskResult(m.ReturnType, out var r) || awaited || m.MethodKind == MethodKind.DelegateInvoke && x.S.StartsWith("Task")) return x;
             bool ready = m.Name == "FromResult" && m.ContainingType.Name == "Task";
-            return !x.Async && !ready ? x : new E("Task<" + (r == null ? "Void" : TypeName(r)) + ", Error> { " + (x.Throws ? "try " : "") + (x.Async ? "await " : "") + x.S + " }");
+            if (!x.Async && !ready) return x;
+            // C# reads the arguments when the task starts; a capture list copies the local variables, which Swift also asks for.
+            var copied = v.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Select(i => Sym(i))
+                .Where(sy => sy is ILocalSymbol or IParameterSymbol && sy.DeclaringSyntaxReferences.All(d => !v.Span.Contains(d.Span)))
+                .Distinct(SymbolEqualityComparer.Default).Select(sy => LocalName(sy)).Where(n => n != "self").ToList();
+            string list = copied.Count > 0 ? "[" + string.Join(", ", copied) + "] in " : "";
+            return new E("Task<" + (r == null ? "Void" : TypeName(r)) + ", Error> { " + list + (x.Throws ? "try " : "") + (x.Async ? "await " : "") + x.S + " }");
         }
 
         E Call(InvocationExpressionSyntax v, IMethodSymbol m)
@@ -584,6 +610,14 @@ namespace Cs2Swift
         {
             var def = m.ReducedFrom ?? m;
             var args = Arguments(def, Bind(m, given), m.ReducedFrom != null ? 1 : 0, node);
+            // Swift written by hand that changes its first argument in place: pass the variable with &.
+            if (args.Count > 0 && given.Count > 0 && SwapInout(m) && Bare(given[0].Expression) is IdentifierNameSyntax or MemberAccessExpressionSyntax && Sym(given[0].Expression) is ILocalSymbol or IFieldSymbol or IParameterSymbol or IPropertySymbol { SetMethod: not null })
+            {
+                var target = given[0].Expression;
+                MutateRoot(target);
+                if (Sym(target) is { } ts) MarkReassigned(ts);
+                args[0] = Expr(target) is var tx ? tx.With("&" + tx.S, Primary, false) : args[0];
+            }
             string front = m.MethodKind == MethodKind.LocalFunction ? LocalName(m) : (m.IsStatic || m.ReducedFrom != null ? TypeName(m.ContainingType) : self.In(Primary)) + "." + MemberName(m);
             if (m.ReducedFrom != null)
             {
@@ -632,7 +666,7 @@ namespace Cs2Swift
             if (a.Raw != null) return a.Raw;
             if (a.Many != null)
             {
-                var items = a.Many.Select(x => p.Type is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_Object } ? Conv(x) : Val(x)).ToArray();
+                var items = a.Many.Select(x => p.Type is not IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_Object } ? Val(x) : user ? Item(x, null) : Conv(x)).ToArray();
                 return new E("[" + string.Join(", ", items.Select(i => i.S)) + "]").Plus(items);
             }
             if (p.RefKind is RefKind.Ref or RefKind.Out) return ByRef(a.Node, p);
@@ -672,11 +706,24 @@ namespace Cs2Swift
         }
 
         /// <summary>A collection parameter that the method changes. Swift must pass it with &amp; for the caller to see the change.</summary>
-        bool IsInout(ISymbol s) => s is IParameterSymbol p && (p.RefKind is RefKind.Ref or RefKind.Out || p.ContainingSymbol is IMethodSymbol { MethodKind: not (MethodKind.AnonymousFunction or MethodKind.Constructor) } && Copies(p.Type) && Of(p).Mutated && !Of(p).Reassigned && IsSource(p));
+        bool IsInout(ISymbol s) => s is IParameterSymbol p && (p.RefKind is RefKind.Ref or RefKind.Out || p.ContainingSymbol is IMethodSymbol { IsExtern: true } em && p.Type is IArrayTypeSymbol && ExternEntry(em)?.Swift?.Contains("&{" + p.Ordinal + "}") == true || p.ContainingSymbol is IMethodSymbol { MethodKind: not (MethodKind.AnonymousFunction or MethodKind.Constructor) } && Copies(p.Type) && Of(p).Mutated && !Of(p).Reassigned && IsSource(p));
 
         // ---- filling in a database entry -------------------------------------------------------------------
 
-        static readonly Regex holes = new(@"\{(&?)(this|value|\d|T\d|C\d|R|\*)(\?|:s)?(?:\|([^{}]*))?\}");
+        /// <summary>
+        /// A Dictionary or HashSet made with StringComparer.OrdinalIgnoreCase and the like: Swift has no comparer,
+        /// so its keys are kept in lower case, and every key given to it is made lower case too.
+        /// </summary>
+        bool FoldsKeys(ExpressionSyntax selfNode, ISymbol member, IParameterSymbol p)
+        {
+            if (selfNode == null || p == null || p.OriginalDefinition.Type is not ITypeParameterSymbol { Name: "TKey" or "T" }) return false;
+            var owner = member?.ContainingType?.OriginalDefinition;
+            if (owner?.Name is not ("Dictionary" or "HashSet") || owner.ContainingNamespace?.ToDisplayString() != "System.Collections.Generic") return false;
+            return Sym(Bare(selfNode)) is ILocalSymbol or IFieldSymbol or IPropertySymbol && FoldsCase(InitialValue(Sym(Bare(selfNode))));
+        }
+        static bool FoldsCase(ExpressionSyntax made) => made is BaseObjectCreationExpressionSyntax { ArgumentList.Arguments: { Count: > 0 } a } && a.Last().ToString().Contains("IgnoreCase");
+
+        static readonly Regex holes = new(@"\{([&=]?)(this|value|\d|T\d|C\d|R|\*)(\?|:s)?(?:\|([^{}]*))?\}");
 
         E Apply(Entry e, string template, E self, ExpressionSyntax selfNode, IMethodSymbol m, List<Arg> args, SyntaxNode node, ISymbol symbol = null, E value = null)
         {
@@ -719,6 +766,7 @@ namespace Cs2Swift
                     if (kind == ":s") return Str(Expr(a.Node), Type(a.Node));
                     var x = Conv(a.Node);
                     if (kind == "?" ) return x;
+                    if (ps[i].Type.SpecialType == SpecialType.System_Object && ps[i].OriginalDefinition.Type.TypeKind == TypeKind.TypeParameter && (x.Opt || x.S == "nil")) return Item(a.Node, null);
                     if (a.Node is LiteralExpressionSyntax && ps[i].OriginalDefinition.Type.TypeKind == TypeKind.TypeParameter) return x;
                     return Unwrap(x);
                 }
@@ -744,18 +792,21 @@ namespace Cs2Swift
                     if (h.Groups[1].Value != "" && selfNode != null) MutateRoot(selfNode);
                     if (kind == "?" && selfNode != null) x = Expr(selfNode);
                     if (kind == ":s") x = Str(selfNode != null && self.S != Chained ? Expr(selfNode) : x, selfNode == null ? symbol.ContainingType : Type(selfNode));
-                    if (h.Groups[1].Value != "") sb.Append('&');
+                    if (h.Groups[1].Value == "&") sb.Append('&');
                 }
                 else if (what == "value") x = value;
                 else if (what == "*") { var all = Enumerable.Range(0, args.Count).Select(i => Argument(i, "")).Where(a => a != null).ToArray(); parts.AddRange(all); sb.Append(string.Join(", ", all.Select(a => a.S))); continue; }
                 else if (what[0] == 'R') { var rt = m?.ReturnType ?? TypeOf(symbol); if (TaskResult(rt, out var r)) rt = r; sb.Append(rt == null ? "Void" : TypeName(rt)); continue; }
                 else if (what[0] == 'T') { sb.Append(Inner(m.TypeArguments[what[1] - '0'])); continue; }
-                else if (what[0] == 'C') { sb.Append(Inner(symbol.ContainingType.TypeArguments[what[1] - '0'])); continue; }
+                else if (what[0] == 'C') { sb.Append(what[1] - '0' < symbol.ContainingType.TypeArguments.Length ? Inner(symbol.ContainingType.TypeArguments[what[1] - '0']) : "Void"); continue; }
                 else
                 {
                     int i = what[0] - '0';
                     x = Argument(i, kind);
-                    if (h.Groups[1].Value != "" && args[i]?.Node != null) { MutateRoot(args[i].Node); sb.Append('&'); }
+                    var keyParam = (ps ?? (symbol as IPropertySymbol)?.Parameters.ToArray()) is { } kp && i < kp.Length ? kp[i] : null;
+                    if (x != null && FoldsKeys(selfNode, symbol, keyParam)) x = x.With("CS.str(" + x.S + ").lowercased()", Primary, false);
+                    // {&0} passes the variable with &; {=0} only says that the template changes it.
+                    if (h.Groups[1].Value != "" && args[i]?.Node != null) { MutateRoot(args[i].Node); if (h.Groups[1].Value == "=" && Sym(args[i].Node) is { } changedSym) MarkReassigned(changedSym); if (h.Groups[1].Value == "&") sb.Append('&'); }
                     if (x == null)
                     {
                         string d = h.Groups[4].Success ? h.Groups[4].Value : ps != null && i < ps.Length ? ps[i].IsParams ? "[]" : ps[i].HasExplicitDefaultValue ? DefaultArgument(ps[i]).S : null : null;
@@ -916,6 +967,7 @@ namespace Cs2Swift
                 if (Sym(node) is IEventSymbol evt && IsSource(evt)) return Expr(node) is var list ? list.With((kind == SyntaxKind.EqualsExpression ? "" : "!") + list.In(Primary) + ".isEmpty", kind == SyntaxKind.EqualsExpression ? Primary : Prefix, false) : null;
                 var x = Expr(node);
                 if (!x.Opt && Sym(node) is { } s && !(TypeOf(s)?.IsValueType ?? true)) MarkNull(s);
+                if (LooksInside(node)) x = x.With("CS.plain(" + x.S + ")");
                 return x.With(x.In(Comparison + 1) + " " + operators[kind].Op + " nil", Comparison, false);
             }
             var method = Sym(b) as IMethodSymbol;
@@ -995,6 +1047,7 @@ namespace Cs2Swift
         {
             var l = Expr(b.Left);
             if (!l.Opt && Sym(b.Left) is { } s) MarkNull(s);
+            if (LooksInside(b.Left)) l = l.With("CS.plain(" + l.S + ")", Primary, true);
             var (lt, t) = (Type(b.Left), Type(b));
             if (lt != null && t != null && IsNumber(NotNull(lt)) && !SymbolEqualityComparer.Default.Equals(NotNull(lt), NotNull(t))) l = Change(l, lt, t, b.Left, false);
             var r = Conv(b.Right);
@@ -1144,10 +1197,10 @@ namespace Cs2Swift
                     E value = simple ? Val(a.Right) : Compound(a, Unwrap(Expr(left)));
                     if (simple && (IsNullableValue(p.Type) || p.Type.SpecialType == SpecialType.System_Object)) value = Conv(a.Right);
                     if (value == null) return;
-                    if (IsNull(a.Right) && p.IsIndexer) Note("null", a, "Setting a dictionary item to null removes it in Swift.");
+                    if (IsNull(a.Right) && p.IsIndexer && entry.Swift?.EndsWith("]!") == true) Note("null", a, "Setting a dictionary item to null removes it in Swift.");
                     string template = entry.Set == "yes" ? entry.Swift.TrimEnd('!') + " = {value}" : entry.Set;
                     var only = new Entry { Form = entry.Form, Kind = entry.Kind, Key = entry.Key, Imports = entry.Imports, Notes = entry.Set == "yes" && p.IsIndexer ? new() : entry.Notes };
-                    if (entry.Has("throws") && entry.Set != "yes") only.Flags.Add("throws");
+                    if ((entry.Has("throws") || entry.Has("setthrows")) && entry.Set != "yes") only.Flags.Add("throws");
                     var setter = ApplyIndexed(only, template, self, selfNode, p, args, a, value);
                     Stmt(Out(setter));
                     return;
@@ -1192,7 +1245,7 @@ namespace Cs2Swift
 
         E ApplyIndexed(Entry e, string template, E self, ExpressionSyntax selfNode, IPropertySymbol p, List<Arg> args, SyntaxNode node, E value)
         {
-            if (args != null) for (int i = 0; i < args.Count; i++) { var v = ArgFor(args[i], p.Parameters[i], false); template = template.Replace("{" + i + "}", "\u0002" + i); value.Plus(v); args[i] = new Arg { Raw = v }; }
+            if (args != null) for (int i = 0; i < args.Count; i++) { var v = ArgFor(args[i], p.Parameters[i], false); if (FoldsKeys(selfNode, p, p.Parameters[i])) v = v.With("CS.str(" + v.S + ").lowercased()", Primary, false); template = template.Replace("{" + i + "}", "\u0002" + i); value.Plus(v); args[i] = new Arg { Raw = v }; }
             var r = Apply(e, template, self, selfNode, null, null, node, p, value);
             if (args != null) for (int i = 0; i < args.Count; i++) r.S = r.S.Replace("\u0002" + i, args[i].Raw.S);
             r.Opt = false;
@@ -1265,6 +1318,12 @@ namespace Cs2Swift
             if (a.Left is TupleExpressionSyntax || s is IEventSymbol) return Bad(a, "assignment", "This assignment inside another expression is not converted.", "Put it on a line of its own.");
             if (a.IsKind(SyntaxKind.CoalesceAssignmentExpression)) MarkNull(s);
             var x = LValue(a.Left);
+            if (x != null && s is IPropertySymbol { IsIndexer: true } ip && a.IsKind(SyntaxKind.SimpleAssignmentExpression) && !x.Throws && !x.Async)
+            {
+                bool missing = !IsSource(ip) && x.S.EndsWith("]!");
+                var given = IsSource(ip) ? Into(a.Right, ip) : Item(a.Right, ip.Type);
+                return new E("CS.set(&" + (missing ? x.S[..^1] : x.S) + ", " + given.S + ")" + (missing ? "!" : "")) { Opt = x.Opt }.Plus(x, given);
+            }
             if (x == null || s is IPropertySymbol { IsIndexer: true }) return Bad(a, "assignment", "This assignment inside another expression is not converted.", "Put it on a line of its own.");
             if (a.IsKind(SyntaxKind.CoalesceAssignmentExpression)) { var d = Into(a.Right, s); return new E("CS.setIfNil(&" + x.S + ", " + d.S + ")").Plus(x, d); }
             var v = a.IsKind(SyntaxKind.SimpleAssignmentExpression) ? Into(a.Right, s) : Compound(a, x);
@@ -1322,7 +1381,7 @@ namespace Cs2Swift
                 var entry = ctor == null ? null : db.Member(ctor, "new");
                 if (entry?.Swift != null && db.Type(t) is { Unsupported: null } made0) { var old = at; at = o; Use(made0, t); at = old; }
                 // When it is an argument that Swift has no form for, that is the reason to show.
-                E NoConstructor() => Todo(o, "new " + t.Name, t, entry ?? given.Select(g => Type(g.Expression) is { } gt && !IsSource(gt) ? db.Type(gt) : null).FirstOrDefault(x => x?.Unsupported != null) ?? db.Type(t) ?? db.Area(t), t);
+                E NoConstructor() => Todo(o, ctor == null ? "new " + t.Name : Label(ctor), t, entry ?? given.Select(g => Type(g.Expression) is { } gt && !IsSource(gt) ? db.Type(gt) : null).FirstOrDefault(x => x?.Unsupported != null) ?? db.Type(t) ?? db.Area(t), t);
                 string swift = db.Type(t)?.Unsupported == null ? Copies(t) ? TypeName(t) : null : null;
                 if (o.Initializer is { RawKind: (int)SyntaxKind.CollectionInitializerExpression } list && swift != null)
                 {
@@ -1344,6 +1403,18 @@ namespace Cs2Swift
         {
             var parts = new List<string>();
             var all = new List<E>();
+            if (init.IsKind(SyntaxKind.CollectionInitializerExpression))
+            {
+                // Every item is a call of Add.
+                foreach (var x in init.Expressions)
+                {
+                    if (Model(x).GetCollectionInitializerSymbolInfo(x).Symbol is not IMethodSymbol add || IsSource(add) || db.Member(add) is not { Swift: not null } how) { parts = null; break; }
+                    var values = x is InitializerExpressionSyntax { RawKind: (int)SyntaxKind.ComplexElementInitializerExpression } many ? many.Expressions.ToList() : new List<ExpressionSyntax> { x };
+                    var call = Apply(how, how.Swift, new E("$0"), null, add, values.Select(v => new Arg { Node = v }).ToList(), x);
+                    all.Add(call); parts.Add((call.Throws ? "try " : "") + (add.ReturnsVoid ? "" : "_ = ") + call.S);
+                }
+                if (parts != null) return parts.Count == 0 ? made : made.With("CS.with(" + made.S + ", { " + string.Join("; ", parts) + " })").Plus(all.ToArray());
+            }
             if (init.IsKind(SyntaxKind.CollectionInitializerExpression)) return Bad(init, "collection initializer", "This is only converted for lists, dictionaries and sets.", "Call Add on separate lines.");
             foreach (var x in init.Expressions)
             {
@@ -1426,6 +1497,11 @@ namespace Cs2Swift
                 return new E(TypeName(t) + "([" + string.Join(", ", rows.Select(r => "[" + string.Join(", ", r.Select(x => x.S)) + "]")) + "])").Plus(rows.SelectMany(r => r).ToArray());
             }
             bool objects = t is IArrayTypeSymbol { ElementType: { } et } && et.NullableAnnotation == NullableAnnotation.Annotated;
+            if (t is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_Object } && !objects)
+            {
+                var all = list.Expressions.Select(x => Item(x, null)).ToList();
+                return Typed("[" + string.Join(", ", all.Select(i => i.S)) + "]", TypeName(t), node, all).Plus(all.ToArray());
+            }
             if (t is IArrayTypeSymbol && !objects && list.Expressions.Any(IsNull)) return Bad(node, "null in an array", "Swift arrays cannot hold null unless the type says so.", "Use a nullable type such as string?[].");
             var items = list.Expressions.Select(x => objects ? Conv(x) : Val(x)).ToList();
             return Typed("[" + string.Join(", ", items.Select(i => i.S)) + "]", TypeName(t), node, items).Plus(items.ToArray());
@@ -1441,6 +1517,8 @@ namespace Cs2Swift
             string start = item is IArrayTypeSymbol || Copies(item) ? "[]" : DefaultValue(item);
             if (start == null && item.NullableAnnotation == NullableAnnotation.Annotated) start = "nil";
             if (start == null && item.SpecialType == SpecialType.System_String) { start = "\"\""; Note("new string[ ]", a, "The items start as \"\" in Swift. In C# they start as null."); }
+            if (t.Rank == 1 && a.Type.RankSpecifiers.Count == 1 && Model(a).GetConstantValue(a.Type.RankSpecifiers[0].Sizes[0]) is { HasValue: true, Value: 0 }) return new E(TypeName(t) + "()");
+            if (start == null && item.SpecialType == SpecialType.System_Object) start = Nothing().S;
             if (start == null) return BadSyntax(a, "new T[n]");
             if (t.Rank == 2) return new E(TypeName(t) + "(" + string.Join(", ", sizes.Select(s => s.S)) + ", " + start + ")").Plus(sizes);
             if (t.Rank > 2) { TypeName(t); return Fail(a, "array", t); }

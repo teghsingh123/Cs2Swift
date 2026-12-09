@@ -43,11 +43,20 @@ namespace Cs2Swift
 
         // ---- types ------------------------------------------------------------------------------------------
 
+        /// <summary>A function in a Windows DLL that has a stand-in: [syntax extern kernel32.SetThreadExecutionState].</summary>
+        Entry ExternEntry(IMethodSymbol m)
+        {
+            var dll = m?.GetDllImportData();
+            if (dll?.ModuleName == null) return null;
+            return db.Syntax("extern " + System.IO.Path.GetFileNameWithoutExtension(dll.ModuleName).ToLowerInvariant() + "." + (dll.EntryPointName ?? m.Name));
+        }
+
         void Attribute(IEnumerable<AttributeSyntax> list)
         {
             foreach (var a in list)
             {
                 string n = Regex.Replace(a.Name.ToString(), @"^.*\.", "").Replace("Attribute", "");
+                if (n == "DllImport" && a.Parent?.Parent is MethodDeclarationSyntax md && ExternEntry(Model(md).GetDeclaredSymbol(md)) is { Swift: not null }) continue;
                 if (db.Syntax("[" + n + "]") is { } e) { if (e.Unsupported != null) Issue(e, "[" + n + "]", a); else Use(e, null); }
                 else Issue("syntax", "[" + n + "]", a, "This attribute has no effect in the Swift.", "If the program depends on it, do the same by hand.");
             }
@@ -75,11 +84,91 @@ namespace Cs2Swift
 
         bool ClassOnly(INamedTypeSymbol i) => !sourceTypes.Any(t => t.IsValueType && t.AllInterfaces.Any(x => SymbolEqualityComparer.Default.Equals(x.OriginalDefinition, i.OriginalDefinition)) || IsStructRecord(t) && t.AllInterfaces.Any(x => SymbolEqualityComparer.Default.Equals(x.OriginalDefinition, i.OriginalDefinition)));
 
+        /// <summary>The program contains the PS class that Ps2Cs writes. Its Windows parts are swapped for Swift written by hand.</summary>
+        bool? ps2cs;
+        bool Ps2Cs => ps2cs ??= compilation.GetTypeByMetadataName("PS") is { IsStatic: true } ps && ps.GetMembers("Str").Any() && ps.GetMembers("True").Any();
+        string SwapFor(INamedTypeSymbol t, string member = null)
+        {
+            if (t.ContainingNamespace?.IsGlobalNamespace != true) return null;
+            string key = (t.ContainingType != null ? t.ContainingType.Name + "." : "") + t.Name + (member == null ? "" : "." + member);
+            if (db.Swaps.TryGetValue(key, out var code)) return code;
+            if (!Ps2Cs) return null;
+            return db.Swaps.FirstOrDefault(s => s.Key == key + " ps2cs" || s.Key.StartsWith(key + " ps2cs ")).Value;
+        }
+        readonly HashSet<string> swapped = new();
+        /// <summary>"//% PS.SetIndex ps2cs inout=0": the hand-written Swift takes its first argument with &amp;.</summary>
+        bool SwapInout(IMethodSymbol m) => Ps2Cs && m.ContainingType?.ContainingNamespace?.IsGlobalNamespace == true && db.Swaps.Keys.Any(k => k.StartsWith(m.ContainingType.Name + "." + m.Name + " ") && k.Contains("inout=0"));
+
+        /// <summary>Converts the C# anyway, so that what is learned about it stays the same, but writes the Swift by hand and keeps none of its problems.</summary>
+        void Swap(string code, Action convert)
+        {
+            int problems = result.Problems.Count;
+            Capture(convert);
+            result.Problems.RemoveRange(problems, result.Problems.Count - problems);
+            foreach (var l in code.Split((char)10)) Line(l);
+        }
+
+        /// <summary>
+        /// Ps2Cs finds types by their name and calls static methods by their name: PS.CallStatic(typeof(X), "Decrypt", ...).
+        /// Swift cannot look these up while the app runs, so this writes a table of the program's types,
+        /// and for each type that typeof names, a switch over its static methods.
+        /// </summary>
+        void ByName()
+        {
+            var named = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+            foreach (var tree in trees)
+                foreach (var o in tree.GetRoot().DescendantNodes().OfType<TypeOfExpressionSyntax>())
+                    if (models[tree].GetSymbolInfo(o.Type).Symbol is INamedTypeSymbol n && IsSource(n)) named.Add(n.OriginalDefinition);
+            bool Plain(INamedTypeSymbol t) => t.TypeKind is TypeKind.Class or TypeKind.Struct or TypeKind.Enum && t.Arity == 0 && done.Contains(t) && !(t.ContainingType?.Arity > 0) && t.Name != "PS";
+            var types = sourceTypes.Where(Plain).ToList();
+            Line("/// The program's types by their C# name, for PowerShell code that names a type in text.");
+            Open("enum CSOwnTypes");
+            Line("static let all: [String: Any.Type] = [");
+            foreach (var t in types)
+            {
+                string full = t.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat.WithGenericsOptions(SymbolDisplayGenericsOptions.None));
+                Line("    " + Quote(full.ToLowerInvariant()) + ": " + TypeName(t) + ".self,");
+                if (t.ContainingType != null) Line("    " + Quote(t.Name.ToLowerInvariant()) + ": " + TypeName(t) + ".self,");
+            }
+            Line("    \"\": Void.self]");
+            Close();
+            Line("");
+            foreach (var t in types.Where(named.Contains))
+            {
+                var methods = t.GetMembers().OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Ordinary && m.IsStatic && !m.IsGenericMethod
+                    && m.DeclaredAccessibility is Microsoft.CodeAnalysis.Accessibility.Public or Microsoft.CodeAnalysis.Accessibility.Internal
+                    && m.Parameters.All(p => p.RefKind == RefKind.None && !p.IsParams && !IsInout(p)) && !TaskResult(m.ReturnType, out _)).ToList();
+                var cases = new List<string>();
+                foreach (var g in methods.GroupBy(m => (m.Name.ToLowerInvariant(), m.Parameters.Length)).Where(g => g.Count() == 1))
+                {
+                    var m = g.First();
+                    string call = "Self." + MemberName(m) + "(" + string.Join(", ", m.Parameters.Select((p, i) => "try CSReflect.cast(args[" + i + "])")) + ")";
+                    cases.Add("case (" + Quote(m.Name.ToLowerInvariant()) + ", " + m.Parameters.Length + "): " + (m.ReturnsVoid ? "try " + call + "; return .some(nil)" : "return .some(try " + call + ")"));
+                }
+                if (cases.Count == 0) continue;
+                Open("extension " + TypeName(t) + ": CSStatic");
+                Open("static func csCallStatic(_ name: String, _ args: [Any?]) throws -> Any??");
+                Line("switch (name, args.count) {");
+                foreach (var c in cases) Line(c);
+                Line("default: return nil");
+                Line("}");
+                Close();
+                Close();
+                Line("");
+            }
+        }
+
         void TypeDeclaration(INamedTypeSymbol t)
         {
             if (t == null || !done.Add(t)) return;
             var parts = t.DeclaringSyntaxReferences.Where(r => models.ContainsKey(r.SyntaxTree)).Select(r => r.GetSyntax()).ToList();
             at = parts[0];
+            if (SwapFor(t) is { } whole) { Swap(whole, () => TypeDeclaration2(t, parts)); Line(""); return; }
+            TypeDeclaration2(t, parts);
+        }
+
+        void TypeDeclaration2(INamedTypeSymbol t, List<SyntaxNode> parts)
+        {
             foreach (var p in parts) Comments(p.GetLeadingTrivia());
             foreach (var p in parts) if (p is MemberDeclarationSyntax m) Attribute(m.AttributeLists.SelectMany(a => a.Attributes));
             switch (t.TypeKind)
@@ -166,6 +255,7 @@ namespace Cs2Swift
         {
             if (i.Name is "IComparable" or "IEquatable" or "IEnumerable") return null;
             var e = db.Type(i);
+            if (i.ContainingNamespace?.ToDisplayString() == "System.Collections") { Issue("known", i.Name, at, "A class of your own cannot be one of the old collections in Swift.", "Keep a Hashtable or ArrayList in the class instead."); return null; }
             if (e?.Swift != null && e.Unsupported == null && !e.Swift.StartsWith("[")) { Use(e, i); return Regex.Replace(TypeName(i), "^any ", ""); }
             NotConverted(e ?? db.Area(i), i.Name, i, at);
             return null;
@@ -231,7 +321,9 @@ namespace Cs2Swift
                 else
                 {
                     var e = db.Type(b);
-                    if (e?.Swift != null && db.Helpers.TryGetValue(e.Swift, out var h) && h.Code.Contains("class " + e.Swift)) { Use(e, b); ups.Add(e.Swift); }
+                    string space = b.ContainingNamespace?.ToDisplayString() ?? "";
+                    bool closed = !b.Name.EndsWith("Exception") && Regex.IsMatch(space, @"^System\.(IO|Xml|Net|Collections|Security)\b");
+                    if (!closed && e?.Swift != null && db.Helpers.TryGetValue(e.Swift, out var h) && h.Code.Contains("class " + e.Swift)) { Use(e, b); ups.Add(e.Swift); }
                     else { if (e?.Unsupported != null || e == null) NotConverted(e ?? db.Area(b), ": " + b.Name, b, at); else Issue("known", ": " + b.Name, at, "A Swift class cannot be based on this type."); hasBase = false; }
                 }
             }
@@ -347,6 +439,18 @@ namespace Cs2Swift
             }
             bool space = m is not (FieldDeclarationSyntax or EventFieldDeclarationSyntax) && !(m is PropertyDeclarationSyntax { AccessorList: { } al } && al.Accessors.All(a => a.Body == null && a.ExpressionBody == null));
             if (space) Line("");
+            string own = m switch { MethodDeclarationSyntax md => md.Identifier.ValueText, PropertyDeclarationSyntax pd => pd.Identifier.ValueText, FieldDeclarationSyntax fd => fd.Declaration.Variables[0].Identifier.ValueText, _ => null };
+            if (own != null && SwapFor(t, own) is { } code)
+            {
+                bool first = swapped.Add(t.Name + "." + own + "#" + pass);
+                Swap(first ? code : "", () => MemberOf2(m, t, hasBase, isStruct));
+                return;
+            }
+            MemberOf2(m, t, hasBase, isStruct);
+        }
+
+        void MemberOf2(MemberDeclarationSyntax m, INamedTypeSymbol t, bool hasBase, bool isStruct)
+        {
             Comments(m.GetLeadingTrivia());
             Attribute(m.AttributeLists.SelectMany(a => a.Attributes));
             if (m.Modifiers.Any(SyntaxKind.NewKeyword)) Issue("syntax", "new " + (m is MethodDeclarationSyntax nm ? nm.Identifier.ValueText : "member"), m, "Swift cannot hide a member of the base class with a new one.", "Give it another name.");
@@ -531,8 +635,15 @@ namespace Cs2Swift
             if (m.IsPartialDefinition && m.PartialImplementationPart != null) return;
             if (d.Modifiers.Any(SyntaxKind.ExternKeyword) || d.AttributeLists.SelectMany(a => a.Attributes).Any(a => a.Name.ToString().Contains("DllImport") || a.Name.ToString().Contains("LibraryImport")))
             {
+                if (ExternEntry(m) is { Swift: not null } stand)
+                {
+                    Use(stand, null);
+                    string call = stand.Swift;
+                    for (int i = 0; i < m.Parameters.Length; i++) call = call.Replace("{" + i + "}", LocalName(m.Parameters[i]));
+                    Open("static func " + MemberName(m) + Signature(m)); Line((m.ReturnsVoid ? "" : "return ") + call); Close(); return;
+                }
                 if (!Of(m).Throws) { Of(m).Throws = true; changed = true; }
-                Issue(db.Syntax("extern"), m.Name + " (P/Invoke)", d);
+                Issue(ExternEntry(m) ?? db.Syntax("extern"), m.Name + " (P/Invoke)", d);
                 Open("static func " + MemberName(m) + Signature(m)); Line((m.ReturnsVoid ? "" : "return ") + "try " + Fail(d, m.Name, m.ReturnType).S); Close(); return;
             }
             if (IsToString(m))

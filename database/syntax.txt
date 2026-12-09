@@ -58,7 +58,7 @@ swift: CS.raise(error)
 unsupported: Swift cannot compare functions, so it cannot find the one to remove.
 instead: Keep a bool that the function checks, and set it to false instead of removing the function.
 [syntax goto]
-unsupported: Swift has no goto.
+unsupported: Swift has no goto. Only a jump forward to a later line is converted.
 instead: Use a loop with break or continue, or a method.
 [syntax unsafe]
 unsupported: Pointers and unsafe code are not converted.
@@ -110,13 +110,16 @@ note: Not needed in Swift. Types that are turned into JSON become Codable.
 note: Swift has @available(*, deprecated) for this. It was left out.
 [syntax [DllImport]]
 [syntax [LibraryImport]]
-[syntax [StructLayout]]
 [syntax [MarshalAs]]
 [syntax [ComImport]]
 [syntax [Guid]]
 [syntax [InterfaceType]]
 unsupported: This belongs to calls into Windows, which do not exist on an iPhone.
 instead: Look for the same function in Foundation or UIKit.
+[syntax [StructLayout]]
+note: Swift lays out a struct its own way. That only matters for calls into Windows, which become stand-ins.
+[syntax [ThreadStatic]]
+note: In Swift all threads share this variable. In C# every thread has its own.
 [syntax [MethodImpl]]
 [syntax [DebuggerDisplay]]
 [syntax [CompilerGenerated]]

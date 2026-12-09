@@ -21,7 +21,7 @@ class Program
     again:
         if (i++ < 3) goto again;                                              //x goto: no goto
         Task<int> t = Task.Run(() => 5);
-        Console.WriteLine(t.Result);                                          //x Task.Result: cannot block
+        Console.WriteLine(t.Result);                                          // now waits with a semaphore
         var sorted = new SortedDictionary<string, int>();                     //x SortedDictionary: keeps itself sorted
         try { Console.WriteLine(new[] { 1 }[i]); } catch (IndexOutOfRangeException) { }   //x catch (IndexOutOfRangeException): stops a Swift app
     }

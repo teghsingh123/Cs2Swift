@@ -319,6 +319,7 @@ enum SpecialFolder { case desktop, desktopDirectory, myDocuments, personal, appl
 class StreamReader {
     private var rest: Substring
     init(_ path: String) throws { rest = Substring(try CS.readText(path)) }
+    init(text: String) { rest = Substring(text) }
     var endOfStream: Bool { return rest.isEmpty }
     func readLine() -> String? {
         if rest.isEmpty { return nil }
@@ -332,15 +333,18 @@ class StreamReader {
 
 //## StreamWriter
 class StreamWriter {
-    private var file: FileHandle?
-    init(_ path: String, _ append: Bool = false) throws {
+    private var put: ((String) -> Void)?
+    private let save: () -> Void, done: () -> Void
+    init(put: @escaping (String) -> Void, save: @escaping () -> Void, done: @escaping () -> Void) { self.put = put; self.save = save; self.done = done }
+    convenience init(_ path: String, _ append: Bool = false) throws {
         if !append || !CS.fileExists(path) { try CS.writeText(path, "") }
-        file = FileHandle(forWritingAtPath: path)
+        let file = FileHandle(forWritingAtPath: path)
         file?.seekToEndOfFile()
+        self.init(put: { file?.write(Data($0.utf8)) }, save: { file?.synchronizeFile() }, done: { file?.closeFile() })
     }
-    func write(_ text: String) { file?.write(Data(text.utf8)) }
-    func flush() { file?.synchronizeFile() }
-    func close() { file?.closeFile(); file = nil }
+    func write(_ text: String) { put?(text) }
+    func flush() { if put != nil { save() } }
+    func close() { if put != nil { put = nil; done() } }
     deinit { close() }
 }
 

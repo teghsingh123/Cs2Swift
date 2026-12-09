@@ -28,3 +28,21 @@ namespace System.Web.Script.Serialization
         public object DeserializeObject(string s) { return null; }
     }
 }
+namespace System.Management
+{
+    public enum CimType { None, SInt8, UInt8, SInt16, UInt16, SInt32, UInt32, SInt64, UInt64, Real32, Real64, Boolean, String, DateTime, Reference, Char16, Object }
+    public class PropertyData { public string Name { get { return null; } } public object Value { get { return null; } } public CimType Type { get { return CimType.None; } } }
+    public class PropertyDataCollection : System.Collections.Generic.IEnumerable<PropertyData> { public System.Collections.Generic.IEnumerator<PropertyData> GetEnumerator() { return null; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() { return null; } }
+    public class ManagementPath { public string ClassName { get { return null; } } public string Path { get { return null; } } }
+    public class ManagementBaseObject : System.IDisposable { public PropertyDataCollection Properties { get { return null; } } public object this[string name] { get { return null; } } public ManagementPath ClassPath { get { return null; } } public void Dispose() { } }
+    public class ManagementObject : ManagementBaseObject { public ManagementPath Path { get { return null; } } }
+    public class ManagementObjectCollection : System.Collections.Generic.IEnumerable<ManagementObject> { public System.Collections.Generic.IEnumerator<ManagementObject> GetEnumerator() { return null; } System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() { return null; } }
+    public class ManagementObjectSearcher : System.IDisposable
+    {
+        public ManagementObjectSearcher(string query) { }
+        public ManagementObjectSearcher(string scope, string query) { }
+        public ManagementObjectCollection Get() { return null; }
+        public void Dispose() { }
+    }
+    public static class ManagementDateTimeConverter { public static System.DateTime ToDateTime(string dmtf) { return default(System.DateTime); } public static System.TimeSpan ToTimeSpan(string dmtf) { return default(System.TimeSpan); } }
+}

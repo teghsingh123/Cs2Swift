@@ -8,7 +8,6 @@
 //   line 16: pointer
 //   line 19: dynamic
 //   line 22: goto
-//   line 24: Task.Result
 //   line 25: new SortedDictionary
 //   line 26: catch (IndexOutOfRangeException)
 
@@ -60,14 +59,12 @@ class Program {
         //x goto: no goto
         if CS.postIncrement(&i) < 3 {
             // TODO: C# line 22: goto again;
-            //       Swift has no goto. Instead: Use a loop with break or continue, or a method.
+            //       Swift has no goto. Only a jump forward to a later line is converted. Instead: Use a loop with break or continue, or a method.
             try CS.todo("goto (C# line 22)", as: Void.self)
         }
         let t: Task<Int, Error> = Task<Int, Error>(operation: { 5 })
-        //x Task.Result: cannot block
-        // TODO: C# line 24: Result
-        //       Swift cannot block until a task is ready. On the main thread that would freeze the app. Instead: Make the method async and use await.
-        try print(String(CS.todo("Task.Result (C# line 24)", as: Int.self)))
+        // now waits with a semaphore
+        try print(String(CS.wait(t)))
         //x SortedDictionary: keeps itself sorted
         // TODO: C# line 25: new SortedDictionary<string, int>()
         //       Swift has no collection that keeps itself sorted. Instead: Use a Dictionary, HashSet or List, and sort with OrderBy when the order matters.
@@ -93,6 +90,20 @@ enum CS {
     }
 
     static func postIncrement<T: Numeric>(_ n: inout T) -> T { let old = n; n += 1; return old }
+
+    /// Task.Result and Task.Wait(): waits on this thread. Do not use it on the main thread for work that needs the main thread.
+    static func wait<T>(_ task: Task<T, Error>) throws -> T {
+        let done = DispatchSemaphore(value: 0)
+        let box = CSBox<Result<T, Error>?>(nil)
+        Task.detached { do { box.value = .success(try await task.value) } catch { box.value = .failure(error) }; done.signal() }
+        done.wait()
+        return try box.value!.get()
+    }
+    static func wait<T>(_ task: Task<T, Error>, _ milliseconds: Int) throws -> Bool {
+        let done = DispatchSemaphore(value: 0)
+        Task.detached { _ = try? await task.value; done.signal() }
+        return done.wait(timeout: .now() + .milliseconds(milliseconds)) == .success
+    }
 }
 
 class ArgumentException: Exception, @unchecked Sendable {
@@ -117,4 +128,10 @@ class Exception: Error, CustomStringConvertible, @unchecked Sendable {
 
 class NotSupportedException: Exception, @unchecked Sendable {
     override var standardMessage: String { return "Specified method is not supported." }
+}
+
+/// A value that closures on other threads can fill in.
+final class CSBox<T>: @unchecked Sendable {
+    var value: T
+    init(_ value: T) { self.value = value }
 }
