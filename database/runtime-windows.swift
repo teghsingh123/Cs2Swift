@@ -598,6 +598,12 @@ final class BlockingCollection<T>: Sequence, @unchecked Sendable {
         if items.isEmpty { return false }
         item = items.removeFirst(); return true
     }
+    func tryTake(_ item: inout T?) -> Bool {
+        var got: T? = nil
+        signal.lock(); defer { signal.unlock() }
+        if items.isEmpty { return false }
+        got = items.removeFirst(); item = got; return true
+    }
     func getConsumingEnumerable() -> BlockingCollection<T> { return self }
     func makeIterator() -> AnyIterator<T> { return AnyIterator { self.take() } }
     func dispose() { }
@@ -647,6 +653,11 @@ struct IPAddress: Hashable, CustomStringConvertible {
         var v4 = in_addr(), v6 = in6_addr()
         if inet_pton(AF_INET, s, &v4) == 1 || inet_pton(AF_INET6, s, &v6) == 1 { a = IPAddress(s); return true }
         return false
+    }
+    static func tryParse(_ s: String?, _ a: inout IPAddress?) -> Bool {
+        var found = IPAddress.any
+        if !tryParse(s, &found) { return false }
+        a = found; return true
     }
     var description: String { return text }
 }

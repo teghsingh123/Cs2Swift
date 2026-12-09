@@ -521,7 +521,7 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
 
 //% PSWorker.BeginInvoke ps2cs
     /// Runs the block on a thread of its own.
-    func beginInvoke() throws -> Any {
+    func beginInvoke() -> Any {
         let space = runspace as? PSRunspace
         let done = CSAsyncResult()
         let t = Thread {
