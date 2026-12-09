@@ -220,6 +220,9 @@ static func appendText(_ path: String, _ text: String) throws {
 static func fileExists(_ path: String?) -> Bool {
     var folder: ObjCBool = false
     guard let p = path else { return false }
+    // chrome.exe and msedge.exe are there in every app: starting one opens the in-app browser.
+    let exe = (p.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent.lowercased()
+    if ["chrome.exe", "msedge.exe"].contains(exe) { return true }
     return FileManager.default.fileExists(atPath: p, isDirectory: &folder) && !folder.boolValue
 }
 

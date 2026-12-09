@@ -56,9 +56,12 @@ final class ClientWebSocket: @unchecked Sendable {
     private var rest = [UInt8]()
     private var restIsText = true
     private var outgoing = [UInt8]()
+    /// ws://127.0.0.1:port/devtools/... of the in-app browser that stands in for Chrome.
+    private var local: CSDevToolsSession?
 
     func connect(_ url: URL) async throws {
         state = .connecting
+        if let l = CSDevTools.connect(url) { local = l; state = .open; return }
         let s = URLSession.shared.webSocketTask(with: url)
         socket = s
         s.resume()
@@ -71,6 +74,16 @@ final class ClientWebSocket: @unchecked Sendable {
         state = .open
     }
     func receive(_ segment: CSArraySegment<UInt8>) async throws -> WebSocketReceiveResult {
+        if let l = local, rest.isEmpty {
+            guard let text = await l.next() else { state = .closeReceived; return WebSocketReceiveResult(0, .close, true) }
+            rest = Array(text.utf8); restIsText = true
+        }
+        if local != nil {
+            let n = Swift.min(segment.count, rest.count)
+            segment.put(Array(rest.prefix(n)))
+            rest.removeFirst(n)
+            return WebSocketReceiveResult(n, .text, rest.isEmpty)
+        }
         guard let s = socket else { throw InvalidOperationException("The WebSocket is not connected.") }
         if rest.isEmpty {
             do {
@@ -91,15 +104,17 @@ final class ClientWebSocket: @unchecked Sendable {
         return WebSocketReceiveResult(n, restIsText ? .text : .binary, rest.isEmpty)
     }
     func send(_ segment: CSArraySegment<UInt8>, _ type: WebSocketMessageType, _ endOfMessage: Bool) async throws {
-        guard let s = socket, state == .open else { throw InvalidOperationException("The WebSocket is not connected.") }
+        guard state == .open, socket != nil || local != nil else { throw InvalidOperationException("The WebSocket is not connected.") }
         outgoing += segment.items
         if !endOfMessage { return }
         let all = outgoing
         outgoing = []
+        if let l = local { if l.closed { state = .aborted; throw WebSocketException("The browser was closed.") }; l.send(String(decoding: all, as: UTF8.self)); return }
+        guard let s = socket else { return }
         try await s.send(type == .text ? .string(String(decoding: all, as: UTF8.self)) : .data(Data(all)))
     }
-    func close() async throws { socket?.cancel(with: .normalClosure, reason: nil); state = .closed }
-    func dispose() { socket?.cancel(); socket = nil; if state != .none { state = .closed } }
+    func close() async throws { socket?.cancel(with: .normalClosure, reason: nil); local = nil; state = .closed }
+    func dispose() { socket?.cancel(); socket = nil; local = nil; if state != .none { state = .closed } }
 }
 
 //## WebSocketException

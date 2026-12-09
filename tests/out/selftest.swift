@@ -1,5 +1,6 @@
 // Converted from the self test by cs2swift. Swift 5, iOS 16 or later.
 
+import AVFoundation
 import CommonCrypto
 import CryptoKit
 import Foundation
@@ -9050,6 +9051,9 @@ enum CS {
     static func fileExists(_ path: String?) -> Bool {
         var folder: ObjCBool = false
         guard let p = path else { return false }
+        // chrome.exe and msedge.exe are there in every app: starting one opens the in-app browser.
+        let exe = (p.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent.lowercased()
+        if ["chrome.exe", "msedge.exe"].contains(exe) { return true }
         return FileManager.default.fileExists(atPath: p, isDirectory: &folder) && !folder.boolValue
     }
 
@@ -11587,9 +11591,12 @@ final class ClientWebSocket: @unchecked Sendable {
     private var rest = [UInt8]()
     private var restIsText = true
     private var outgoing = [UInt8]()
+    /// ws://127.0.0.1:port/devtools/... of the in-app browser that stands in for Chrome.
+    private var local: CSDevToolsSession?
 
     func connect(_ url: URL) async throws {
         state = .connecting
+        if let l = CSDevTools.connect(url) { local = l; state = .open; return }
         let s = URLSession.shared.webSocketTask(with: url)
         socket = s
         s.resume()
@@ -11602,6 +11609,16 @@ final class ClientWebSocket: @unchecked Sendable {
         state = .open
     }
     func receive(_ segment: CSArraySegment<UInt8>) async throws -> WebSocketReceiveResult {
+        if let l = local, rest.isEmpty {
+            guard let text = await l.next() else { state = .closeReceived; return WebSocketReceiveResult(0, .close, true) }
+            rest = Array(text.utf8); restIsText = true
+        }
+        if local != nil {
+            let n = Swift.min(segment.count, rest.count)
+            segment.put(Array(rest.prefix(n)))
+            rest.removeFirst(n)
+            return WebSocketReceiveResult(n, .text, rest.isEmpty)
+        }
         guard let s = socket else { throw InvalidOperationException("The WebSocket is not connected.") }
         if rest.isEmpty {
             do {
@@ -11622,15 +11639,17 @@ final class ClientWebSocket: @unchecked Sendable {
         return WebSocketReceiveResult(n, restIsText ? .text : .binary, rest.isEmpty)
     }
     func send(_ segment: CSArraySegment<UInt8>, _ type: WebSocketMessageType, _ endOfMessage: Bool) async throws {
-        guard let s = socket, state == .open else { throw InvalidOperationException("The WebSocket is not connected.") }
+        guard state == .open, socket != nil || local != nil else { throw InvalidOperationException("The WebSocket is not connected.") }
         outgoing += segment.items
         if !endOfMessage { return }
         let all = outgoing
         outgoing = []
+        if let l = local { if l.closed { state = .aborted; throw WebSocketException("The browser was closed.") }; l.send(String(decoding: all, as: UTF8.self)); return }
+        guard let s = socket else { return }
         try await s.send(type == .text ? .string(String(decoding: all, as: UTF8.self)) : .data(Data(all)))
     }
-    func close() async throws { socket?.cancel(with: .normalClosure, reason: nil); state = .closed }
-    func dispose() { socket?.cancel(); socket = nil; if state != .none { state = .closed } }
+    func close() async throws { socket?.cancel(with: .normalClosure, reason: nil); local = nil; state = .closed }
+    func dispose() { socket?.cancel(); socket = nil; local = nil; if state != .none { state = .closed } }
 }
 
 /// ArraySegment: a part of an array. Swift arrays are values, so it reads and writes the variable it was made from.
@@ -11929,10 +11948,19 @@ final class CSProcess: CSDynamic {
     @discardableResult static func start(_ info: ProcessStartInfo) throws -> CSProcess { let p = CSProcess(); p.startInfo = info; _ = try p.start(); return p }
     @discardableResult static func start(_ file: String, _ arguments: String = "") throws -> CSProcess { return try start(ProcessStartInfo(file, arguments)) }
 
+    /// The in-app browser that stands in for Chrome or Edge, while it runs.
+    private var browser: AnyObject?
+
     /// Runs the program to the end at once; the output waits to be read.
     func start() throws -> Bool {
         let args = startInfo.argumentList.isEmpty ? CSPrograms.words(startInfo.arguments) : startInfo.argumentList
-        processName = ((startInfo.fileName as NSString).lastPathComponent as NSString).deletingPathExtension
+        processName = ((startInfo.fileName.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent as NSString).deletingPathExtension
+        // chrome.exe and msedge.exe: a hidden browser in the app, controlled through DevTools like the real one.
+        if CSDevTools.isBrowser(startInfo.fileName) {
+            browser = try CSDevTools.launch(args)
+            hasExited = false
+            return true
+        }
         if startInfo.redirectStandardInput && input == "" { }
         let r = try CSPrograms.run(startInfo.fileName, args, input)
         (out, err, exitCode) = r
@@ -11955,7 +11983,14 @@ final class CSProcess: CSDynamic {
     }
     func waitForExit() { }
     func waitForExit(_ milliseconds: Int) -> Bool { return true }
-    func kill() throws { if self === CSProcess.current { throw InvalidOperationException("An iPhone app cannot end itself.") } }
+    func kill() throws {
+        if self === CSProcess.current { throw InvalidOperationException("An iPhone app cannot end itself.") }
+        #if canImport(WebKit)
+        (browser as? CSBrowser)?.close()
+        #endif
+        if browser != nil { browser = nil; hasExited = true; exitCode = -1 }
+    }
+    func kill(_ entireProcessTree: Bool) throws { try kill() }
     func close() { }
     func refresh() { }
     var responding: Bool { return true }
@@ -12000,6 +12035,7 @@ final class CSProcess: CSDynamic {
     }
     func csCall(_ n: String, _ args: [Any?]) throws -> Any?? {
         switch n {
+        case "waitforexit" where browser != nil: return .some(args.isEmpty ? nil : false)
         case "waitforexit": return .some(args.isEmpty ? nil : true)
         case "kill": try kill(); return .some(nil)
         case "refresh", "close", "dispose": return .some(nil)
@@ -12738,12 +12774,100 @@ extension CSDynamic {
     var csNames: [String] { return [] }
 }
 
+/// One WebSocket to the in-app browser: what the program sends goes to the browser, its answers wait here.
+final class CSDevToolsSession: @unchecked Sendable {
+    private let lock = NSLock()
+    private var queue = [String]()
+    private var waiting = [CheckedContinuation<String?, Never>]()
+    private(set) var closed = false
+    let handle: (CSDevToolsSession, String) -> Void
+    init(_ handle: @escaping (CSDevToolsSession, String) -> Void) { self.handle = handle }
+
+    /// A message for the program.
+    func push(_ text: String) {
+        lock.lock()
+        if closed { lock.unlock(); return }
+        if !waiting.isEmpty { let w = waiting.removeFirst(); lock.unlock(); w.resume(returning: text); return }
+        queue.append(text)
+        lock.unlock()
+    }
+    /// The next message for the program; nil once the browser is closed.
+    func next() async -> String? {
+        return await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in
+            lock.lock()
+            if !queue.isEmpty { let s = queue.removeFirst(); lock.unlock(); c.resume(returning: s); return }
+            if closed { lock.unlock(); c.resume(returning: nil); return }
+            waiting.append(c)
+            lock.unlock()
+        }
+    }
+    func send(_ text: String) { handle(self, text) }
+    func close() {
+        lock.lock(); closed = true; let w = waiting; waiting = []; lock.unlock()
+        for c in w { c.resume(returning: nil) }
+    }
+}
+
+#if canImport(WebKit)
+import WebKit
+#endif
+/// The in-app stand-ins for Chrome and Edge, by their DevTools port.
+enum CSDevTools {
+    /// chrome.exe and msedge.exe "exist" in an iPhone app: starting one opens the in-app browser.
+    static func isBrowser(_ file: String) -> Bool {
+        let n = ((file.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
+        return ["chrome", "msedge", "chromium", "google-chrome", "brave"].contains(n)
+    }
+    #if canImport(WebKit)
+    private static let lock = NSLock()
+    private static var browsers = [Int: CSBrowser]()
+    private static var nextPort = 9222
+    static func browser(_ port: Int) -> CSBrowser? { lock.lock(); defer { lock.unlock() }; return browsers[port] }
+    static func forget(_ port: Int) { lock.lock(); browsers[port] = nil; lock.unlock() }
+
+    /// Starts the in-app browser with Chrome's command line: --remote-debugging-port, --user-data-dir and a first address.
+    static func launch(_ args: [String]) throws -> CSBrowser {
+        var port = 0, profile: String? = nil, first = "about:blank"
+        for a in args {
+            let v = a.split(separator: "=", maxSplits: 1).map(String.init)
+            switch v[0].lowercased() {
+            case "--remote-debugging-port": port = Int(v.count > 1 ? v[1] : "0") ?? 0
+            case "--user-data-dir": profile = v.count > 1 ? v[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"'")) : nil
+            default: if !a.hasPrefix("-") { first = a }
+            }
+        }
+        lock.lock()
+        if port == 0 { while browsers[nextPort] != nil { nextPort += 1 }; port = nextPort; nextPort += 1 }
+        let b = CSBrowser(port)
+        browsers[port] = b
+        lock.unlock()
+        CSDevToolsHTTP.register()
+        b.start(first)
+        // Chrome writes the port it uses here.
+        if let dir = profile {
+            let folder = dir.replacingOccurrences(of: "\\", with: "/")
+            try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+            try? (String(port) + "\n/devtools/browser/" + b.browserId).write(toFile: folder + "/DevToolsActivePort", atomically: true, encoding: .utf8)
+        }
+        return b
+    }
+    /// ws://127.0.0.1:port/devtools/...: a session with the in-app browser, or nil for a real address.
+    static func connect(_ url: URL) -> CSDevToolsSession? {
+        guard let host = url.host?.lowercased(), ["127.0.0.1", "localhost", "[::1]", "::1"].contains(host), let port = url.port, let b = browser(port), url.path.hasPrefix("/devtools/") else { return nil }
+        return b.session()
+    }
+    #else
+    static func launch(_ args: [String]) throws -> AnyObject { throw CSOtherException("This system has no WebKit for the in-app browser.") }
+    static func connect(_ url: URL) -> CSDevToolsSession? { return nil }
+    #endif
+}
+
 /// The few programs an iPhone app can still "run": they are done inside the app.
 enum CSPrograms {
     /// Programs that work. Everything else fails with a clear message.
     static func knows(_ name: String) -> Bool {
         let n = ((name as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
-        return ["curl", "cmd", "where", "hostname", "whoami"].contains(n) || isAddress(name)
+        return ["curl", "cmd", "where", "hostname", "whoami", "yt-dlp", "yt-dlp_x86", "ffmpeg"].contains(n) || isAddress(name) || CSDevTools.isBrowser(name)
     }
     static func isAddress(_ s: String) -> Bool { return s.range(of: "^(https?|mailto|tel|sms|maps|file):", options: [.regularExpression, .caseInsensitive]) != nil }
 
@@ -12765,6 +12889,9 @@ enum CSPrograms {
         if isAddress(file) { open(file); return ("", "", 0) }
         switch n {
         case "curl": return try curl(args)
+        // Downloads a stream and saves it as MP4, inside the app (see CSMediaDownload).
+        case "yt-dlp", "yt-dlp_x86": return CSMediaDownload.ytDlp(args)
+        case "ffmpeg": return CSMediaDownload.ffmpeg(args)
         case "hostname": return (ProcessInfo.processInfo.hostName + "\n", "", 0)
         case "whoami": return (NSUserName() + "\n", "", 0)
         case "where": return ("", "INFO: Could not find files for the given pattern(s).\n", 1)
@@ -12801,7 +12928,7 @@ enum CSPrograms {
     /// curl, done with URLSession: -X, -H, -d, --data-raw, --data-binary, -o, -A, -u, -I, -i, -L, -s, -k, -m and the address.
     static func curl(_ args: [String]) throws -> (out: String, err: String, code: Int) {
         var method: String? = nil, headers = [(String, String)](), body: Data? = nil, output: String? = nil, address: String? = nil
-        var head = false, include = false, timeout = 60.0, i = 0
+        var head = false, include = false, fail = false, timeout = 60.0, i = 0
         func next() -> String { i += 1; return i < args.count ? args[i] : "" }
         while i < args.count {
             let a = args[i]
@@ -12822,7 +12949,10 @@ enum CSPrograms {
             case "-m", "--max-time", "--connect-timeout": timeout = Double(next()) ?? timeout
             case "-I", "--head": head = true
             case "-i", "--include": include = true
-            case "-w", "--write-out", "--retry", "-x", "--proxy", "-r", "--range": _ = next()
+            case "-f", "--fail", "--fail-with-body": fail = true
+            // --doh-url: an app uses the DNS of the phone; iOS has no per-request DNS over HTTPS.
+            case "-w", "--write-out", "--retry", "--retry-delay", "--retry-max-time", "-x", "--proxy", "-r", "--range", "--doh-url", "--resolve", "--connect-to", "--interface",
+                 "--cacert", "-E", "--cert", "--key", "-c", "--cookie-jar", "--limit-rate", "--max-redirs", "-T", "--upload-file", "-F", "--form": _ = next()
             default: if !a.hasPrefix("-") { address = a }
             }
             i += 1
@@ -12839,6 +12969,8 @@ enum CSPrograms {
         done.wait()
         if let e = box.value.2 { return ("", "curl: " + e.localizedDescription + "\n", 6) }
         let data = box.value.0 ?? Data()
+        if fail, let h = box.value.1 as? HTTPURLResponse, h.statusCode >= 400 { return ("", "curl: (22) The requested URL returned error: " + String(h.statusCode) + "
+", 22) }
         var top = ""
         if let h = box.value.1 as? HTTPURLResponse, head || include {
             top = "HTTP/1.1 " + String(h.statusCode) + "\r\n" + h.allHeaderFields.map { CS.str($0.key) + ": " + CS.str($0.value) }.joined(separator: "\r\n") + "\r\n\r\n"
@@ -12847,6 +12979,257 @@ enum CSPrograms {
         return (top + (String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)), "", 0)
     }
 }
+
+#if canImport(WebKit)
+import WebKit
+#if canImport(UIKit)
+import UIKit
+#endif
+/// The in-app browser: a hidden WKWebView that answers DevTools commands.
+final class CSBrowser: NSObject, WKNavigationDelegate, WKScriptMessageHandler, @unchecked Sendable {
+    let port: Int
+    let browserId = UUID().uuidString.lowercased()
+    let targetId = UUID().uuidString.replacingOccurrences(of: "-", with: "").uppercased()
+    private var web: WKWebView?
+    private let lock = NSLock()
+    private var sessions = [CSDevToolsSession]()
+    private var url = "about:blank", title = ""
+    private var nextRequest = 1000
+    private var navigation: (session: CSDevToolsSession, id: Any, sessionId: String?)?
+    private var closed = false
+
+    init(_ port: Int) { self.port = port }
+
+    /// Every request of the page and its frames, reported to the app: fetch, XMLHttpRequest, WebSocket and loaded resources.
+    private static let watch = """
+    (function () {
+      if (window.__csWatch) return; window.__csWatch = true;
+      var post = function (u, type, method) {
+        try { window.webkit.messageHandlers.csNetwork.postMessage({ url: String(new URL(String(u), location.href)), type: type, method: method || 'GET' }); } catch (e) { }
+      };
+      var f = window.fetch;
+      if (f) window.fetch = function (input, options) {
+        try { post(typeof input === 'string' || input instanceof URL ? input : input.url, 'Fetch', (options && options.method) || (input && input.method)); } catch (e) { }
+        return f.apply(this, arguments);
+      };
+      var open = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, u) { post(u, 'XHR', method); return open.apply(this, arguments); };
+      var W = window.WebSocket;
+      if (W) {
+        var S = function (u, protocols) { post(u, 'WebSocket'); return protocols === undefined ? new W(u) : new W(u, protocols); };
+        S.prototype = W.prototype; S.CONNECTING = 0; S.OPEN = 1; S.CLOSING = 2; S.CLOSED = 3;
+        window.WebSocket = S;
+      }
+      var beacon = navigator.sendBeacon;
+      if (beacon) navigator.sendBeacon = function (u) { post(u, 'Ping', 'POST'); return beacon.apply(navigator, arguments); };
+      try {
+        new PerformanceObserver(function (list) {
+          list.getEntries().forEach(function (e) {
+            var t = e.initiatorType;
+            post(e.name, t === 'xmlhttprequest' ? 'XHR' : t === 'fetch' ? 'Fetch' : t === 'script' ? 'Script' : t === 'img' ? 'Image' : t === 'css' || t === 'link' ? 'Stylesheet' : t === 'video' || t === 'audio' ? 'Media' : 'Other');
+          });
+        }).observe({ type: 'resource', buffered: true });
+      } catch (e) { }
+    })();
+    """
+
+    /// Makes the web view; WebKit wants the main thread.
+    func start(_ first: String) {
+        CSBrowser.onMain {
+            let config = WKWebViewConfiguration()
+            config.websiteDataStore = .nonPersistent()
+            config.defaultWebpagePreferences.preferredContentMode = .desktop
+            config.mediaTypesRequiringUserActionForPlayback = []
+            #if canImport(UIKit)
+            config.allowsInlineMediaPlayback = true
+            #endif
+            config.userContentController.add(self, name: "csNetwork")
+            config.userContentController.addUserScript(WKUserScript(source: CSBrowser.watch, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+            let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 1280, height: 800), configuration: config)
+            w.navigationDelegate = self
+            #if canImport(UIKit)
+            // In a window, but too small to see: pages and their timers run as in a visible browser.
+            let holder = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+            holder.clipsToBounds = true
+            holder.isUserInteractionEnabled = false
+            holder.addSubview(w)
+            let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+            window?.addSubview(holder)
+            window?.sendSubviewToBack(holder)
+            #endif
+            self.web = w
+            if first != "about:blank", let u = URL(string: first) { w.load(URLRequest(url: u)) }
+        }
+    }
+    static func onMain(_ work: @escaping () -> Void) {
+        if Thread.isMainThread { work() } else { DispatchQueue.main.async(execute: work) }
+    }
+
+    func version() -> [String: Any] {
+        return ["Browser": "Chrome/120.0.0.0 (in-app WebKit)", "Protocol-Version": "1.3", "User-Agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+                "V8-Version": "", "WebKit-Version": "605.1.15", "webSocketDebuggerUrl": "ws://127.0.0.1:" + String(port) + "/devtools/browser/" + browserId]
+    }
+    func target() -> [String: Any] {
+        lock.lock(); defer { lock.unlock() }
+        return ["description": "", "devtoolsFrontendUrl": "", "id": targetId, "title": title, "type": "page", "url": url,
+                "webSocketDebuggerUrl": "ws://127.0.0.1:" + String(port) + "/devtools/page/" + targetId]
+    }
+    func session() -> CSDevToolsSession {
+        let s = CSDevToolsSession { [weak self] s, text in self?.command(s, text) }
+        lock.lock(); sessions.append(s); lock.unlock()
+        return s
+    }
+    func load(_ address: String) {
+        guard let u = URL(string: address) else { return }
+        CSBrowser.onMain { self.web?.load(URLRequest(url: u)) }
+    }
+
+    /// Sends an event to every session.
+    private func event(_ method: String, _ params: [String: Any]) {
+        lock.lock(); let all = sessions; lock.unlock()
+        guard let data = try? JSONSerialization.data(withJSONObject: ["method": method, "params": params]), let text = String(data: data, encoding: .utf8) else { return }
+        for s in all { s.push(text) }
+    }
+    private func reply(_ s: CSDevToolsSession, _ id: Any, _ sessionId: String?, result: [String: Any]? = nil, error: String? = nil) {
+        var m: [String: Any] = ["id": id]
+        if let e = error { m["error"] = ["code": -32000, "message": e] } else { m["result"] = result ?? [String: Any]() }
+        if let sid = sessionId { m["sessionId"] = sid }
+        guard let data = try? JSONSerialization.data(withJSONObject: m), let text = String(data: data, encoding: .utf8) else { return }
+        s.push(text)
+    }
+    private var now: Double { return Date().timeIntervalSince1970 }
+
+    /// One DevTools command from the program.
+    private func command(_ s: CSDevToolsSession, _ text: String) {
+        guard let m = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any], let id = m["id"], let method = m["method"] as? String else { return }
+        let p = m["params"] as? [String: Any] ?? [:], sid = m["sessionId"] as? String
+        switch method {
+        case "Page.navigate":
+            guard let address = p["url"] as? String, let u = URL(string: address) else { reply(s, id, sid, error: "Cannot navigate to invalid URL"); return }
+            lock.lock(); navigation = (s, id, sid); lock.unlock()
+            CSBrowser.onMain {
+                guard let w = self.web else { return }
+                w.load(URLRequest(url: u))
+                // The answer comes when the page starts to arrive, or fails.
+            }
+        case "Page.reload": CSBrowser.onMain { self.web?.reload() }; reply(s, id, sid)
+        case "Page.stopLoading": CSBrowser.onMain { self.web?.stopLoading() }; reply(s, id, sid)
+        case "Runtime.evaluate", "Runtime.callFunctionOn":
+            var code = p["expression"] as? String ?? ""
+            if method == "Runtime.callFunctionOn", let f = p["functionDeclaration"] as? String { code = "(" + f + ")()" }
+            let wait = p["awaitPromise"] as? Bool ?? false
+            CSBrowser.onMain {
+                guard let w = self.web else { self.reply(s, id, sid, error: "The browser was closed."); return }
+                let done: (Result<Any, Error>) -> Void = { r in
+                    switch r {
+                    case .success(let v): self.reply(s, id, sid, result: ["result": CSBrowser.remote(v)])
+                    case .failure(let e):
+                        let message = (e as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? e.localizedDescription
+                        if message.contains("unsupported type") { self.reply(s, id, sid, result: ["result": ["type": "undefined"]]); return }
+                        self.reply(s, id, sid, result: ["result": ["type": "object", "subtype": "error", "description": message],
+                                                        "exceptionDetails": ["exceptionId": 1, "text": "Uncaught", "lineNumber": 0, "columnNumber": 0, "exception": ["type": "object", "subtype": "error", "description": message]]])
+                    }
+                }
+                if wait { w.callAsyncJavaScript("return await (" + code + ")", arguments: [:], in: nil, in: .page) { done($0.map { $0 as Any }) } }
+                else { w.evaluateJavaScript(code) { v, e in if let e = e { done(.failure(e)) } else { done(.success(v ?? NSNull())) } } }
+            }
+        case "Target.getTargets":
+            reply(s, id, sid, result: ["targetInfos": [["targetId": targetId, "type": "page", "title": title, "url": url, "attached": true]]])
+        case "Target.attachToTarget":
+            reply(s, id, sid, result: ["sessionId": targetId])
+        case "Target.createTarget":
+            if let a = p["url"] as? String { load(a) }
+            reply(s, id, sid, result: ["targetId": targetId])
+        case "Browser.getVersion":
+            let v = version()
+            reply(s, id, sid, result: ["protocolVersion": "1.3", "product": v["Browser"] ?? "", "revision": "", "userAgent": v["User-Agent"] ?? "", "jsVersion": ""])
+        case "Browser.close", "Target.closeTarget":
+            reply(s, id, sid, result: method == "Target.closeTarget" ? ["success": true] : nil)
+            close()
+        case "Network.getResponseBody":
+            reply(s, id, sid, error: "No resource with given identifier found")
+        default:
+            // Network.enable, Page.enable, Target.setAutoAttach and the like: nothing to change.
+            reply(s, id, sid)
+        }
+    }
+
+    /// A JavaScript value as DevTools describes it.
+    static func remote(_ v: Any) -> [String: Any] {
+        switch v {
+        case is NSNull: return ["type": "object", "subtype": "null", "value": NSNull()]
+        case let n as NSNumber:
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return ["type": "boolean", "value": n.boolValue] }
+            return ["type": "number", "value": n, "description": n.stringValue]
+        case let s as String: return ["type": "string", "value": s]
+        case let a as [Any]: return ["type": "object", "subtype": "array", "value": a, "description": "Array(" + String(a.count) + ")"]
+        case let d as [String: Any]: return ["type": "object", "value": d, "description": "Object"]
+        default: return ["type": "undefined"]
+        }
+    }
+
+    private func request(_ address: String, _ type: String, _ method: String, main: Bool) {
+        lock.lock(); nextRequest += 1; let rid = String(nextRequest); if main { url = address }; lock.unlock()
+        event("Network.requestWillBeSent", ["requestId": rid, "loaderId": rid, "documentURL": url, "frameId": targetId, "type": type,
+                                            "request": ["url": address, "method": method, "headers": [String: Any]()], "timestamp": now, "wallTime": now, "initiator": ["type": "other"]])
+    }
+
+    // ---- what the page does ----
+
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let m = message.body as? [String: Any], let u = m["url"] as? String, u.hasPrefix("http") || u.hasPrefix("ws") else { return }
+        request(u, m["type"] as? String ?? "Other", m["method"] as? String ?? "GET", main: false)
+    }
+    func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let u = action.request.url?.absoluteString, u.hasPrefix("http") {
+            request(u, "Document", action.request.httpMethod ?? "GET", main: action.targetFrame?.isMainFrame ?? false)
+        }
+        decisionHandler(.allow)
+    }
+    func webView(_ w: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if let r = response.response as? HTTPURLResponse, let u = r.url?.absoluteString {
+            lock.lock(); nextRequest += 1; let rid = String(nextRequest); lock.unlock()
+            var headers = [String: Any]()
+            for (k, v) in r.allHeaderFields { headers[CS.str(k)] = CS.str(v) }
+            event("Network.responseReceived", ["requestId": rid, "loaderId": rid, "frameId": targetId, "type": "Document", "timestamp": now,
+                                               "response": ["url": u, "status": r.statusCode, "statusText": HTTPURLResponse.localizedString(forStatusCode: r.statusCode), "headers": headers, "mimeType": r.mimeType ?? ""]])
+        }
+        decisionHandler(.allow)
+    }
+    func webView(_ w: WKWebView, didCommit n: WKNavigation!) {
+        lock.lock(); let nav = navigation; navigation = nil; url = w.url?.absoluteString ?? url; lock.unlock()
+        if let n = nav { reply(n.session, n.id, n.sessionId, result: ["frameId": targetId, "loaderId": targetId]) }
+        event("Page.frameNavigated", ["frame": ["id": targetId, "loaderId": targetId, "url": url, "securityOrigin": "", "mimeType": "text/html"]])
+    }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        lock.lock(); title = w.title ?? ""; url = w.url?.absoluteString ?? url; lock.unlock()
+        event("Page.domContentEventFired", ["timestamp": now])
+        event("Page.loadEventFired", ["timestamp": now])
+    }
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { failed(e) }
+    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed(e) }
+    private func failed(_ e: Error) {
+        lock.lock(); let nav = navigation; navigation = nil; lock.unlock()
+        if (e as NSError).code == NSURLErrorCancelled { if let n = nav { reply(n.session, n.id, n.sessionId, result: ["frameId": targetId]) }; return }
+        if let n = nav { reply(n.session, n.id, n.sessionId, result: ["frameId": targetId, "errorText": "net::ERR_FAILED (" + e.localizedDescription + ")"]) }
+    }
+
+    /// Ends the browser: its sessions get a Close.
+    func close() {
+        lock.lock(); if closed { lock.unlock(); return }; closed = true; let all = sessions; sessions = []; lock.unlock()
+        for s in all { s.close() }
+        CSDevTools.forget(port)
+        CSBrowser.onMain {
+            self.web?.stopLoading()
+            self.web?.configuration.userContentController.removeScriptMessageHandler(forName: "csNetwork")
+            #if canImport(UIKit)
+            self.web?.superview?.removeFromSuperview()
+            #endif
+            self.web = nil
+        }
+    }
+}
+#endif
 
 /// A value that closures on other threads can fill in.
 final class CSBox<T>: @unchecked Sendable {
@@ -12972,6 +13355,505 @@ struct CSFormView: View {
     }
 }
 
+/// http://127.0.0.1:port/json/list and /json/version of the in-app browser, answered without the network.
+final class CSDevToolsHTTP: URLProtocol {
+    private static let once: Void = { _ = URLProtocol.registerClass(CSDevToolsHTTP.self) }()
+    static func register() { _ = once }
+    #if canImport(WebKit)
+    private static func browser(_ r: URLRequest) -> CSBrowser? {
+        guard let u = r.url, let h = u.host?.lowercased(), ["127.0.0.1", "localhost", "[::1]", "::1"].contains(h), let p = u.port, u.scheme?.lowercased() == "http" else { return nil }
+        return CSDevTools.browser(p)
+    }
+    override class func canInit(with request: URLRequest) -> Bool { return browser(request) != nil }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { return request }
+    override func startLoading() {
+        guard let url = request.url, let b = CSDevToolsHTTP.browser(request) else { client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)); return }
+        let path = url.path.lowercased()
+        var body: Any = [String: Any]()
+        if path.hasPrefix("/json/version") { body = b.version() }
+        else if path == "/json" || path.hasPrefix("/json/list") { body = [b.target()] }
+        else if path.hasPrefix("/json/new") { if let q = url.query, !q.isEmpty { b.load(q.removingPercentEncoding ?? q) }; body = b.target() }
+        else if path.hasPrefix("/json/activate") || path.hasPrefix("/json/close") { body = "Target is closing" }
+        let data = (try? JSONSerialization.data(withJSONObject: body, options: [.fragmentsAllowed])) ?? Data()
+        let answer = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json; charset=UTF-8"])!
+        client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    #else
+    override class func canInit(with request: URLRequest) -> Bool { return false }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { return request }
+    override func startLoading() { }
+    #endif
+    override func stopLoading() { }
+}
+
+#if canImport(CommonCrypto)
+import CommonCrypto
+#endif
+enum CSMediaDownload {
+    struct Failure: Error { let message: String; init(_ m: String) { message = m } }
+    final class Options {
+        var headers = [String: String]()
+        var threads = 4
+        var retries = 10
+        var timeout = 30.0
+        var output = ""
+        var lines = [String]()
+        let lock = NSLock()
+        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock() }
+    }
+
+    // ---- the command lines ----
+
+    /// yt-dlp [options] URL: -o, -N, --concurrent-fragments, --add-header, --user-agent, --referer, --retries.
+    static func ytDlp(_ args: [String]) -> (out: String, err: String, code: Int) {
+        let o = Options()
+        var input: String? = nil, i = 0, afterDashes = false
+        let valued: Set<String> = ["--merge-output-format", "--remux-video", "--downloader", "--fragment-retries", "--retry-sleep", "--format", "-f",
+                                   "--limit-rate", "-r", "--http-chunk-size", "--external-downloader", "--external-downloader-args", "--ffmpeg-location",
+                                   "--cookies", "-P", "--paths", "--sleep-requests", "--throttled-rate", "--audio-format", "--recode-video", "--postprocessor-args"]
+        func next() -> String { i += 1; return i < args.count ? args[i] : "" }
+        while i < args.count {
+            let a = args[i]
+            if afterDashes { input = a; i += 1; continue }
+            switch a {
+            case "--": afterDashes = true
+            case "-o", "--output": o.output = next().replacingOccurrences(of: "%%", with: "%")
+            case "-N", "--concurrent-fragments": o.threads = Int(next()) ?? o.threads
+            case "--retries", "-R": o.retries = Int(next()) ?? o.retries
+            case "--socket-timeout": o.timeout = Double(next()) ?? o.timeout
+            case "--add-header":
+                let h = next()
+                if let c = h.firstIndex(of: ":") { o.headers[String(h[..<c]).trimmingCharacters(in: .whitespaces)] = String(h[h.index(after: c)...]).trimmingCharacters(in: .whitespaces) }
+            case "--user-agent": o.headers["User-Agent"] = next()
+            case "--referer": o.headers["Referer"] = next()
+            default:
+                if valued.contains(a) { _ = next() }
+                else if !a.hasPrefix("-") { input = a }
+            }
+            i += 1
+        }
+        guard let source = input else { return ("", "ERROR: You must provide at least one URL.\n", 2) }
+        if o.output == "" || o.output.contains("%(") { o.output = "video.mp4" }
+        return run(source, o, tool: "yt-dlp")
+    }
+
+    /// ffmpeg -i input [options] output, for copying a stream into a file (-c copy).
+    static func ffmpeg(_ args: [String]) -> (out: String, err: String, code: Int) {
+        let o = Options()
+        var input: String? = nil, i = 0, last: String? = nil
+        let valued: Set<String> = ["-loglevel", "-v", "-threads", "-protocol_whitelist", "-thread_queue_size", "-probesize", "-analyzeduration", "-f", "-c", "-c:v",
+                                   "-c:a", "-codec", "-map", "-bsf:a", "-bsf:v", "-movflags", "-t", "-ss", "-to", "-rw_timeout", "-timeout", "-reconnect",
+                                   "-reconnect_streamed", "-reconnect_delay_max", "-max_reload", "-http_persistent", "-allowed_extensions", "-fflags", "-b:v", "-b:a"]
+        func next() -> String { i += 1; return i < args.count ? args[i] : "" }
+        while i < args.count {
+            let a = args[i]
+            switch a {
+            case "-i": input = next()
+            case "-user_agent": o.headers["User-Agent"] = next()
+            case "-referer": o.headers["Referer"] = next()
+            case "-headers":
+                for line in next().components(separatedBy: "\n") {
+                    let h = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if let c = h.firstIndex(of: ":") { o.headers[String(h[..<c]).trimmingCharacters(in: .whitespaces)] = String(h[h.index(after: c)...]).trimmingCharacters(in: .whitespaces) }
+                }
+            default:
+                if valued.contains(a) { _ = next() } else if !a.hasPrefix("-") { last = a }
+            }
+            i += 1
+        }
+        guard let source = input, let out = last else { return ("", "At least one output file must be specified\n", 1) }
+        o.output = out
+        return run(source, o, tool: "ffmpeg")
+    }
+
+    private static func run(_ source: String, _ o: Options, tool: String) -> (out: String, err: String, code: Int) {
+        do {
+            try download(source, o)
+            return (o.lines.joined(separator: "\n") + "\n", "", 0)
+        } catch let f as Failure {
+            return (o.lines.joined(separator: "\n") + "\n", (tool == "yt-dlp" ? "ERROR: " : "") + f.message + "\n", 1)
+        } catch {
+            return (o.lines.joined(separator: "\n") + "\n", (tool == "yt-dlp" ? "ERROR: " : "") + error.localizedDescription + "\n", 1)
+        }
+    }
+
+    // ---- downloading ----
+
+    /// The address or file as a URL: file:///..., C:\..., a path or http(s)://...
+    static func url(_ s: String) -> URL {
+        if let u = URL(string: s), let scheme = u.scheme, scheme.count > 1 { return u }
+        return URL(fileURLWithPath: s.replacingOccurrences(of: "\\", with: "/"))
+    }
+    /// The bytes at an address, tried again a few times.
+    static func fetch(_ u: URL, _ o: Options, range: String? = nil) throws -> Data {
+        if u.isFileURL { return try Data(contentsOf: u) }
+        var lastError = "no answer"
+        for attempt in 0...max(0, o.retries) {
+            if attempt > 0 { Thread.sleep(forTimeInterval: min(5, 0.5 * pow(2, Double(attempt - 1)))) }
+            var r = URLRequest(url: u, timeoutInterval: o.timeout)
+            for (k, v) in o.headers { r.setValue(v, forHTTPHeaderField: k) }
+            if let range = range { r.setValue("bytes=" + range, forHTTPHeaderField: "Range") }
+            let done = DispatchSemaphore(value: 0)
+            let box = CSBox<(Data?, URLResponse?, Error?)>((nil, nil, nil))
+            URLSession.shared.dataTask(with: r) { d, a, e in box.value = (d, a, e); done.signal() }.resume()
+            done.wait()
+            if let e = box.value.2 { lastError = e.localizedDescription; continue }
+            if let h = box.value.1 as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
+                lastError = "HTTP Error " + String(h.statusCode)
+                if h.statusCode == 404 || h.statusCode == 403 || h.statusCode == 410 { break }
+                continue
+            }
+            return box.value.0 ?? Data()
+        }
+        throw Failure("Unable to download " + u.absoluteString + ": " + lastError)
+    }
+    static func text(_ u: URL, _ o: Options) throws -> String {
+        let d = try fetch(u, o)
+        return String(data: d, encoding: .utf8) ?? String(decoding: d, as: UTF8.self)
+    }
+
+    /// Downloads many pieces, several at a time, and hands them on in order.
+    static func pieces(_ list: [(URL, String?)], _ o: Options, _ label: String, _ each: (Int, Data) throws -> Void) throws {
+        let batch = max(1, o.threads)
+        var start = 0
+        var lastShown = -1
+        while start < list.count {
+            let end = min(list.count, start + batch)
+            var got = [Int: Data](), failed: Error? = nil
+            let lock = NSLock(), group = DispatchGroup()
+            for k in start..<end {
+                group.enter()
+                DispatchQueue.global().async {
+                    do { let d = try fetch(list[k].0, o, range: list[k].1); lock.lock(); got[k] = d; lock.unlock() }
+                    catch { lock.lock(); failed = error; lock.unlock() }
+                    group.leave()
+                }
+            }
+            group.wait()
+            if let f = failed { throw f }
+            for k in start..<end { try each(k, got[k] ?? Data()) }
+            start = end
+            let pct = Int(Double(start) * 1000 / Double(list.count))
+            if pct / 10 != lastShown / 10 || start == list.count {
+                lastShown = pct
+                o.log(String(format: "[download] %5.1f%% of %@ (frag %d/%d)", Double(pct) / 10, label, start, list.count))
+            }
+        }
+    }
+
+    static func download(_ source: String, _ o: Options) throws {
+        let u = url(source)
+        let outURL = URL(fileURLWithPath: o.output.replacingOccurrences(of: "\\", with: "/"))
+        try? FileManager.default.createDirectory(at: outURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        o.log("[generic] Extracting URL: " + source)
+        let ext = u.pathExtension.lowercased()
+        var head = ""
+        if ["m3u8", "m3u", "mpd", ""].contains(ext) || u.isFileURL { head = (try? text(u, o)) ?? "" }
+        let work = outURL.deletingLastPathComponent().appendingPathComponent(".part-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+        if head.hasPrefix("#EXTM3U") { try hls(head, u, o, work, outURL) }
+        else if head.contains("<MPD") { try dash(head, u, o, work, outURL) }
+        else {
+            o.log("[download] Destination: " + outURL.path)
+            let d = try fetch(u, o)
+            try? FileManager.default.removeItem(at: outURL)
+            try d.write(to: outURL)
+            o.log("[download] 100% of " + size(d.count))
+        }
+        o.log("[download] Saved " + outURL.path)
+    }
+    static func size(_ n: Int) -> String { return String(format: "%.2fMiB", Double(n) / 1048576) }
+
+    // ---- HLS ----
+
+    private static func attributes(_ line: String) -> [String: String] {
+        var r = [String: String](), key = "", value = "", inKey = true, quoted = false
+        let body = line.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
+        for c in body {
+            if inKey { if c == "=" { inKey = false } else { key.append(c) } }
+            else if c == "\"" { quoted.toggle() }
+            else if c == "," && !quoted { r[key.trimmingCharacters(in: .whitespaces).uppercased()] = value; key = ""; value = ""; inKey = true }
+            else { value.append(c) }
+        }
+        if !key.isEmpty { r[key.trimmingCharacters(in: .whitespaces).uppercased()] = value }
+        return r
+    }
+
+    private static func hls(_ text: String, _ base: URL, _ o: Options, _ work: URL, _ out: URL) throws {
+        var playlist = text, at = base
+        var audio: URL? = nil
+        if text.contains("#EXT-X-STREAM-INF") {
+            // The best picture, and its audio if that comes apart.
+            let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+            var best: (Int, URL, String?)? = nil
+            var groups = [String: URL]()
+            for (n, l) in lines.enumerated() {
+                if l.hasPrefix("#EXT-X-MEDIA:") {
+                    let a = attributes(l)
+                    if a["TYPE"] == "AUDIO", let g = a["GROUP-ID"], let uri = a["URI"], let u = URL(string: uri, relativeTo: base) {
+                        if groups[g] == nil || a["DEFAULT"] == "YES" { groups[g] = u.absoluteURL }
+                    }
+                }
+                if l.hasPrefix("#EXT-X-STREAM-INF:") {
+                    let a = attributes(l)
+                    let bw = Int(a["BANDWIDTH"] ?? "0") ?? 0
+                    if let next = lines[(n + 1)...].first(where: { !$0.isEmpty && !$0.hasPrefix("#") }), let u = URL(string: next, relativeTo: base), bw >= (best?.0 ?? -1) {
+                        best = (bw, u.absoluteURL, a["AUDIO"])
+                    }
+                }
+            }
+            guard let b = best else { throw Failure("The HLS playlist has no streams.") }
+            o.log("[info] Downloading format with bandwidth " + String(b.0))
+            at = b.1
+            playlist = try self.text(at, o)
+            if let g = b.2 { audio = groups[g] }
+        }
+        let video = try hlsTrack(playlist, at, o, work, "video", "video")
+        var tracks = [video]
+        if let a = audio { tracks.append(try hlsTrack(try self.text(a, o), a, o, work, "audio", "audio")) }
+        try finish(tracks, o, work, out)
+    }
+
+    /// One media playlist into one file: .mp4 for fragmented MP4 pieces, or repacked from MPEG-TS.
+    private static func hlsTrack(_ text: String, _ base: URL, _ o: Options, _ work: URL, _ name: String, _ label: String) throws -> URL {
+        var list = [(URL, String?)]()
+        var keys = [(method: String, key: URL?, iv: [UInt8]?)]()
+        var initURL: URL? = nil, initRange: String? = nil
+        var key: (method: String, key: URL?, iv: [UInt8]?) = ("NONE", nil, nil)
+        var sequence = 0, range: String? = nil, lastEnd = 0
+        var ivs = [Int]()
+        for raw in text.components(separatedBy: .newlines) {
+            let l = raw.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("#EXT-X-MEDIA-SEQUENCE:") { sequence = Int(l.dropFirst(22)) ?? 0 }
+            else if l.hasPrefix("#EXT-X-KEY:") {
+                let a = attributes(l)
+                let iv = a["IV"].flatMap { hex($0) }
+                key = (a["METHOD"] ?? "NONE", a["URI"].flatMap { URL(string: $0, relativeTo: base)?.absoluteURL }, iv)
+                if key.method != "NONE" && key.method != "AES-128" { throw Failure("This stream is protected with " + key.method + " (DRM), which cannot be saved.") }
+            }
+            else if l.hasPrefix("#EXT-X-MAP:") {
+                let a = attributes(l)
+                initURL = a["URI"].flatMap { URL(string: $0, relativeTo: base)?.absoluteURL }
+                if let r = a["BYTERANGE"] { let p = r.split(separator: "@"); if p.count == 2, let n = Int(p[0]), let s = Int(p[1]) { initRange = String(s) + "-" + String(s + n - 1) } }
+            }
+            else if l.hasPrefix("#EXT-X-BYTERANGE:") {
+                let p = l.dropFirst(17).split(separator: "@")
+                let n = Int(p[0]) ?? 0, s = p.count > 1 ? Int(p[1]) ?? lastEnd : lastEnd
+                range = String(s) + "-" + String(s + n - 1); lastEnd = s + n
+            }
+            else if !l.isEmpty && !l.hasPrefix("#"), let u = URL(string: l, relativeTo: base) {
+                list.append((u.absoluteURL, range)); keys.append(key); ivs.append(sequence); sequence += 1; range = nil
+            }
+        }
+        if list.isEmpty { throw Failure("The HLS playlist has no pieces.") }
+        o.log("[hlsnative] Total fragments: " + String(list.count))
+        var keyCache = [URL: [UInt8]]()
+        func decrypt(_ d: Data, _ k: Int) throws -> Data {
+            let m = keys[k]
+            guard m.method == "AES-128", let ku = m.key else { return d }
+            if keyCache[ku] == nil { keyCache[ku] = [UInt8](try fetch(ku, o)) }
+            var iv = m.iv ?? [UInt8](repeating: 0, count: 16)
+            if m.iv == nil { var n = UInt64(ivs[k]).bigEndian; withUnsafeBytes(of: &n) { for (j, b) in $0.enumerated() { iv[8 + j] = b } } }
+            return try aes128(d, keyCache[ku]!, iv)
+        }
+        var first = Data()
+        if let iu = initURL { first = try fetch(iu, o, range: initRange) }
+        let probe = try decrypt(try fetch(list[0].0, o, range: list[0].1), 0)
+        let isTS = initURL == nil && probe.first == 0x47
+        if isTS {
+            let file = work.appendingPathComponent(name + ".mp4")
+            let remux = try CSTSRemux(file)
+            try pieces(list, o, label) { k, d in try remux.add(try decrypt(d, k)) }
+            try remux.finish()
+            return file
+        }
+        let file = work.appendingPathComponent(name + ".m4s")
+        FileManager.default.createFile(atPath: file.path, contents: first)
+        let h = try FileHandle(forWritingTo: file)
+        defer { try? h.close() }
+        h.seekToEndOfFile()
+        try pieces(list, o, label) { k, d in h.write(try decrypt(d, k)) }
+        return file
+    }
+
+    private static func hex(_ s: String) -> [UInt8]? {
+        var t = s.lowercased(); if t.hasPrefix("0x") { t.removeFirst(2) }
+        var r = [UInt8](), i = t.startIndex
+        while i < t.endIndex { let j = t.index(i, offsetBy: 2, limitedBy: t.endIndex) ?? t.endIndex; guard let b = UInt8(t[i..<j], radix: 16) else { return nil }; r.append(b); i = j }
+        return r.count == 16 ? r : nil
+    }
+    private static func aes128(_ d: Data, _ key: [UInt8], _ iv: [UInt8]) throws -> Data {
+        #if canImport(CommonCrypto)
+        var out = [UInt8](repeating: 0, count: d.count + 16), moved = 0
+        let status = d.withUnsafeBytes { p in CCCrypt(CCOperation(kCCDecrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionPKCS7Padding), key, key.count, iv, p.baseAddress, d.count, &out, out.count, &moved) }
+        if status != kCCSuccess { throw Failure("A piece of the stream could not be decrypted.") }
+        return Data(out.prefix(moved))
+        #else
+        throw Failure("This system cannot decrypt AES-128 streams.")
+        #endif
+    }
+
+    // ---- DASH ----
+
+    /// A small XML tree, enough for an MPD.
+    final class Node {
+        let name: String; var attributes: [String: String]; var children = [Node](); var text = ""; weak var parent: Node?
+        init(_ name: String, _ attributes: [String: String]) { self.name = name; self.attributes = attributes }
+        func all(_ n: String) -> [Node] { return children.filter { $0.name == n } }
+        func first(_ n: String) -> Node? { return children.first { $0.name == n } }
+        /// An attribute here or on a parent: SegmentTemplate and the like are inherited.
+        func inherited(_ n: String) -> Node? { var p: Node? = self; while let x = p { if let f = x.first(n) { return f }; p = x.parent }; return nil }
+    }
+    private final class TreeMaker: NSObject, XMLParserDelegate {
+        let root = Node("#root", [:]); var current: Node
+        override init() { current = root }
+        func parser(_ p: XMLParser, didStartElement e: String, namespaceURI: String?, qualifiedName: String?, attributes a: [String: String]) {
+            let n = Node(e.split(separator: ":").last.map(String.init) ?? e, a); n.parent = current; current.children.append(n); current = n
+        }
+        func parser(_ p: XMLParser, didEndElement e: String, namespaceURI: String?, qualifiedName: String?) { current = current.parent ?? root }
+        func parser(_ p: XMLParser, foundCharacters s: String) { current.text += s }
+    }
+    /// PT1H2M3.5S in seconds.
+    private static func seconds(_ s: String?) -> Double {
+        guard let s = s?.uppercased(), s.hasPrefix("P") else { return 0 }
+        var total = 0.0, number = "", time = false
+        for c in s.dropFirst() {
+            if c == "T" { time = true; continue }
+            if c.isNumber || c == "." { number.append(c); continue }
+            let v = Double(number) ?? 0; number = ""
+            switch c { case "D": total += v * 86400; case "H": total += v * 3600; case "M": total += time ? v * 60 : v * 2592000; case "S": total += v; default: break }
+        }
+        return total
+    }
+    private static func fill(_ template: String, _ id: String, _ bandwidth: String, number: Int, time: Int) -> String {
+        var r = template.replacingOccurrences(of: "$RepresentationID$", with: id).replacingOccurrences(of: "$Bandwidth$", with: bandwidth).replacingOccurrences(of: "$$", with: "$")
+        for (name, value) in [("Number", number), ("Time", time)] {
+            while let a = r.range(of: "$" + name) {
+                guard let b = r[a.upperBound...].firstIndex(of: "$") else { break }
+                let format = String(r[a.upperBound..<b])
+                var v = String(value)
+                if format.hasPrefix("%0"), let w = Int(format.dropFirst(2).dropLast()) { v = String(repeating: "0", count: max(0, w - v.count)) + v }
+                r.replaceSubrange(a.lowerBound...b, with: v)
+            }
+        }
+        return r
+    }
+
+    private static func dash(_ text: String, _ source: URL, _ o: Options, _ work: URL, _ out: URL) throws {
+        let parser = XMLParser(data: Data(text.utf8)), maker = TreeMaker()
+        parser.delegate = maker
+        guard parser.parse(), let mpd = maker.root.first("MPD") else { throw Failure("The MPD manifest could not be read: " + (parser.parserError?.localizedDescription ?? "")) }
+        guard let period = mpd.first("Period") else { throw Failure("The MPD manifest has no Period.") }
+        if mpd.attributes["type"] == "dynamic" { throw Failure("Live DASH streams cannot be saved.") }
+        let total = seconds(period.attributes["duration"] ?? mpd.attributes["mediaPresentationDuration"])
+        func base(_ n: Node) -> URL {
+            var chain = [String](); var p: Node? = n
+            while let x = p { if let b = x.first("BaseURL")?.text.trimmingCharacters(in: .whitespacesAndNewlines), !b.isEmpty { chain.insert(b, at: 0) }; p = x.parent }
+            var u = source
+            for b in chain { u = URL(string: b, relativeTo: u)?.absoluteURL ?? u }
+            return u
+        }
+        var tracks = [URL]()
+        for kind in ["video", "audio"] {
+            let sets = period.all("AdaptationSet").filter { s in
+                let t = (s.attributes["contentType"] ?? s.attributes["mimeType"] ?? s.all("Representation").first?.attributes["mimeType"] ?? "").lowercased()
+                return t.hasPrefix(kind)
+            }
+            let reps = sets.flatMap { s in s.all("Representation") }
+            guard let rep = reps.max(by: { (Int($0.attributes["bandwidth"] ?? "0") ?? 0) < (Int($1.attributes["bandwidth"] ?? "0") ?? 0) }) else { continue }
+            if rep.inherited("ContentProtection") != nil || rep.parent?.first("ContentProtection") != nil { throw Failure("This stream is protected with DRM, which cannot be saved.") }
+            let id = rep.attributes["id"] ?? "", bw = rep.attributes["bandwidth"] ?? "0"
+            let at = base(rep)
+            var list = [(URL, String?)]()
+            if let t = rep.inherited("SegmentTemplate") {
+                let scale = Double(t.attributes["timescale"] ?? "1") ?? 1
+                var number = Int(t.attributes["startNumber"] ?? "1") ?? 1
+                if let i = t.attributes["initialization"], let u = URL(string: fill(i, id, bw, number: 0, time: 0), relativeTo: at) { list.append((u.absoluteURL, nil)) }
+                let media = t.attributes["media"] ?? ""
+                if let timeline = t.first("SegmentTimeline") {
+                    var time = 0
+                    for s in timeline.all("S") {
+                        if let st = s.attributes["t"], let v = Int(st) { time = v }
+                        let d = Int(s.attributes["d"] ?? "0") ?? 0
+                        var repeats = Int(s.attributes["r"] ?? "0") ?? 0
+                        if repeats < 0 { repeats = d > 0 ? Int(ceil((total * scale - Double(time)) / Double(d))) - 1 : 0 }
+                        for _ in 0...max(0, repeats) {
+                            if let u = URL(string: fill(media, id, bw, number: number, time: time), relativeTo: at) { list.append((u.absoluteURL, nil)) }
+                            time += d; number += 1
+                        }
+                    }
+                } else {
+                    let d = Double(t.attributes["duration"] ?? "0") ?? 0
+                    let count = d > 0 ? Int(ceil(total * scale / d)) : 0
+                    for k in 0..<count { if let u = URL(string: fill(media, id, bw, number: number + k, time: Int(Double(k) * d)), relativeTo: at) { list.append((u.absoluteURL, nil)) } }
+                }
+            } else if let l = rep.inherited("SegmentList") {
+                if let i = l.first("Initialization") {
+                    let u = i.attributes["sourceURL"].flatMap { URL(string: $0, relativeTo: at)?.absoluteURL } ?? at
+                    list.append((u, i.attributes["range"]))
+                }
+                for s in l.all("SegmentURL") {
+                    let u = s.attributes["media"].flatMap { URL(string: $0, relativeTo: at)?.absoluteURL } ?? at
+                    list.append((u, s.attributes["mediaRange"]))
+                }
+            } else {
+                // One file for the whole track (SegmentBase).
+                list.append((at, nil))
+            }
+            if list.isEmpty { continue }
+            o.log("[dashsegments] Total fragments: " + String(list.count) + " (" + kind + ", " + bw + " bit/s)")
+            let file = work.appendingPathComponent(kind + ".m4s")
+            FileManager.default.createFile(atPath: file.path, contents: nil)
+            let h = try FileHandle(forWritingTo: file)
+            try pieces(list, o, kind) { _, d in h.write(d) }
+            try? h.close()
+            tracks.append(file)
+        }
+        if tracks.isEmpty { throw Failure("The MPD manifest has no video or audio.") }
+        try finish(tracks, o, work, out)
+    }
+
+    // ---- into one MP4 ----
+
+    /// The tracks into one MP4 without re-encoding; one track that is already MP4 is moved as it is if that fails.
+    static func finish(_ tracks: [URL], _ o: Options, _ work: URL, _ out: URL) throws {
+        o.log("[Merger] Merging formats into \"" + out.path + "\"")
+        try? FileManager.default.removeItem(at: out)
+        do { try merge(tracks, out) }
+        catch {
+            if tracks.count == 1 { try FileManager.default.moveItem(at: tracks[0], to: out); return }
+            throw error
+        }
+    }
+    static func merge(_ tracks: [URL], _ out: URL) throws {
+        let mix = AVMutableComposition()
+        for t in tracks {
+            // A fragmented MP4 needs the .mp4 name for AVFoundation to read it.
+            var file = t
+            if t.pathExtension != "mp4" { file = t.deletingPathExtension().appendingPathExtension("mp4"); try? FileManager.default.removeItem(at: file); try FileManager.default.moveItem(at: t, to: file) }
+            let asset = AVURLAsset(url: file)
+            let range = CMTimeRange(start: .zero, duration: asset.duration)
+            for source in asset.tracks where source.mediaType == .video || source.mediaType == .audio {
+                guard let target = mix.addMutableTrack(withMediaType: source.mediaType, preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
+                try target.insertTimeRange(range, of: source, at: .zero)
+                target.preferredTransform = source.preferredTransform
+            }
+        }
+        if mix.tracks.isEmpty { throw Failure("The downloaded stream has no video or audio that this phone can read.") }
+        guard let export = AVAssetExportSession(asset: mix, presetName: AVAssetExportPresetPassthrough) else { throw Failure("The video could not be saved as MP4.") }
+        export.outputURL = out
+        export.outputFileType = .mp4
+        export.shouldOptimizeForNetworkUse = true
+        let done = DispatchSemaphore(value: 0)
+        export.exportAsynchronously { done.signal() }
+        done.wait()
+        if export.status != .completed { throw Failure("The video could not be saved as MP4: " + (export.error?.localizedDescription ?? "unknown error")) }
+    }
+}
+
 #if canImport(UIKit)
 import UIKit
 enum CSApplication {
@@ -13033,6 +13915,216 @@ struct CSControlView: View {
         default:
             Text(control.text).background(control.backColor?.color ?? Color.clear).onTapGesture { control.fire(control.click) }
         }
+    }
+}
+
+/// MPEG-TS (H.264 or HEVC video, AAC audio) into an MP4 file without re-encoding, a piece at a time.
+final class CSTSRemux {
+    private let writer: AVAssetWriter
+    private var video: AVAssetWriterInput?, audio: AVAssetWriterInput?
+    private var videoFormat: CMFormatDescription?, audioFormat: CMFormatDescription?
+    private var started = false
+    private var pmt = -1, videoPid = -1, audioPid = -1, hevc = false
+    private var pes = [Int: [UInt8]]()
+    private var waiting = [(isVideo: Bool, data: [UInt8], pts: Int64, dts: Int64, key: Bool)]()
+    private var parameterSets = [Int: [UInt8]]()
+    private var audioConfig: (objectType: Int, rateIndex: Int, channels: Int)?
+    private var firstTime: Int64?
+
+    init(_ file: URL) throws {
+        try? FileManager.default.removeItem(at: file)
+        writer = try AVAssetWriter(outputURL: file, fileType: .mp4)
+    }
+
+    /// One piece of the stream.
+    func add(_ d: Data) throws {
+        let b = [UInt8](d)
+        var i = 0
+        while i + 188 <= b.count {
+            if b[i] != 0x47 { i += 1; continue }
+            packet(Array(b[i..<i + 188]))
+            i += 188
+        }
+        try flush(false)
+    }
+    func finish() throws {
+        for pid in Array(pes.keys) { if let p = pes[pid], !p.isEmpty { complete(pid, p) } }
+        pes = [:]
+        try flush(true)
+        guard started else { throw CSMediaDownload.Failure("The stream has no H.264, HEVC or AAC that can be saved as MP4.") }
+        video?.markAsFinished(); audio?.markAsFinished()
+        let done = DispatchSemaphore(value: 0)
+        writer.finishWriting { done.signal() }
+        done.wait()
+        if writer.status != .completed { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "unknown error")) }
+    }
+
+    private func packet(_ p: [UInt8]) {
+        let start = p[1] & 0x40 != 0
+        let pid = Int(p[1] & 0x1F) << 8 | Int(p[2])
+        let field = (p[3] >> 4) & 3
+        var at = 4
+        if field == 2 || field == 3 { at += 1 + Int(p[4]) }
+        if field == 1 || field == 3, at < 188 {} else { return }
+        let payload = Array(p[at...])
+        if pid == 0 {
+            // Program Association Table: where the Program Map Table is.
+            let s = start ? 1 + Int(payload[0]) : 0
+            if s + 12 <= payload.count { pmt = Int(payload[s + 10] & 0x1F) << 8 | Int(payload[s + 11]) }
+            return
+        }
+        if pid == pmt {
+            let s = start ? 1 + Int(payload[0]) : 0
+            guard s + 12 <= payload.count else { return }
+            let length = Int(payload[s + 1] & 0x0F) << 8 | Int(payload[s + 2])
+            let info = Int(payload[s + 10] & 0x0F) << 8 | Int(payload[s + 11])
+            var k = s + 12 + info
+            let end = min(payload.count, s + 3 + length - 4)
+            while k + 5 <= end {
+                let type = payload[k], epid = Int(payload[k + 1] & 0x1F) << 8 | Int(payload[k + 2])
+                let es = Int(payload[k + 3] & 0x0F) << 8 | Int(payload[k + 4])
+                if (type == 0x1B || type == 0x24) && videoPid < 0 { videoPid = epid; hevc = type == 0x24 }
+                if type == 0x0F && audioPid < 0 { audioPid = epid }
+                k += 5 + es
+            }
+            return
+        }
+        guard pid == videoPid || pid == audioPid else { return }
+        if start, let old = pes[pid], !old.isEmpty { complete(pid, old); pes[pid] = [] }
+        if start || pes[pid] != nil { pes[pid, default: []] += payload }
+    }
+
+    private static func time(_ b: [UInt8], _ i: Int) -> Int64 {
+        return Int64(b[i] & 0x0E) << 29 | Int64(b[i + 1]) << 22 | Int64(b[i + 2] & 0xFE) << 14 | Int64(b[i + 3]) << 7 | Int64(b[i + 4]) >> 1
+    }
+
+    /// A whole PES packet: one picture, or several AAC frames.
+    private func complete(_ pid: Int, _ b: [UInt8]) {
+        guard b.count > 9, b[0] == 0, b[1] == 0, b[2] == 1 else { return }
+        let flags = b[7], headerLength = Int(b[8])
+        guard flags & 0x80 != 0, 9 + headerLength <= b.count else { return }
+        let pts = CSTSRemux.time(b, 9)
+        let dts = flags & 0x40 != 0 ? CSTSRemux.time(b, 14) : pts
+        let body = Array(b[(9 + headerLength)...])
+        if pid == videoPid { picture(body, pts, dts) } else { frames(body, pts) }
+    }
+
+    private func picture(_ body: [UInt8], _ pts: Int64, _ dts: Int64) {
+        // Annex B start codes into 4-byte lengths; parameter sets go to the format.
+        var units = [[UInt8]](), i = 0, begin = -1
+        while i + 3 <= body.count {
+            if body[i] == 0 && body[i + 1] == 0 && (body[i + 2] == 1 || (i + 3 < body.count && body[i + 2] == 0 && body[i + 3] == 1)) {
+                if begin >= 0 { var u = Array(body[begin..<i]); while u.last == 0 { u.removeLast() }; units.append(u) }
+                i += body[i + 2] == 1 ? 3 : 4
+                begin = i
+            } else { i += 1 }
+        }
+        if begin >= 0 && begin < body.count { units.append(Array(body[begin...])) }
+        var sample = [UInt8](), key = false
+        for u in units where !u.isEmpty {
+            let type = hevc ? Int(u[0] >> 1) & 0x3F : Int(u[0] & 0x1F)
+            if hevc {
+                if type == 32 || type == 33 || type == 34 { if parameterSets[type] == nil { parameterSets[type] = u }; continue }
+                if type == 35 { continue }
+                if (16...21).contains(type) { key = true }
+            } else {
+                if type == 7 || type == 8 { if parameterSets[type] == nil { parameterSets[type] = u }; continue }
+                if type == 9 { continue }
+                if type == 5 { key = true }
+            }
+            var n = UInt32(u.count).bigEndian
+            withUnsafeBytes(of: &n) { sample += $0 }
+            sample += u
+        }
+        if !sample.isEmpty { waiting.append((true, sample, pts, dts, key)) }
+    }
+
+    private func frames(_ body: [UInt8], _ pts: Int64) {
+        var i = 0, t = pts
+        while i + 7 <= body.count {
+            guard body[i] == 0xFF && body[i + 1] & 0xF0 == 0xF0 else { i += 1; continue }
+            let protectionAbsent = body[i + 1] & 1 == 1
+            let objectType = Int(body[i + 2] >> 6) + 1, rateIndex = Int(body[i + 2] >> 2) & 0x0F
+            let channels = Int(body[i + 2] & 1) << 2 | Int(body[i + 3] >> 6)
+            let length = Int(body[i + 3] & 3) << 11 | Int(body[i + 4]) << 3 | Int(body[i + 5] >> 5)
+            let header = protectionAbsent ? 7 : 9
+            guard length > header, i + length <= body.count else { break }
+            if audioConfig == nil { audioConfig = (objectType, rateIndex, channels) }
+            waiting.append((false, Array(body[(i + header)..<(i + length)]), t, t, true))
+            let rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
+            t += Int64(1024 * 90000 / rates[min(rateIndex, rates.count - 1)])
+            i += length
+        }
+    }
+
+    private func formats() throws -> Bool {
+        if videoPid >= 0 && videoFormat == nil {
+            let sets = hevc ? [parameterSets[32], parameterSets[33], parameterSets[34]] : [parameterSets[7], parameterSets[8]]
+            if sets.allSatisfy({ $0 != nil }) {
+                let all = sets.map { $0! }
+                var f: CMFormatDescription?
+                let pointers = all.map { a -> UnsafePointer<UInt8> in let p = UnsafeMutablePointer<UInt8>.allocate(capacity: a.count); p.initialize(from: a, count: a.count); return UnsafePointer(p) }
+                defer { for p in pointers { UnsafeMutablePointer(mutating: p).deallocate() } }
+                let sizes = all.map { $0.count }
+                let status = hevc
+                    ? CMVideoFormatDescriptionCreateFromHEVCParameterSets(allocator: kCFAllocatorDefault, parameterSetCount: all.count, parameterSetPointers: pointers, parameterSetSizes: sizes, nalUnitHeaderLength: 4, extensions: nil, formatDescriptionOut: &f)
+                    : CMVideoFormatDescriptionCreateFromH264ParameterSets(allocator: kCFAllocatorDefault, parameterSetCount: all.count, parameterSetPointers: pointers, parameterSetSizes: sizes, nalUnitHeaderLength: 4, formatDescriptionOut: &f)
+                if status == noErr { videoFormat = f }
+            }
+        }
+        if audioPid >= 0 && audioFormat == nil, let c = audioConfig {
+            let rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
+            var asbd = AudioStreamBasicDescription(mSampleRate: Float64(rates[min(c.rateIndex, rates.count - 1)]), mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: UInt32(c.objectType),
+                                                   mBytesPerPacket: 0, mFramesPerPacket: 1024, mBytesPerFrame: 0, mChannelsPerFrame: UInt32(max(1, c.channels)), mBitsPerChannel: 0, mReserved: 0)
+            let config: [UInt8] = [UInt8(c.objectType << 3 | c.rateIndex >> 1), UInt8((c.rateIndex & 1) << 7 | c.channels << 3)]
+            var f: CMAudioFormatDescription?
+            let status = config.withUnsafeBytes { CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: config.count, magicCookie: $0.baseAddress, extensions: nil, formatDescriptionOut: &f) }
+            if status == noErr { audioFormat = f }
+        }
+        let needVideo = videoPid >= 0, needAudio = audioPid >= 0
+        if (needVideo && videoFormat == nil) || (needAudio && audioFormat == nil) { return false }
+        if let f = videoFormat { let v = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: f); v.expectsMediaDataInRealTime = false; if writer.canAdd(v) { writer.add(v); video = v } }
+        if let f = audioFormat { let a = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: f); a.expectsMediaDataInRealTime = false; if writer.canAdd(a) { writer.add(a); audio = a } }
+        guard writer.startWriting() else { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "")) }
+        firstTime = waiting.map { $0.dts }.min() ?? 0
+        writer.startSession(atSourceTime: .zero)
+        started = true
+        return true
+    }
+
+    /// Hands the waiting samples to the writer, in the order of the stream.
+    private func flush(_ last: Bool) throws {
+        if !started {
+            // The formats need the first parameter sets; with no video or audio at the end, start with what there is.
+            if !(try formats()) {
+                if !last { return }
+                if videoFormat == nil { videoPid = -1 }; if audioFormat == nil { audioPid = -1 }
+                if videoPid < 0 && audioPid < 0 { return }
+                _ = try formats()
+            }
+        }
+        let zero = firstTime ?? 0
+        for s in waiting {
+            guard let input = s.isVideo ? video : audio, let format = s.isVideo ? videoFormat : audioFormat else { continue }
+            var block: CMBlockBuffer?
+            guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: s.data.count, blockAllocator: kCFAllocatorDefault,
+                                                     customBlockSource: nil, offsetToData: 0, dataLength: s.data.count, flags: 0, blockBufferOut: &block) == noErr, let bb = block else { continue }
+            s.data.withUnsafeBytes { _ = CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: bb, offsetIntoDestination: 0, dataLength: s.data.count) }
+            var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: CMTime(value: max(0, s.pts - zero), timescale: 90000),
+                                            decodeTimeStamp: s.isVideo ? CMTime(value: max(0, s.dts - zero), timescale: 90000) : .invalid)
+            var size = s.data.count
+            var sample: CMSampleBuffer?
+            guard CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: bb, formatDescription: format, sampleCount: 1, sampleTimingEntryCount: 1,
+                                            sampleTimingArray: &timing, sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sample) == noErr, let sb = sample else { continue }
+            if s.isVideo && !s.key, let list = CMSampleBufferGetSampleAttachmentsArray(sb, createIfNecessary: true), CFArrayGetCount(list) > 0 {
+                let d = unsafeBitCast(CFArrayGetValueAtIndex(list, 0), to: CFMutableDictionary.self)
+                CFDictionarySetValue(d, Unmanaged.passUnretained(kCMSampleAttachmentKey_NotSync).toOpaque(), Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+            }
+            var tries = 0
+            while !input.isReadyForMoreMediaData && tries < 2000 { Thread.sleep(forTimeInterval: 0.005); tries += 1 }
+            if !input.append(sb) { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "")) }
+        }
+        waiting.removeAll()
     }
 }
 

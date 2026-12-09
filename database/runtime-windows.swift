@@ -227,7 +227,7 @@ enum CSPrograms {
     /// Programs that work. Everything else fails with a clear message.
     static func knows(_ name: String) -> Bool {
         let n = ((name as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
-        return ["curl", "cmd", "where", "hostname", "whoami"].contains(n) || isAddress(name)
+        return ["curl", "cmd", "where", "hostname", "whoami", "yt-dlp", "yt-dlp_x86", "ffmpeg"].contains(n) || isAddress(name) || CSDevTools.isBrowser(name)
     }
     static func isAddress(_ s: String) -> Bool { return s.range(of: "^(https?|mailto|tel|sms|maps|file):", options: [.regularExpression, .caseInsensitive]) != nil }
 
@@ -249,6 +249,9 @@ enum CSPrograms {
         if isAddress(file) { open(file); return ("", "", 0) }
         switch n {
         case "curl": return try curl(args)
+        // Downloads a stream and saves it as MP4, inside the app (see CSMediaDownload).
+        case "yt-dlp", "yt-dlp_x86": return CSMediaDownload.ytDlp(args)
+        case "ffmpeg": return CSMediaDownload.ffmpeg(args)
         case "hostname": return (ProcessInfo.processInfo.hostName + "\n", "", 0)
         case "whoami": return (NSUserName() + "\n", "", 0)
         case "where": return ("", "INFO: Could not find files for the given pattern(s).\n", 1)
@@ -285,7 +288,7 @@ enum CSPrograms {
     /// curl, done with URLSession: -X, -H, -d, --data-raw, --data-binary, -o, -A, -u, -I, -i, -L, -s, -k, -m and the address.
     static func curl(_ args: [String]) throws -> (out: String, err: String, code: Int) {
         var method: String? = nil, headers = [(String, String)](), body: Data? = nil, output: String? = nil, address: String? = nil
-        var head = false, include = false, timeout = 60.0, i = 0
+        var head = false, include = false, fail = false, timeout = 60.0, i = 0
         func next() -> String { i += 1; return i < args.count ? args[i] : "" }
         while i < args.count {
             let a = args[i]
@@ -306,7 +309,10 @@ enum CSPrograms {
             case "-m", "--max-time", "--connect-timeout": timeout = Double(next()) ?? timeout
             case "-I", "--head": head = true
             case "-i", "--include": include = true
-            case "-w", "--write-out", "--retry", "-x", "--proxy", "-r", "--range": _ = next()
+            case "-f", "--fail", "--fail-with-body": fail = true
+            // --doh-url: an app uses the DNS of the phone; iOS has no per-request DNS over HTTPS.
+            case "-w", "--write-out", "--retry", "--retry-delay", "--retry-max-time", "-x", "--proxy", "-r", "--range", "--doh-url", "--resolve", "--connect-to", "--interface",
+                 "--cacert", "-E", "--cert", "--key", "-c", "--cookie-jar", "--limit-rate", "--max-redirs", "-T", "--upload-file", "-F", "--form": _ = next()
             default: if !a.hasPrefix("-") { address = a }
             }
             i += 1
@@ -323,6 +329,8 @@ enum CSPrograms {
         done.wait()
         if let e = box.value.2 { return ("", "curl: " + e.localizedDescription + "\n", 6) }
         let data = box.value.0 ?? Data()
+        if fail, let h = box.value.1 as? HTTPURLResponse, h.statusCode >= 400 { return ("", "curl: (22) The requested URL returned error: " + String(h.statusCode) + "
+", 22) }
         var top = ""
         if let h = box.value.1 as? HTTPURLResponse, head || include {
             top = "HTTP/1.1 " + String(h.statusCode) + "\r\n" + h.allHeaderFields.map { CS.str($0.key) + ": " + CS.str($0.value) }.joined(separator: "\r\n") + "\r\n\r\n"
@@ -381,10 +389,19 @@ final class CSProcess: CSDynamic {
     @discardableResult static func start(_ info: ProcessStartInfo) throws -> CSProcess { let p = CSProcess(); p.startInfo = info; _ = try p.start(); return p }
     @discardableResult static func start(_ file: String, _ arguments: String = "") throws -> CSProcess { return try start(ProcessStartInfo(file, arguments)) }
 
+    /// The in-app browser that stands in for Chrome or Edge, while it runs.
+    private var browser: AnyObject?
+
     /// Runs the program to the end at once; the output waits to be read.
     func start() throws -> Bool {
         let args = startInfo.argumentList.isEmpty ? CSPrograms.words(startInfo.arguments) : startInfo.argumentList
-        processName = ((startInfo.fileName as NSString).lastPathComponent as NSString).deletingPathExtension
+        processName = ((startInfo.fileName.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent as NSString).deletingPathExtension
+        // chrome.exe and msedge.exe: a hidden browser in the app, controlled through DevTools like the real one.
+        if CSDevTools.isBrowser(startInfo.fileName) {
+            browser = try CSDevTools.launch(args)
+            hasExited = false
+            return true
+        }
         if startInfo.redirectStandardInput && input == "" { }
         let r = try CSPrograms.run(startInfo.fileName, args, input)
         (out, err, exitCode) = r
@@ -407,7 +424,14 @@ final class CSProcess: CSDynamic {
     }
     func waitForExit() { }
     func waitForExit(_ milliseconds: Int) -> Bool { return true }
-    func kill() throws { if self === CSProcess.current { throw InvalidOperationException("An iPhone app cannot end itself.") } }
+    func kill() throws {
+        if self === CSProcess.current { throw InvalidOperationException("An iPhone app cannot end itself.") }
+        #if canImport(WebKit)
+        (browser as? CSBrowser)?.close()
+        #endif
+        if browser != nil { browser = nil; hasExited = true; exitCode = -1 }
+    }
+    func kill(_ entireProcessTree: Bool) throws { try kill() }
     func close() { }
     func refresh() { }
     var responding: Bool { return true }
@@ -452,6 +476,7 @@ final class CSProcess: CSDynamic {
     }
     func csCall(_ n: String, _ args: [Any?]) throws -> Any?? {
         switch n {
+        case "waitforexit" where browser != nil: return .some(args.isEmpty ? nil : false)
         case "waitforexit": return .some(args.isEmpty ? nil : true)
         case "kill": try kill(); return .some(nil)
         case "refresh", "close", "dispose": return .some(nil)
