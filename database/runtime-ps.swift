@@ -688,6 +688,8 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
             if t == Date.self { return v is String ? try CS.parseDate(s) : CS.fromTicks(try CSReflect.int(v)) }
             if t == TimeSpan.self { return v is String ? try CS.parseTimeSpan(s) : TimeSpan(Double(try CSReflect.int(v)) / 10_000_000) }
             if t == URL.self, let u = URL(string: s) { return u }
+            // [xml]"<a>...</a>"
+            if t == XmlDocument.self { let d = XmlDocument(); try d.loadXml(s); return d }
             if t == Hashtable.self, let m = v as? CSMap { return Hashtable(m, ignoreCase: true) }
             if let m = t as? CSMakeable.Type, let r = try m.csMake([v]) { return r }
         } catch let e as InvalidCastException { throw e } catch {
