@@ -14,7 +14,7 @@ private var started = false
 @MainActor private func start() async {
     if started { return }
     started = true
-    // Not on the main thread, so that the screen keeps working.
+    // Not on the main thread, so that the screen keeps working while the program waits.
     await Task.detached {
         do {
             _ = try Program.main([])

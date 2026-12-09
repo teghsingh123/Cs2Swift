@@ -5,7 +5,8 @@ struct __NAME__App: App {
     var body: some Scene {
         WindowGroup {
             // IF FORMS
-            CSScreenView().task { await start() }
+            // What the program prints, with its windows on top.
+            ZStack { CSOutputView(); CSScreenView() }.task { await start() }
             // END
             // IF CONSOLE
             CSOutputView().task { await start() }
@@ -19,27 +20,20 @@ private var started = false
 @MainActor private func start() async {
     if started { return }
     started = true
-    // IF FORMS
-    do {
-        __START__
-    } catch {
-        CSScreen.message(String(describing: error), "Error")
-    }
-    // END
-    // IF CONSOLE
-    // Not on the main thread, so that the screen keeps working.
+    // Not on the main thread, so that the screen keeps working while the program waits.
     await Task.detached {
         do {
             __START__
         } catch {
             print("Stopped by an error: \(error)")
+            // IF FORMS
+            CSScreen.message(String(describing: error), "Error")
+            // END
         }
     }.value
     // After the last of the output, which is also waiting for the main thread.
     DispatchQueue.main.async { CSOutput.shared.finished = true }
-    // END
 }
-// IF CONSOLE
 
 /// What the program prints is shown on the screen, and what it asks for is typed below it.
 final class CSOutput: ObservableObject {
@@ -116,4 +110,3 @@ struct CSOutputView: View {
         output.send(s)
     }
 }
-// END

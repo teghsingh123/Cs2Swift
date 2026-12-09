@@ -419,7 +419,8 @@ class CSScreen: ObservableObject {
         onMain { if !shared.forms.contains(where: { $0 === form }) { shared.forms.append(form) } }
         return .none
     }
-    static func close(_ form: CSForm) { onMain { if shared.forms.count > 1 { shared.forms.removeAll { $0 === form } } } }
+    /// The last form can close too: what the program prints is shown again.
+    static func close(_ form: CSForm) { onMain { shared.forms.removeAll { $0 === form } } }
     @discardableResult static func message(_ text: String, _ title: String = "") -> DialogResult {
         onMain { shared.messages.append(CSMessage(text: text, title: title)) }
         return .ok
@@ -441,7 +442,8 @@ struct CSScreenView: View {
     @ObservedObject private var screen = CSScreen.shared
     var body: some View {
         Group {
-            if let form = screen.forms.last { CSFormView(form: form, canClose: screen.forms.count > 1).id(ObjectIdentifier(form)) }
+            // Opaque: what the program prints is underneath.
+            if let form = screen.forms.last { CSFormView(form: form, canClose: screen.forms.count > 1).id(ObjectIdentifier(form)).background(Rectangle().fill(.background).ignoresSafeArea()) }
         }
         .alert(screen.messages.first?.title ?? "", isPresented: Binding(get: { !screen.messages.isEmpty }, set: { if !$0 && !screen.messages.isEmpty { screen.messages.removeFirst() } })) {
             Button("OK") { }
