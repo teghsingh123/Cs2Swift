@@ -20,5 +20,8 @@ class Program
         Console.WriteLine(Regex.Match("none", @"\d").Value == "");
         try { new Regex("("); } catch (ArgumentException) { Console.WriteLine("bad pattern"); }
         Console.WriteLine(Regex.Replace("price: 5", @"(?<n>\d)", "${n}0 $$"));
+        // One name for two groups, as C# allows: the one that matched counts.
+        var two = Regex.Match("https://b.cc/api/xyz", @"^https://(?:a\.cc/(?<full>api/(?<rest>\w+))|b\.cc/(?<full>api/(?<rest>\w+)))$");
+        Console.WriteLine(two.Success + " " + two.Groups["full"].Value + " " + two.Groups["rest"].Value + " " + Regex.Replace("a1 b2", @"(?<x>a)\d|(?<x>b)\d", "${x}!"));
     }
 }

@@ -841,8 +841,8 @@ class StreamReader {
 
 class CSMatch: CSCapture {
     let groups: CSGroups
-    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int) {
-        groups = CSGroups(result, text, count)
+    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int, _ aliases: [String: [String]] = [:]) {
+        groups = CSGroups(result, text, count, aliases)
         super.init(result?.range ?? NSRange(location: NSNotFound, length: 0), text)
     }
 }
@@ -850,6 +850,8 @@ class CSMatch: CSCapture {
 class CSRegex: CustomStringConvertible {
     private let regex: NSRegularExpression
     private let pattern: String
+    /// C# lets two groups have one name, and names with _; Apple's regex does not. Each name lists its groups here.
+    private var aliases = [String: [String]]()
     init(_ pattern: String, _ options: RegexOptions = []) throws {
         self.pattern = pattern
         var o: NSRegularExpression.Options = []
@@ -857,32 +859,45 @@ class CSRegex: CustomStringConvertible {
         if options.contains(.multiline) { o.insert(.anchorsMatchLines) }
         if options.contains(.singleline) { o.insert(.dotMatchesLineSeparators) }
         if options.contains(.ignorePatternWhitespace) { o.insert(.allowCommentsAndWhitespace) }
-        do { regex = try NSRegularExpression(pattern: pattern, options: o) } catch { throw ArgumentException("Invalid pattern '" + pattern + "'.") }
+        var given = pattern as NSString
+        let find = try! NSRegularExpression(pattern: "(?<!\\\\)\\(\\?<([A-Za-z_]\\w*)>")
+        let found = find.matches(in: pattern, range: NSRange(location: 0, length: given.length))
+        // Apple's names are letters and digits only, so every named group gets one of its own: csg1, csg2...
+        var renames = [(NSRange, String)]()
+        for (i, r) in found.enumerated() {
+            let name = given.substring(with: r.range(at: 1)), own = "csg" + String(i + 1)
+            aliases[name, default: []].append(own)
+            renames.append((r.range(at: 1), own))
+        }
+        for (range, to) in renames.reversed() { given = given.replacingCharacters(in: range, with: to) as NSString }
+        do { regex = try NSRegularExpression(pattern: given as String, options: o) } catch { throw ArgumentException("Invalid pattern '" + pattern + "'.") }
     }
     var description: String { return pattern }
     private func all(_ text: String) -> [NSTextCheckingResult] { return regex.matches(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)) }
     func isMatch(_ text: String) -> Bool { return regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)) != nil }
-    func matches(_ text: String) -> [CSMatch] { return all(text).map { CSMatch($0, text, regex.numberOfCaptureGroups) } }
+    func matches(_ text: String) -> [CSMatch] { return all(text).map { CSMatch($0, text, regex.numberOfCaptureGroups, aliases) } }
     func match(_ text: String) -> CSMatch {
-        return CSMatch(regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)), text, regex.numberOfCaptureGroups)
+        return CSMatch(regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)), text, regex.numberOfCaptureGroups, aliases)
     }
     /// Starts looking at a position. ^ and (?<=...) still see the text before it.
     func match(_ text: String, from start: Int) -> CSMatch {
         let (all, skip) = ((text as NSString).length, CS.slice(text, 0, start).utf16.count)
-        return CSMatch(regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: NSRange(location: skip, length: all - skip)), text, regex.numberOfCaptureGroups)
+        return CSMatch(regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: NSRange(location: skip, length: all - skip)), text, regex.numberOfCaptureGroups, aliases)
     }
     /// The numbers of the groups without a name, then the names.
     var groupNames: [String] {
         let find = try! NSRegularExpression(pattern: "\\(\\?<([A-Za-z_]\\w*)>")
         let names = find.matches(in: pattern, range: NSRange(location: 0, length: (pattern as NSString).length)).map { (pattern as NSString).substring(with: $0.range(at: 1)) }
-        return (0...Swift.max(0, regex.numberOfCaptureGroups - names.count)).map { String($0) } + names
+        var unique = [String]()
+        for n in names where !unique.contains(n) { unique.append(n) }
+        return (0...Swift.max(0, regex.numberOfCaptureGroups - names.count)).map { String($0) } + unique
     }
     func replace(_ text: String, _ change: (CSMatch) throws -> String) rethrows -> String {
         let ns = text as NSString
         var (out, at) = ("", 0)
         for r in all(text) {
             out += ns.substring(with: NSRange(location: at, length: r.range.location - at))
-            out += try change(CSMatch(r, text, regex.numberOfCaptureGroups))
+            out += try change(CSMatch(r, text, regex.numberOfCaptureGroups, aliases))
             at = r.range.location + r.range.length
         }
         return out + ns.substring(from: at)
@@ -1632,10 +1647,15 @@ class CSCapture: CustomStringConvertible {
 class CSGroups {
     private let result: NSTextCheckingResult?, text: String
     let count: Int
-    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int) { (self.result, self.text, self.count) = (result, text, result == nil ? 1 : count + 1) }
+    private let aliases: [String: [String]]
+    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int, _ aliases: [String: [String]] = [:]) { (self.result, self.text, self.count, self.aliases) = (result, text, result == nil ? 1 : count + 1, aliases) }
     private let none = NSRange(location: NSNotFound, length: 0)
     subscript(_ i: Int) -> CSCapture { return CSCapture(i >= 0 && i < count ? result?.range(at: i) ?? none : none, text) }
-    subscript(_ name: String) -> CSCapture { if let i = Int(name) { return self[i] }; return CSCapture(result?.range(withName: name) ?? none, text) }
+    subscript(_ name: String) -> CSCapture { if let i = Int(name) { return self[i] };
+        // Of groups with the same name, the one that matched, as in C#.
+        for n in aliases[name] ?? [name] { if let r = result?.range(withName: n), r.location != NSNotFound { return CSCapture(r, text) } }
+        return CSCapture(none, text)
+    }
 }
 
 struct RegexOptions: OptionSet {

@@ -8,3 +8,4 @@ a|b|c a\.b
 True
 bad pattern
 price: 50 $
+True api/xyz xyz a! b!
