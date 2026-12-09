@@ -193,7 +193,7 @@ note: Two equal structs or texts count as the same in Swift.
 swift: CS.hash({this})
 note: Swift gives other hash codes every time the app runs. Do not save them.
 [object.GetType]
-swift: type(of: {this} as Any)
+swift: CS.typeOf({this})
 [new object()]
 swift: NSObject()
 import: Foundation

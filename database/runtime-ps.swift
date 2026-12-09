@@ -160,6 +160,19 @@ enum CSReflect {
         switch o {
         case let s as String:
             if n == "length" || n == "count" { return .some(CS.length(s)) }
+        case let f as FileSystemInfo:
+            switch n {
+            case "name": return .some(f.name)
+            case "fullname", "pspath": return .some(f.fullName)
+            case "extension": return .some(f.suffix)
+            case "exists": return .some(f.exists)
+            case "lastwritetime": return .some(f.lastWriteTime)
+            case "creationtime": return .some(f.creationTime)
+            case "length": if let file = f as? FileInfo { return .some(try? file.length()) }
+            case "directoryname": if let file = f as? FileInfo { return .some(file.directoryName) }
+            case "psiscontainer": return .some(f is DirectoryInfo)
+            default: break
+            }
         case let d as Date:
             let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond, .weekday], from: d)
             switch n {

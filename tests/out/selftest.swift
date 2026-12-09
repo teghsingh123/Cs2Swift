@@ -6711,7 +6711,7 @@ enum Calls {
     }
 
     static func call1719(_ me: Any?) {
-        let r: Any.Type = type(of: me! as Any)
+        let r: Any.Type = CS.typeOf(me!)
     }
 
     static func call1720() {
@@ -9720,6 +9720,12 @@ enum CS {
         guard let v = CS.plain(value) else { return 0 }
         if let h = v as? AnyHashable { return Int(Int32(truncatingIfNeeded: h.hashValue)) }
         return Int(Int32(truncatingIfNeeded: ObjectIdentifier(v as AnyObject).hashValue))
+    }
+
+    /// object.GetType(): the type of what the value holds, not of the optional around it.
+    static func typeOf(_ v: Any?) -> Any.Type {
+        guard let x = CS.plain(v) else { return Any.self }
+        return type(of: x)
     }
 
     static func isLetterOrDigit(_ c: Unicode.Scalar) -> Bool { return c.properties.isAlphabetic || c.properties.numericType == .decimal }

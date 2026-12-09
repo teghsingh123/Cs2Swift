@@ -48,7 +48,7 @@ class Program {
                 return "other \(e.message)"
             } catch {
                 let e = CS.exception(error)
-                return "\(String(describing: type(of: e as Any))): \(e.message)"
+                return "\(String(describing: CS.typeOf(e))): \(e.message)"
             }
         }
     }
@@ -138,6 +138,12 @@ enum CS {
         return Exception(error.localizedDescription)
     }
 
+    /// object.GetType(): the type of what the value holds, not of the optional around it.
+    static func typeOf(_ v: Any?) -> Any.Type {
+        guard let x = CS.plain(v) else { return Any.self }
+        return type(of: x)
+    }
+
     static func tryParse(_ text: String?, _ value: inout Int) -> Bool {
         let n = text.flatMap { try? CS.parseInt($0) }
         value = n ?? 0
@@ -190,6 +196,14 @@ enum CS {
         }
     }
 
+    /// The value without any optionals around it.
+    static func plain(_ value: Any?) -> Any? {
+        guard let v = value else { return nil }
+        let mirror = Mirror(reflecting: v)
+        if mirror.displayStyle != .optional { return v }
+        return mirror.children.first.flatMap { CS.plain($0.value) }
+    }
+
     static func toDouble(_ text: String) -> Double? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: "")
         guard let first = t.unicodeScalars.first(where: { $0 != "-" && $0 != "+" }), first == "." || first.properties.numericType == .decimal, !t.lowercased().contains("x") else { return t == "NaN" ? Double.nan : nil }
@@ -232,14 +246,6 @@ enum CS {
             }
         }
         throw FormatException("String '" + text + "' was not recognized as a valid DateTime.")
-    }
-
-    /// The value without any optionals around it.
-    static func plain(_ value: Any?) -> Any? {
-        guard let v = value else { return nil }
-        let mirror = Mirror(reflecting: v)
-        if mirror.displayStyle != .optional { return v }
-        return mirror.children.first.flatMap { CS.plain($0.value) }
     }
 
     /// Swift writes 1e+16 and 1.0, C# 1E+16 and 1.

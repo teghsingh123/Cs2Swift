@@ -322,7 +322,7 @@ enum PS {
         if v is Unicode.Scalar {
             return Int((v! as! Unicode.Scalar).value) != 0
         }
-        if CS.isPrimitive(type(of: v! as Any)) || v is Decimal {
+        if CS.isPrimitive(CS.typeOf(v!)) || v is Decimal {
             return try CS.realNumber(v) != 0.0
         }
         if v is CSItems && !(v is CSMap) && !(v is XmlNode) {
@@ -389,7 +389,7 @@ enum PS {
         var value = value
         let p: PSObj? = o! as? PSObj
         if p == nil {
-            throw InvalidOperationException("Add-Member works on custom objects only in the C# version, not on \(CS.plain(o) == nil ? "null" : String(describing: type(of: o! as Any))).")
+            throw InvalidOperationException("Add-Member works on custom objects only in the C# version, not on \(CS.plain(o) == nil ? "null" : String(describing: CS.typeOf(o!))).")
         }
         if p!.has(name) && !force {
             throw InvalidOperationException("Cannot add a member with the name \"\(name)\" because a member with that name already exists.")
@@ -751,7 +751,7 @@ enum PS {
         if v is Double || v is Float {
             return try CS.realNumber(v) == CS.realNumber(v).rounded(.down) && Swift.abs(CS.realNumber(v)) < 1000000000000000.0 ? CS.format(CS.realNumber(v), "0.0") : CS.format(CS.realNumber(v), "R")
         }
-        if CS.isPrimitive(type(of: v! as Any)) && !(v is Unicode.Scalar) || v is Decimal {
+        if CS.isPrimitive(CS.typeOf(v!)) && !(v is Unicode.Scalar) || v is Decimal {
             return CS.str(v)
         }
         if v is String || v is Unicode.Scalar || v is UUID || v is URL || v is CSVersion || v is FileSystemInfo && depth < 0 || depth < 0 {
@@ -1388,7 +1388,7 @@ enum PS {
     /// Properties that PowerShell adds to .NET objects.
     private static func extraProperty(_ o: Any?, _ name: String) throws -> Any? {
         if name == "psobject" {
-            return try PSObj(["Properties", CS.select(PS.propertyNames(o), { n in try PSObj(["Name", n, "Value", PS.get(o, n) as Any]) }), "TypeNames", [String(reflecting: type(of: o! as Any))]])
+            return try PSObj(["Properties", CS.select(PS.propertyNames(o), { n in try PSObj(["Name", n, "Value", PS.get(o, n) as Any]) }), "TypeNames", [String(reflecting: CS.typeOf(o!))]])
         }
         let p: CSProcess? = o! as? CSProcess
         // protected processes refuse to answer
@@ -1451,9 +1451,9 @@ enum PS {
             return (o! as! DictionaryEntry).key
         }
         if o is Exception {
-            return name == "exception" ? o : (name == "fullyqualifiederrorid" ? String(describing: type(of: o! as Any)) : nil) as Any
+            return name == "exception" ? o : (name == "fullyqualifiederrorid" ? String(describing: CS.typeOf(o!)) : nil) as Any
         }
-        if name == "name" && String(describing: type(of: o! as Any)) == "ServiceController" {
+        if name == "name" && String(describing: CS.typeOf(o!)) == "ServiceController" {
             return try PS.get(o, "ServiceName")
         }
         return nil
@@ -1492,7 +1492,7 @@ enum PS {
         if v is CSEnumValue {
             return try CS.wholeNumber(v)
         }
-        if CS.isPrimitive(type(of: v! as Any)) {
+        if CS.isPrimitive(CS.typeOf(v!)) {
             let n: Int = try CS.wholeNumber(v)
             return n == CS.int32(n) ? CS.int32(n) as Any : n as Any
         }
@@ -1899,7 +1899,7 @@ enum PS {
         for item in items.flatMap(PS.each) + ([PS.self] as [Any]) {
             let o: Any? = item
             let end: Bool = o is Any.Type && (o as! Any.Type?)! == PS.self
-            let k: String? = try end || PS.isPlain(o) ? nil : "\(String(reflecting: type(of: o! as Any)))|\(PS.defaultColumns(o).joined(separator: ","))"
+            let k: String? = try end || PS.isPlain(o) ? nil : "\(String(reflecting: CS.typeOf(o!)))|\(PS.defaultColumns(o).joined(separator: ","))"
             if batch.count > 0 && k != kind {
                 let cols: [Any] = try CS.cast(PS.defaultColumns(batch[0]), to: Any.self)
                 let table: Bool = cols.count <= 4 || batch[0] is CSProcess
@@ -2039,14 +2039,14 @@ enum PS {
             return try CS.order(CS.exactNumber(x), CS.exactNumber(y))
         }
         if a is any Comparable {
-            return try CS.orderOf(a! as! any Comparable, PS.to(b, type(of: a! as Any)))
+            return try CS.orderOf(a! as! any Comparable, PS.to(b, CS.typeOf(a!)))
         }
         return CS.compare(PS.str(a), PS.str(b), (!caseSensitive) ? .currentCultureIgnoreCase : .currentCulture)
     }
 
     /// Is this shown as text rather than as a table?
     private static func isPlain(_ o: Any?) -> Bool {
-        return CS.plain(o) == nil || o is String || CS.isPrimitive(type(of: o! as Any)) || o is Decimal || o is CSEnumValue || o is Date || o is Exception || o is URL || o is Block || o is IPAddress
+        return CS.plain(o) == nil || o is String || CS.isPrimitive(CS.typeOf(o!)) || o is Decimal || o is CSEnumValue || o is Date || o is Exception || o is URL || o is Block || o is IPAddress
     }
 
     private static func defaultColumns(_ o: Any?) throws -> [String] {
@@ -2059,7 +2059,7 @@ enum PS {
         if o is CSProcess {
             return ["Handles", "WS", "CPU", "Id", "ProcessName"]
         }
-        if String(describing: type(of: o! as Any)) == "ServiceController" {
+        if String(describing: CS.typeOf(o!)) == "ServiceController" {
             return ["Status", "Name", "DisplayName"]
         }
         return try PS.propertyNames(o)
@@ -2094,7 +2094,7 @@ enum PS {
         let cells: [[Any]] = try CS.select(rows, { r in try CS.select(cols, { c in try c.value(r) }) })
         let text: [[String]] = try CS.select(cells, { r in try CS.select(r, { v, i in try PS.cell(v, cols[i]) }) })
         let right: [Bool] = CS.select(cols, { (c: Prop, i: Int) -> Bool in
-            return c.right ?? (cells.contains(where: { r in CS.plain(r[i]) != nil }) && cells.filter({ r in CS.plain(r[i]) != nil }).allSatisfy({ r in CS.isPrimitive(type(of: r[i] as Any)) && !(r[i] is Bool) && !(r[i] is Unicode.Scalar) || r[i] is Decimal }))
+            return c.right ?? (cells.contains(where: { r in CS.plain(r[i]) != nil }) && cells.filter({ r in CS.plain(r[i]) != nil }).allSatisfy({ r in CS.isPrimitive(CS.typeOf(r[i])) && !(r[i] is Bool) && !(r[i] is Unicode.Scalar) || r[i] is Decimal }))
         })
         let go: Bool = continues != nil && continues == PS.lastColumns && PS.lastWidths.count == cols.count
         let width: [Int] = try go ? PS.lastWidths : CS.select(cols, { c, i in try c.width > 0 ? c.width : Swift.max(CS.length(c.name), CS.max(text, { r in CS.length(r[i]) })) })
@@ -2344,6 +2344,12 @@ enum CS {
     static func isPrimitive(_ type: Any.Type) -> Bool {
         let all: [Any.Type] = [Bool.self, Unicode.Scalar.self, Int.self, Int8.self, Int16.self, UInt8.self, UInt16.self, UInt32.self, UInt64.self, Double.self, Float.self]
         return all.contains { $0 == type }
+    }
+
+    /// object.GetType(): the type of what the value holds, not of the optional around it.
+    static func typeOf(_ v: Any?) -> Any.Type {
+        guard let x = CS.plain(v) else { return Any.self }
+        return type(of: x)
     }
 
     static func realNumber(_ value: Any?) throws -> Double {
@@ -3770,6 +3776,19 @@ enum CSReflect {
         switch o {
         case let s as String:
             if n == "length" || n == "count" { return .some(CS.length(s)) }
+        case let f as FileSystemInfo:
+            switch n {
+            case "name": return .some(f.name)
+            case "fullname", "pspath": return .some(f.fullName)
+            case "extension": return .some(f.suffix)
+            case "exists": return .some(f.exists)
+            case "lastwritetime": return .some(f.lastWriteTime)
+            case "creationtime": return .some(f.creationTime)
+            case "length": if let file = f as? FileInfo { return .some(try? file.length()) }
+            case "directoryname": if let file = f as? FileInfo { return .some(file.directoryName) }
+            case "psiscontainer": return .some(f is DirectoryInfo)
+            default: break
+            }
         case let d as Date:
             let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond, .weekday], from: d)
             switch n {

@@ -15,6 +15,6 @@ Saved volume:
 System: True
 Process name known: True
 Block: 42
-Worker count: 5
+Worker count: 1
 Window: Player Ready 0.8
 Done

@@ -186,6 +186,13 @@ static func isPrimitive(_ type: Any.Type) -> Bool {
     return all.contains { $0 == type }
 }
 
+//# typeOf
+/// object.GetType(): the type of what the value holds, not of the optional around it.
+static func typeOf(_ v: Any?) -> Any.Type {
+    guard let x = CS.plain(v) else { return Any.self }
+    return type(of: x)
+}
+
 //## DBNull
 /// The empty value of a database.
 final class DBNull: CustomStringConvertible {
