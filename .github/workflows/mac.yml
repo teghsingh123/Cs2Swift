@@ -10,13 +10,18 @@ on:
         description: Also start the apps in an iPhone simulator and take pictures (takes longer)
         type: boolean
         default: false
+      mac:
+        description: Which Mac. When the Apple-silicon Macs of GitHub are all busy, the Intel ones often are not.
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
 
 permissions:
   contents: read
 
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
