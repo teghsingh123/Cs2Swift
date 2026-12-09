@@ -336,6 +336,9 @@ namespace Cs2Swift
                 if (fn.Return == null) { if (v.S != "()") Stmt(Out(v)); Line("return"); return; }
                 Stmt("return " + Out(v)); return;
             }
+            // An object can hold null in Swift too: (nil as Any?) as Any, instead of stopping at nil!
+            if (fn.Closure && fn.Return?.SpecialType == SpecialType.System_Object && fn.Return.NullableAnnotation != NullableAnnotation.Annotated && (IsNull(e) || Conv(e).Opt))
+            { Stmt("return " + Out(IsNull(e) ? Nothing() : Conv(e) is var o ? o.With(o.In(Casting) + " as Any", Casting, false) : null)); return; }
             if (fn.Closure) { var c = Conv(e); Stmt("return " + Out(c.Opt && !IsNullableValue(fn.Return) && fn.Return?.NullableAnnotation != NullableAnnotation.Annotated ? Unwrap(c) : c)); return; }
             var target = m?.AssociatedSymbol ?? fn.Symbol;
             Stmt("return " + Out(Into(e, target)));
@@ -695,6 +698,13 @@ namespace Cs2Swift
                 string item = Temp("item");
                 Open2("for " + item + " in " + source);
                 Line((NeedsVar(s) ? "var " : "let ") + n + " = " + (IsNumber(info.ElementType) && IsNumber(s.Type) ? Number(new E(item), info.ElementType, s.Type, true).S : TypeName(Type(f.Expression)) == "[" + TypeName(s.Type) + "]" ? item : item + " as! " + TypeName(s.Type)));
+            }
+            else if (IsOpt(s) && !(TypeName(Type(f.Expression) ?? s.Type) ?? "").EndsWith("?]"))
+            {
+                // The code treats the item as something that can be null, so it gets an optional type.
+                string item = Temp("item");
+                Open2("for " + item + " in " + source);
+                Line((NeedsVar(s) ? "var " : "let ") + n + ": " + TypeName(s.Type, true) + " = " + item);
             }
             else Open2("for " + (NeedsVar(s) ? "var " : "") + n + " in " + source);
             Body(f.Statement);

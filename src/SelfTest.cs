@@ -117,7 +117,7 @@ namespace Cs2Swift
                     }
                     case IPropertySymbol or IFieldSymbol:
                     {
-                        if (e.Swift != null) Call(e, string.Join(", ", ps), "var r = " + self + "." + pick.Name + ";", false);
+                        if (e.Swift != null) Call(e, string.Join(", ", ps), (e.Has("untyped") ? "object r = " : "var r = ") + self + "." + pick.Name + ";", false);
                         if (e.Set != null)
                         {
                             string type = (pick is IPropertySymbol p ? p.Type : ((IFieldSymbol)pick).Type).ToDisplayString(full);
@@ -147,7 +147,7 @@ namespace Cs2Swift
                         bool isVoid = m.ReturnsVoid || task && ((INamedTypeSymbol)m.ReturnType).TypeArguments.Length == 0;
                         string name = m.Name + (m.IsGenericMethod ? "<" + string.Join(", ", m.TypeArguments.Select(x => x.ToDisplayString(full))) + ">" : "");
                         string call = m.IsExtensionMethod && m.Parameters.Length > 0 ? "a0." + name + "(" + string.Join(", ", a.Split(", ").Skip(1)) + ")" : self + "." + name + "(" + a + ")";
-                        Call(e, string.Join(", ", ps), (isVoid || e.Has("exits") ? "" : "var r = ") + (task ? "await " : "") + call + ";", task);
+                        Call(e, string.Join(", ", ps), (isVoid || e.Has("exits") ? "" : e.Has("untyped") ? "object r = " : "var r = ") + (task ? "await " : "") + call + ";", task);
                         break;
                     }
                 }

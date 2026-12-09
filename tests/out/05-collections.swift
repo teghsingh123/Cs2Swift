@@ -99,7 +99,7 @@ class Program {
         a1[1] = 5
         var sorted: [Int] = [4, 2, 9]
         CS.sort(&sorted)
-        print("\(CS.join(",", a1)) \(CS.join(",", sorted)) \(sorted.firstIndex(of: 9) ?? -1) \(a1.count)")
+        print("\(CS.join(",", a1)) \(CS.join(",", sorted)) \(CS.place(sorted, 9)) \(a1.count)")
         var items: [Item] = [Item("pen", 3), Item("cup", 1)]
         items[0].count += 1
         CS.sort(&items, by: { x, y in CS.compare(x.name, y.name, .currentCulture) })
@@ -173,6 +173,8 @@ enum CS {
     }
 
     static func at(_ s: String, _ i: Int) -> Unicode.Scalar { return s.unicodeScalars[s.unicodeScalars.index(s.unicodeScalars.startIndex, offsetBy: i)] }
+
+    static func place<T>(_ list: [T], _ item: Any?) -> Int { return list.firstIndex { CS.same($0, item) } ?? -1 }
 
     static func compare(_ a: String?, _ b: String?, _ how: StringComparison) -> Int {
         guard let x = a else { return b == nil ? 0 : -1 }
@@ -266,6 +268,14 @@ enum CS {
             return CS.shortest(String(format: "%.\(given - 1)e", Double(digits) ?? 0), given)
         default: return format
         }
+    }
+
+    /// object.Equals: equal values, or the same object.
+    static func same(_ a: Any?, _ b: Any?) -> Bool {
+        guard let x = CS.plain(a) else { return CS.plain(b) == nil }
+        guard let y = CS.plain(b), type(of: x) == type(of: y) else { return false }
+        if let h = x as? AnyHashable, let k = y as? AnyHashable { return h == k }
+        return type(of: x) is AnyClass && (x as AnyObject) === (y as AnyObject)
     }
 
     static func ignoresCase(_ c: StringComparison) -> Bool { return c == .ordinalIgnoreCase || c == .currentCultureIgnoreCase || c == .invariantCultureIgnoreCase }

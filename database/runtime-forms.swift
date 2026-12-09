@@ -183,7 +183,9 @@ class KeyEventArgs: EventArgs, CSDynamic {
 //## Keys
 enum Keys: Int, CSEnum {
     case none = 0, back = 8, tab = 9, enter = 13, escape = 27, space = 32, left = 37, up = 38, right = 39, down = 40, delete = 46
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .back: return "Back"; case .tab: return "Tab"; case .enter: return "Enter"; case .escape: return "Escape"; case .space: return "Space"; case .left: return "Left"; case .up: return "Up"; case .right: return "Right"; case .down: return "Down"; case .delete: return "Delete" }
+    }
 }
 
 //## CSControls

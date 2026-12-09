@@ -123,9 +123,14 @@ flags: copies
 [type IEnumerable]
 [type IReadOnlyList]
 [type IReadOnlyCollection]
-[type IEnumerator]
 swift: [{T0}]
 flags: copies
+[type IEnumerator]
+swift: CSIterator
+flags: class
+[IEnumerator.Current]
+swift: ({this}.current as! {C0})
+
 [type Dictionary]
 [type IDictionary]
 [type IReadOnlyDictionary]

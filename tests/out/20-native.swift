@@ -618,7 +618,9 @@ final class CSArraySegment<T> {
 
 enum WebSocketMessageType: Int, CSEnum {
     case text, binary, close
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .text: return "Text"; case .binary: return "Binary"; case .close: return "Close" }
+    }
 }
 
 final class WebSocketReceiveResult {
@@ -630,7 +632,9 @@ final class WebSocketReceiveResult {
 
 enum WebSocketState: Int, CSEnum {
     case none, connecting, open, closeSent, closeReceived, closed, aborted
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .connecting: return "Connecting"; case .open: return "Open"; case .closeSent: return "CloseSent"; case .closeReceived: return "CloseReceived"; case .closed: return "Closed"; case .aborted: return "Aborted" }
+    }
 }
 
 /// An array with two dimensions: new int[3, 4].

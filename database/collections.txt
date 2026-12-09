@@ -17,8 +17,7 @@ swift: {&0}
 unsupported: Array.Reverse changes the array in place.
 instead: Use array = array.Reverse().ToArray().
 [Array.IndexOf(T[], T)]
-swift: ({0}.firstIndex(of: {1}) ?? -1)
-flags: equatable
+swift: CS.place({0}, {1})
 [Array.Find]
 swift: {0}.first(where: {1})
 flags: optional

@@ -119,7 +119,7 @@ namespace Cs2Swift
             foreach (var tree in trees)
                 foreach (var o in tree.GetRoot().DescendantNodes().OfType<TypeOfExpressionSyntax>())
                     if (models[tree].GetSymbolInfo(o.Type).Symbol is INamedTypeSymbol n && IsSource(n)) named.Add(n.OriginalDefinition);
-            bool Plain(INamedTypeSymbol t) => t.TypeKind is TypeKind.Class or TypeKind.Struct or TypeKind.Enum && t.Arity == 0 && done.Contains(t) && !(t.ContainingType?.Arity > 0) && t.Name != "PS";
+            bool Plain(INamedTypeSymbol t) => t.TypeKind is TypeKind.Class or TypeKind.Struct or TypeKind.Enum && t.Arity == 0 && done.Contains(t) && !(t.ContainingType?.Arity > 0) && t.Name != "PS" && !(t.ContainingType != null && SwapFor(t.ContainingType) != null);
             var types = sourceTypes.Where(Plain).ToList();
             Line("/// The program's types by their C# name, for PowerShell code that names a type in text.");
             Open("enum CSOwnTypes");
@@ -490,7 +490,9 @@ namespace Cs2Swift
             else if (!moved) { string d = opt ? "nil" : DefaultValue(t); if (d != null) value = " = " + d; }
             bool constant = s is IFieldSymbol { IsConst: true } || s is IFieldSymbol { IsReadOnly: true } && init != null && !moved && !Of(s).Mutated && !Of(s).Reassigned;
             string access = Access(s);
-            Line((access != "" ? access : set) + (s.IsStatic ? "static " : "") + (constant ? "let " : "var ") + MemberName(s) + ": " + TypeName(t, opt) + value);
+            // A static field with no starting value: Swift needs one, so it starts empty and is filled in before it is used, as in C#.
+            string bang = s.IsStatic && value == "" && !opt ? "!" : "";
+            Line((access != "" ? access : set) + (s.IsStatic ? "static " : "") + (constant ? "let " : "var ") + MemberName(s) + ": " + TypeName(t, opt) + bang + value);
         }
 
         bool Overrides(ISymbol s) => s is IMethodSymbol { OverriddenMethod: not null } m && (IsSource(m.OverriddenMethod) || OverrideName(m) != null) || s is IPropertySymbol { OverriddenProperty: not null } p && IsSource(p.OverriddenProperty);

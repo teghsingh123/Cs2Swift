@@ -197,6 +197,7 @@ set: yes
 [WebRequest.Credentials]
 swift: {this}.credentials
 set: yes
+flags: optional
 note: The user name and password are sent with Basic authentication. Windows logins (NTLM, Kerberos) do not exist on an iPhone.
 
 namespace: System

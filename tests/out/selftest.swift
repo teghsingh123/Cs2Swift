@@ -587,7 +587,7 @@ enum Calls {
     }
 
     static func call150(_ a0: [String], _ a1: Any?) {
-        let r: Int = a0.firstIndex(of: a1 as Any) ?? -1
+        let r: Int = CS.place(a0, a1 as Any)
     }
 
     static func call151(_ a0: [String], _ a1: inout [String], _ a2: Int) throws {
@@ -2103,7 +2103,7 @@ enum Calls {
     }
 
     static func call541(_ a0: [String], _ a1: String) {
-        let r: Int = a0.firstIndex(of: a1) ?? -1
+        let r: Int = CS.place(a0, a1)
     }
 
     static func call542(_ a0: [String], _ a1: @escaping (String) -> Bool) {
@@ -5487,7 +5487,7 @@ enum Calls {
     }
 
     static func call1407(_ me: HttpWebRequest) {
-        let r: NetworkCredential = me.credentials
+        let r: NetworkCredential? = me.credentials
     }
 
     static func call1408(_ me: HttpWebRequest, _ v: NetworkCredential) {
@@ -5495,7 +5495,7 @@ enum Calls {
     }
 
     static func call1409(_ me: HttpWebRequest) {
-        let r: NetworkCredential = me.credentials
+        let r: NetworkCredential? = me.credentials
     }
 
     static func call1410(_ me: HttpWebRequest, _ v: NetworkCredential) {
@@ -7605,10 +7605,11 @@ enum Calls {
     static func call1952(_ a: [String]) {
     }
 
-    static func call1953(_ a: [String]) {
+    static func call1953(_ a: CSIterator) {
     }
 
-    static func call1954(_ a: [Int: String]) {
+    static func call1954(_ me: CSIterator) {
+        let r: String = me.current as! String
     }
 
     static func call1955(_ a: [Int: String]) {
@@ -7617,16 +7618,16 @@ enum Calls {
     static func call1956(_ a: [Int: String]) {
     }
 
-    static func call1957(_ a: Set<String>) {
+    static func call1957(_ a: [Int: String]) {
     }
 
     static func call1958(_ a: Set<String>) {
     }
 
-    static func call1959(_ a: (key: Int, value: String)) {
+    static func call1959(_ a: Set<String>) {
     }
 
-    static func call1960(_ a: [String]) {
+    static func call1960(_ a: (key: Int, value: String)) {
     }
 
     static func call1961(_ a: [String]) {
@@ -7641,136 +7642,135 @@ enum Calls {
     static func call1964(_ a: [String]) {
     }
 
-    static func call1965(_ a: CSOrdered<String>) {
+    static func call1965(_ a: [String]) {
     }
 
-    static func call1966(_ a: CSGroup<Int, String>) {
+    static func call1966(_ a: CSOrdered<String>) {
     }
 
-    static func call1967(_ a: RegistryKey) {
+    static func call1967(_ a: CSGroup<Int, String>) {
     }
 
-    static func call1968(_ a: RegistryValueKind) {
+    static func call1968(_ a: RegistryKey) {
     }
 
-    static func call1969() {
-        let r: RegistryValueKind = RegistryValueKind.dWord
+    static func call1969(_ a: RegistryValueKind) {
     }
 
     static func call1970() {
-        let r: RegistryValueKind = RegistryValueKind.qWord
+        let r: RegistryValueKind = RegistryValueKind.dWord
     }
 
     static func call1971() {
-        let r: RegistryValueKind = RegistryValueKind.multiString
+        let r: RegistryValueKind = RegistryValueKind.qWord
     }
 
     static func call1972() {
-        let r: RegistryValueKind = RegistryValueKind.expandString
+        let r: RegistryValueKind = RegistryValueKind.multiString
     }
 
     static func call1973() {
-        let r: RegistryKey = RegistryKey.currentUser
+        let r: RegistryValueKind = RegistryValueKind.expandString
     }
 
     static func call1974() {
-        let r: RegistryKey = RegistryKey.localMachine
+        let r: RegistryKey = RegistryKey.currentUser
     }
 
     static func call1975() {
-        let r: RegistryKey = RegistryKey.classesRoot
+        let r: RegistryKey = RegistryKey.localMachine
     }
 
     static func call1976() {
-        let r: RegistryKey = RegistryKey.users
+        let r: RegistryKey = RegistryKey.classesRoot
     }
 
     static func call1977() {
+        let r: RegistryKey = RegistryKey.users
+    }
+
+    static func call1978() {
         let r: RegistryKey = RegistryKey.currentConfig
     }
 
-    static func call1978(_ me: RegistryKey, _ a0: String) {
+    static func call1979(_ me: RegistryKey, _ a0: String) {
         let r: RegistryKey? = me.openSubKey(a0)
     }
 
-    static func call1979(_ me: RegistryKey, _ a0: String, _ a1: Bool) {
+    static func call1980(_ me: RegistryKey, _ a0: String, _ a1: Bool) {
         let r: RegistryKey? = me.openSubKey(a0, a1)
-    }
-
-    static func call1980(_ me: RegistryKey, _ a0: String) {
-        let r: RegistryKey = me.createSubKey(a0)
     }
 
     static func call1981(_ me: RegistryKey, _ a0: String) {
         let r: RegistryKey = me.createSubKey(a0)
     }
 
-    static func call1982(_ me: RegistryKey) {
-        let r: [String] = me.getSubKeyNames()
+    static func call1982(_ me: RegistryKey, _ a0: String) {
+        let r: RegistryKey = me.createSubKey(a0)
     }
 
     static func call1983(_ me: RegistryKey) {
+        let r: [String] = me.getSubKeyNames()
+    }
+
+    static func call1984(_ me: RegistryKey) {
         let r: [String] = me.getValueNames()
     }
 
-    static func call1984(_ me: RegistryKey, _ a0: String) {
+    static func call1985(_ me: RegistryKey, _ a0: String) {
         let r: Any? = me.getValue(a0)
     }
 
-    static func call1985(_ me: RegistryKey, _ a0: String, _ a1: Any?) {
+    static func call1986(_ me: RegistryKey, _ a0: String, _ a1: Any?) {
         let r: Any? = me.getValue(a0, a1)
     }
 
-    static func call1986(_ me: RegistryKey, _ a0: String, _ a1: Any?) throws {
+    static func call1987(_ me: RegistryKey, _ a0: String, _ a1: Any?) throws {
         try me.setValue(a0, a1)
     }
 
-    static func call1987(_ me: RegistryKey, _ a0: String, _ a1: Any?, _ a2: RegistryValueKind) throws {
+    static func call1988(_ me: RegistryKey, _ a0: String, _ a1: Any?, _ a2: RegistryValueKind) throws {
         try me.setValue(a0, a1, a2)
     }
 
-    static func call1988(_ me: RegistryKey, _ a0: String) throws {
+    static func call1989(_ me: RegistryKey, _ a0: String) throws {
         let r: RegistryValueKind = try me.getValueKind(a0)
     }
 
-    static func call1989(_ me: RegistryKey, _ a0: String) throws {
+    static func call1990(_ me: RegistryKey, _ a0: String) throws {
         try me.deleteValue(a0)
     }
 
-    static func call1990(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
+    static func call1991(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
         try me.deleteValue(a0, a1)
     }
 
-    static func call1991(_ me: RegistryKey, _ a0: String) throws {
+    static func call1992(_ me: RegistryKey, _ a0: String) throws {
         try me.deleteSubKey(a0)
     }
 
-    static func call1992(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
+    static func call1993(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
         try me.deleteSubKey(a0, a1)
     }
 
-    static func call1993(_ me: RegistryKey, _ a0: String) throws {
+    static func call1994(_ me: RegistryKey, _ a0: String) throws {
         try me.deleteSubKeyTree(a0)
     }
 
-    static func call1994(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
+    static func call1995(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
         try me.deleteSubKeyTree(a0, a1)
     }
 
-    static func call1995(_ me: RegistryKey) {
+    static func call1996(_ me: RegistryKey) {
         let r: String = me.name
     }
 
-    static func call1996(_ me: RegistryKey) {
+    static func call1997(_ me: RegistryKey) {
         let r: Int = me.subKeyCount
     }
 
-    static func call1997(_ me: RegistryKey) {
-        let r: Int = me.valueCount
-    }
-
     static func call1998(_ me: RegistryKey) {
-        me.close()
+        let r: Int = me.valueCount
     }
 
     static func call1999(_ me: RegistryKey) {
@@ -7778,574 +7778,574 @@ enum Calls {
     }
 
     static func call2000(_ me: RegistryKey) {
+        me.close()
+    }
+
+    static func call2001(_ me: RegistryKey) {
         me.flush()
     }
 
-    static func call2001(_ a: CSProcess) {
+    static func call2002(_ a: CSProcess) {
     }
 
-    static func call2002(_ a: ProcessStartInfo) {
+    static func call2003(_ a: ProcessStartInfo) {
     }
 
-    static func call2003(_ a: ProcessWindowStyle) {
+    static func call2004(_ a: ProcessWindowStyle) {
     }
 
-    static func call2004(_ a: ProcessModule) {
+    static func call2005(_ a: ProcessModule) {
     }
 
-    static func call2005(_ a: FileVersionInfo) {
+    static func call2006(_ a: FileVersionInfo) {
     }
 
-    static func call2006(_ a: DataReceivedEventArgs) {
+    static func call2007(_ a: DataReceivedEventArgs) {
     }
 
-    static func call2007(_ a: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
-    }
-
-    static func call2008() {
-        let r = CSProcess()
+    static func call2008(_ a: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
     }
 
     static func call2009() {
+        let r = CSProcess()
+    }
+
+    static func call2010() {
         let r = ProcessStartInfo()
     }
 
-    static func call2010(_ a0: String) {
+    static func call2011(_ a0: String) {
         let r = ProcessStartInfo(a0)
     }
 
-    static func call2011(_ a0: String, _ a1: String) {
+    static func call2012(_ a0: String, _ a1: String) {
         let r = ProcessStartInfo(a0, a1)
     }
 
-    static func call2012(_ a0: ProcessStartInfo) throws {
+    static func call2013(_ a0: ProcessStartInfo) throws {
         try CSProcess.start(a0)
     }
 
-    static func call2013(_ a0: String) throws {
+    static func call2014(_ a0: String) throws {
         try CSProcess.start(a0)
     }
 
-    static func call2014(_ a0: String, _ a1: String) throws {
+    static func call2015(_ a0: String, _ a1: String) throws {
         try CSProcess.start(a0, a1)
     }
 
-    static func call2015(_ me: CSProcess) throws {
+    static func call2016(_ me: CSProcess) throws {
         try me.start()
     }
 
-    static func call2016() {
+    static func call2017() {
         let r: CSProcess = CSProcess.current
     }
 
-    static func call2017() {
+    static func call2018() {
         let r: [CSProcess] = CSProcess.getProcesses()
     }
 
-    static func call2018(_ a0: String) {
+    static func call2019(_ a0: String) {
         let r: [CSProcess] = CSProcess.getProcessesByName(a0)
     }
 
-    static func call2019(_ a0: Int) throws {
+    static func call2020(_ a0: Int) throws {
         let r: CSProcess = try CSProcess.getProcessById(a0)
     }
 
-    static func call2020(_ me: CSProcess) {
+    static func call2021(_ me: CSProcess) {
         let r: ProcessStartInfo = me.startInfo
     }
 
-    static func call2021(_ me: CSProcess, _ v: ProcessStartInfo) {
+    static func call2022(_ me: CSProcess, _ v: ProcessStartInfo) {
         me.startInfo = v
     }
 
-    static func call2022(_ me: CSProcess) {
+    static func call2023(_ me: CSProcess) {
         let r: Int = me.id
     }
 
-    static func call2023(_ me: CSProcess) {
+    static func call2024(_ me: CSProcess) {
         let r: String = me.processName
     }
 
-    static func call2024(_ me: CSProcess) {
+    static func call2025(_ me: CSProcess) {
         let r: Int = me.exitCode
     }
 
-    static func call2025(_ me: CSProcess) {
+    static func call2026(_ me: CSProcess) {
         let r: Bool = me.hasExited
     }
 
-    static func call2026(_ me: CSProcess) {
+    static func call2027(_ me: CSProcess) {
         let r: Date = me.startTime
     }
 
-    static func call2027(_ me: CSProcess) {
+    static func call2028(_ me: CSProcess) {
         let r: Bool = me.enableRaisingEvents
     }
 
-    static func call2028(_ me: CSProcess, _ v: Bool) {
+    static func call2029(_ me: CSProcess, _ v: Bool) {
         me.enableRaisingEvents = v
     }
 
-    static func call2029(_ me: CSProcess) {
+    static func call2030(_ me: CSProcess) {
         let r: StreamReader = me.standardOutput
     }
 
-    static func call2030(_ me: CSProcess) {
+    static func call2031(_ me: CSProcess) {
         let r: StreamReader = me.standardError
     }
 
-    static func call2031(_ me: CSProcess) {
+    static func call2032(_ me: CSProcess) {
         let r: StreamWriter = me.standardInput
     }
 
-    static func call2032(_ me: CSProcess) {
+    static func call2033(_ me: CSProcess) {
         me.waitForExit()
     }
 
-    static func call2033(_ me: CSProcess, _ a0: Int) {
+    static func call2034(_ me: CSProcess, _ a0: Int) {
         me.waitForExit(a0)
     }
 
-    static func call2034(_ me: CSProcess) async {
+    static func call2035(_ me: CSProcess) async {
         await me.waitForExit()
-    }
-
-    static func call2035(_ me: CSProcess) throws {
-        try me.kill()
     }
 
     static func call2036(_ me: CSProcess) throws {
         try me.kill()
     }
 
-    static func call2037(_ me: CSProcess) {
-        me.close()
+    static func call2037(_ me: CSProcess) throws {
+        try me.kill()
     }
 
     static func call2038(_ me: CSProcess) {
+        me.close()
+    }
+
+    static func call2039(_ me: CSProcess) {
         me.refresh()
     }
 
-    static func call2039(_ me: CSProcess) throws {
+    static func call2040(_ me: CSProcess) throws {
         try me.beginOutputReadLine()
     }
 
-    static func call2040(_ me: CSProcess) throws {
+    static func call2041(_ me: CSProcess) throws {
         try me.beginErrorReadLine()
     }
 
-    static func call2041(_ me: CSProcess) {
+    static func call2042(_ me: CSProcess) {
         let r: Bool = me.responding
     }
 
-    static func call2042(_ me: CSProcess) {
+    static func call2043(_ me: CSProcess) {
         let r: String = me.mainWindowTitle
     }
 
-    static func call2043(_ me: CSProcess) {
+    static func call2044(_ me: CSProcess) {
         let r: ProcessModule = me.mainModule
     }
 
-    static func call2044(_ me: CSProcess) {
+    static func call2045(_ me: CSProcess) {
         let r: Int = me.workingSet64
     }
 
-    static func call2045(_ me: CSProcess) {
+    static func call2046(_ me: CSProcess) {
         let r: Int = me.privateMemorySize64
     }
 
-    static func call2046(_ me: CSProcess) {
+    static func call2047(_ me: CSProcess) {
         let r: Int = me.pagedMemorySize64
     }
 
-    static func call2047(_ me: CSProcess) {
+    static func call2048(_ me: CSProcess) {
         let r: Int = me.virtualMemorySize64
     }
 
-    static func call2048(_ me: CSProcess) {
+    static func call2049(_ me: CSProcess) {
         let r: Int = me.nonpagedSystemMemorySize64
     }
 
-    static func call2049(_ me: CSProcess) {
+    static func call2050(_ me: CSProcess) {
         let r: Int = me.handleCount
     }
 
-    static func call2050(_ me: CSProcess) {
+    static func call2051(_ me: CSProcess) {
         let r: TimeSpan = me.totalProcessorTime
     }
 
-    static func call2051(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
+    static func call2052(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
         me.outputDataReceived.append(h)
     }
 
-    static func call2052(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
+    static func call2053(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
         me.errorDataReceived.append(h)
     }
 
-    static func call2053(_ me: CSProcess, _ h: @escaping EventHandler) {
+    static func call2054(_ me: CSProcess, _ h: @escaping EventHandler) {
         me.exited.append(h)
     }
 
-    static func call2054(_ me: ProcessModule) {
-        let r: String = me.fileName
-    }
-
     static func call2055(_ me: ProcessModule) {
-        let r: String = me.moduleName
+        let r: String = me.fileName
     }
 
     static func call2056(_ me: ProcessModule) {
+        let r: String = me.moduleName
+    }
+
+    static func call2057(_ me: ProcessModule) {
         let r: FileVersionInfo = me.fileVersionInfo
     }
 
-    static func call2057(_ a0: String) {
+    static func call2058(_ a0: String) {
         let r: FileVersionInfo = FileVersionInfo.getVersionInfo(a0)
     }
 
-    static func call2058(_ me: FileVersionInfo) {
+    static func call2059(_ me: FileVersionInfo) {
         let r: String = me.companyName
     }
 
-    static func call2059(_ me: FileVersionInfo) {
+    static func call2060(_ me: FileVersionInfo) {
         let r: String = me.fileDescription
     }
 
-    static func call2060(_ me: FileVersionInfo) {
+    static func call2061(_ me: FileVersionInfo) {
         let r: String = me.fileVersion
     }
 
-    static func call2061(_ me: FileVersionInfo) {
+    static func call2062(_ me: FileVersionInfo) {
         let r: String = me.productName
     }
 
-    static func call2062(_ me: FileVersionInfo) {
+    static func call2063(_ me: FileVersionInfo) {
         let r: String = me.productVersion
     }
 
-    static func call2063(_ me: FileVersionInfo) {
+    static func call2064(_ me: FileVersionInfo) {
         let r: String = me.fileName
     }
 
-    static func call2064(_ me: DataReceivedEventArgs) {
+    static func call2065(_ me: DataReceivedEventArgs) {
         let r: String? = me.data
     }
 
-    static func call2065(_ me: ProcessStartInfo) {
+    static func call2066(_ me: ProcessStartInfo) {
         let r: String = me.fileName
     }
 
-    static func call2066(_ me: ProcessStartInfo, _ v: String) {
+    static func call2067(_ me: ProcessStartInfo, _ v: String) {
         me.fileName = v
     }
 
-    static func call2067(_ me: ProcessStartInfo) {
+    static func call2068(_ me: ProcessStartInfo) {
         let r: String = me.arguments
     }
 
-    static func call2068(_ me: ProcessStartInfo, _ v: String) {
+    static func call2069(_ me: ProcessStartInfo, _ v: String) {
         me.arguments = v
     }
 
-    static func call2069(_ me: ProcessStartInfo) {
+    static func call2070(_ me: ProcessStartInfo) {
         var me = me
         let r: [String] = me.argumentList
     }
 
-    static func call2070(_ me: ProcessStartInfo) {
+    static func call2071(_ me: ProcessStartInfo) {
         let r: String = me.workingDirectory
     }
 
-    static func call2071(_ me: ProcessStartInfo, _ v: String) {
+    static func call2072(_ me: ProcessStartInfo, _ v: String) {
         me.workingDirectory = v
     }
 
-    static func call2072(_ me: ProcessStartInfo) {
+    static func call2073(_ me: ProcessStartInfo) {
         let r: String = me.verb
     }
 
-    static func call2073(_ me: ProcessStartInfo, _ v: String) {
+    static func call2074(_ me: ProcessStartInfo, _ v: String) {
         me.verb = v
     }
 
-    static func call2074(_ me: ProcessStartInfo) {
+    static func call2075(_ me: ProcessStartInfo) {
         let r: Bool = me.useShellExecute
     }
 
-    static func call2075(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2076(_ me: ProcessStartInfo, _ v: Bool) {
         me.useShellExecute = v
     }
 
-    static func call2076(_ me: ProcessStartInfo) {
+    static func call2077(_ me: ProcessStartInfo) {
         let r: Bool = me.createNoWindow
     }
 
-    static func call2077(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2078(_ me: ProcessStartInfo, _ v: Bool) {
         me.createNoWindow = v
     }
 
-    static func call2078(_ me: ProcessStartInfo) {
+    static func call2079(_ me: ProcessStartInfo) {
         let r: Bool = me.redirectStandardOutput
     }
 
-    static func call2079(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2080(_ me: ProcessStartInfo, _ v: Bool) {
         me.redirectStandardOutput = v
     }
 
-    static func call2080(_ me: ProcessStartInfo) {
+    static func call2081(_ me: ProcessStartInfo) {
         let r: Bool = me.redirectStandardError
     }
 
-    static func call2081(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2082(_ me: ProcessStartInfo, _ v: Bool) {
         me.redirectStandardError = v
     }
 
-    static func call2082(_ me: ProcessStartInfo) {
+    static func call2083(_ me: ProcessStartInfo) {
         let r: Bool = me.redirectStandardInput
     }
 
-    static func call2083(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2084(_ me: ProcessStartInfo, _ v: Bool) {
         me.redirectStandardInput = v
     }
 
-    static func call2084(_ me: ProcessStartInfo) {
+    static func call2085(_ me: ProcessStartInfo) {
         let r: String.Encoding? = me.standardOutputEncoding
     }
 
-    static func call2085(_ me: ProcessStartInfo, _ v: String.Encoding) {
+    static func call2086(_ me: ProcessStartInfo, _ v: String.Encoding) {
         me.standardOutputEncoding = v
     }
 
-    static func call2086(_ me: ProcessStartInfo) {
+    static func call2087(_ me: ProcessStartInfo) {
         let r: String.Encoding? = me.standardErrorEncoding
     }
 
-    static func call2087(_ me: ProcessStartInfo, _ v: String.Encoding) {
+    static func call2088(_ me: ProcessStartInfo, _ v: String.Encoding) {
         me.standardErrorEncoding = v
     }
 
-    static func call2088(_ me: ProcessStartInfo) {
+    static func call2089(_ me: ProcessStartInfo) {
         let r: ProcessWindowStyle = me.windowStyle
     }
 
-    static func call2089(_ me: ProcessStartInfo, _ v: ProcessWindowStyle) {
+    static func call2090(_ me: ProcessStartInfo, _ v: ProcessWindowStyle) {
         me.windowStyle = v
     }
 
-    static func call2090(_ me: ProcessStartInfo) {
+    static func call2091(_ me: ProcessStartInfo) {
         let r: Bool = me.errorDialog
     }
 
-    static func call2091(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2092(_ me: ProcessStartInfo, _ v: Bool) {
         me.errorDialog = v
     }
 
-    static func call2092(_ me: ProcessStartInfo) {
+    static func call2093(_ me: ProcessStartInfo) {
         let r: Bool = me.loadUserProfile
     }
 
-    static func call2093(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2094(_ me: ProcessStartInfo, _ v: Bool) {
         me.loadUserProfile = v
     }
 
-    static func call2094(_ me: ProcessStartInfo) {
+    static func call2095(_ me: ProcessStartInfo) {
         let r: String = me.userName
     }
 
-    static func call2095(_ me: ProcessStartInfo, _ v: String) {
+    static func call2096(_ me: ProcessStartInfo, _ v: String) {
         me.userName = v
     }
 
-    static func call2096(_ a: ManagementObjectSearcher) {
+    static func call2097(_ a: ManagementObjectSearcher) {
     }
 
-    static func call2097(_ a: [ManagementObject]) {
-    }
-
-    static func call2098(_ a: ManagementObject) {
+    static func call2098(_ a: [ManagementObject]) {
     }
 
     static func call2099(_ a: ManagementObject) {
     }
 
-    static func call2100(_ a: String) {
+    static func call2100(_ a: ManagementObject) {
     }
 
-    static func call2101(_ a: [PropertyData]) {
+    static func call2101(_ a: String) {
     }
 
-    static func call2102(_ a: PropertyData) {
+    static func call2102(_ a: [PropertyData]) {
     }
 
-    static func call2103(_ a: CimType) {
+    static func call2103(_ a: PropertyData) {
     }
 
-    static func call2104() {
-        let r: CimType = CimType.dateTime
+    static func call2104(_ a: CimType) {
     }
 
     static func call2105() {
+        let r: CimType = CimType.dateTime
+    }
+
+    static func call2106() {
         let r: CimType = CimType.string
     }
 
-    static func call2106(_ a0: String) {
+    static func call2107(_ a0: String) {
         let r = ManagementObjectSearcher(a0)
     }
 
-    static func call2107(_ a0: String, _ a1: String) {
+    static func call2108(_ a0: String, _ a1: String) {
         let r = ManagementObjectSearcher(a0, a1)
     }
 
-    static func call2108(_ me: ManagementObjectSearcher) {
+    static func call2109(_ me: ManagementObjectSearcher) {
         let r: [ManagementObject] = me.get()
     }
 
-    static func call2109(_ me: ManagementObject) {
+    static func call2110(_ me: ManagementObject) {
         let r: [PropertyData] = me.properties
     }
 
-    static func call2110(_ me: ManagementObject, _ a0: String) {
+    static func call2111(_ me: ManagementObject, _ a0: String) {
         let r: Any? = me[a0]
     }
 
-    static func call2111(_ me: ManagementObject) {
+    static func call2112(_ me: ManagementObject) {
         let r: String = me.className
     }
 
-    static func call2112(_ me: String) {
+    static func call2113(_ me: String) {
         let r: String = me
     }
 
-    static func call2113(_ me: ManagementObject) {
+    static func call2114(_ me: ManagementObject) {
         let r: String = me.path
     }
 
-    static func call2114(_ me: String) {
+    static func call2115(_ me: String) {
         let r: String = me
     }
 
-    static func call2115(_ me: ManagementObject) {
+    static func call2116(_ me: ManagementObject) {
         me.dispose()
-    }
-
-    static func call2116(_ me: PropertyData) {
-        let r: String = me.name
     }
 
     static func call2117(_ me: PropertyData) {
-        let r: Any? = me.value
+        let r: String = me.name
     }
 
     static func call2118(_ me: PropertyData) {
+        let r: Any? = me.value
+    }
+
+    static func call2119(_ me: PropertyData) {
         let r: CimType = me.type
     }
 
-    static func call2119(_ a0: String) throws {
+    static func call2120(_ a0: String) throws {
         let r: Date = try ManagementDateTimeConverter.toDateTime(a0)
     }
 
-    static func call2120(_ a0: String) throws {
+    static func call2121(_ a0: String) throws {
         let r: TimeSpan = try ManagementDateTimeConverter.toTimeSpan(a0)
     }
 
-    static func call2121(_ a: BlockingCollection<String>) {
+    static func call2122(_ a: BlockingCollection<String>) {
     }
 
-    static func call2122() {
+    static func call2123() {
         let r = BlockingCollection<String>()
     }
 
-    static func call2123(_ me: BlockingCollection<String>, _ a0: String) throws {
+    static func call2124(_ me: BlockingCollection<String>, _ a0: String) throws {
         try me.add(a0)
     }
 
-    static func call2124(_ me: BlockingCollection<String>) {
+    static func call2125(_ me: BlockingCollection<String>) {
         me.completeAdding()
     }
 
-    static func call2125(_ me: BlockingCollection<String>) {
+    static func call2126(_ me: BlockingCollection<String>) {
         let r: String = me.take()!
     }
 
-    static func call2126(_ me: BlockingCollection<String>) {
-        var a0: String? = nil
-        let r: Bool = me.tryTake(&&a0)
-    }
-
     static func call2127(_ me: BlockingCollection<String>) {
-        let r: [String] = me.getConsumingEnumerable()
+        var a0: String? = nil
+        let r: Bool = me.tryTake(&a0)
     }
 
     static func call2128(_ me: BlockingCollection<String>) {
-        let r: Int = me.count
+        let r: Any = me.getConsumingEnumerable()
     }
 
     static func call2129(_ me: BlockingCollection<String>) {
-        let r: Bool = me.isCompleted
+        let r: Int = me.count
     }
 
     static func call2130(_ me: BlockingCollection<String>) {
-        let r: Bool = me.isAddingCompleted
+        let r: Bool = me.isCompleted
     }
 
     static func call2131(_ me: BlockingCollection<String>) {
-        me.dispose()
+        let r: Bool = me.isAddingCompleted
     }
 
-    static func call2132(_ a0: Int) {
-        var a0 = a0
-        let r: Int = CS.interlocked(&&a0, add: 1)
+    static func call2132(_ me: BlockingCollection<String>) {
+        me.dispose()
     }
 
     static func call2133(_ a0: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&&a0, add: 1)
+        let r: Int = CS.interlocked(&a0, add: 1)
     }
 
     static func call2134(_ a0: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&&a0, add: -1)
+        let r: Int = CS.interlocked(&a0, add: 1)
     }
 
     static func call2135(_ a0: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&&a0, add: -1)
+        let r: Int = CS.interlocked(&a0, add: -1)
     }
 
-    static func call2136(_ a0: Int, _ a1: Int) {
+    static func call2136(_ a0: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&&a0, add: a1)
+        let r: Int = CS.interlocked(&a0, add: -1)
     }
 
     static func call2137(_ a0: Int, _ a1: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&&a0, add: a1)
+        let r: Int = CS.interlocked(&a0, add: a1)
     }
 
     static func call2138(_ a0: Int, _ a1: Int) {
         var a0 = a0
-        let r: Int = CS.exchange(&&a0, a1)
+        let r: Int = CS.interlocked(&a0, add: a1)
     }
 
     static func call2139(_ a0: Int, _ a1: Int) {
         var a0 = a0
-        let r: Int = CS.exchange(&&a0, a1)
+        let r: Int = CS.exchange(&a0, a1)
     }
 
-    static func call2140(_ a0: Int, _ a1: Int, _ a2: Int) {
+    static func call2140(_ a0: Int, _ a1: Int) {
         var a0 = a0
-        let r: Int = CS.compareExchange(&&a0, a1, a2)
+        let r: Int = CS.exchange(&a0, a1)
     }
 
     static func call2141(_ a0: Int, _ a1: Int, _ a2: Int) {
         var a0 = a0
-        let r: Int = CS.compareExchange(&&a0, a1, a2)
+        let r: Int = CS.compareExchange(&a0, a1, a2)
     }
 
-    static func call2142(_ a: Int) {
+    static func call2142(_ a0: Int, _ a1: Int, _ a2: Int) {
+        var a0 = a0
+        let r: Int = CS.compareExchange(&a0, a1, a2)
     }
 
-    static func call2143() {
-        let r: Int = 0
+    static func call2143(_ a: Int) {
     }
 
     static func call2144() {
@@ -8356,233 +8356,234 @@ enum Calls {
         let r: Int = 0
     }
 
-    static func call2146(_ me: Thread, _ a0: Int) {
+    static func call2146() {
+        let r: Int = 0
+    }
+
+    static func call2147(_ me: Thread, _ a0: Int) {
         CS.unused(a0)
     }
 
-    static func call2147(_ me: Thread) {
+    static func call2148(_ me: Thread) {
         CS.unused(me)
     }
 
-    static func call2148(_ a: TaskCompletionSource<Void>) {
+    static func call2149(_ a: TaskCompletionSource<Void>) {
     }
 
-    static func call2149() {
+    static func call2150() {
         let r = TaskCompletionSource<Void>()
     }
 
-    static func call2150(_ me: TaskCompletionSource<Void>) throws {
+    static func call2151(_ me: TaskCompletionSource<Void>) throws {
         try me.setResult(())
     }
 
-    static func call2151(_ me: TaskCompletionSource<Void>) {
+    static func call2152(_ me: TaskCompletionSource<Void>) {
         let r: Bool = me.trySetResult(())
     }
 
-    static func call2152(_ me: TaskCompletionSource<Void>, _ a0: Exception) throws {
+    static func call2153(_ me: TaskCompletionSource<Void>, _ a0: Exception) throws {
         try me.setException(a0)
     }
 
-    static func call2153(_ me: TaskCompletionSource<Void>, _ a0: Exception) {
+    static func call2154(_ me: TaskCompletionSource<Void>, _ a0: Exception) {
         let r: Bool = me.trySetException(a0)
     }
 
-    static func call2154(_ me: TaskCompletionSource<Void>) throws {
+    static func call2155(_ me: TaskCompletionSource<Void>) throws {
         try me.setCanceled()
     }
 
-    static func call2155(_ me: TaskCompletionSource<Void>) {
+    static func call2156(_ me: TaskCompletionSource<Void>) {
         let r: Bool = me.trySetCanceled()
     }
 
-    static func call2156(_ me: TaskCompletionSource<Void>) {
+    static func call2157(_ me: TaskCompletionSource<Void>) {
         let r: Task<Void, Error> = me.task
     }
 
-    static func call2157(_ me: Task<Int, Error>) throws {
+    static func call2158(_ me: Task<Int, Error>) throws {
         let r: Int = try CS.wait(me)
     }
 
-    static func call2158(_ me: Task<Void, Error>) throws {
+    static func call2159(_ me: Task<Void, Error>) throws {
         try CS.wait(me)
     }
 
-    static func call2159(_ me: Task<Void, Error>, _ a0: Int) throws {
+    static func call2160(_ me: Task<Void, Error>, _ a0: Int) throws {
         try CS.wait(me, a0)
     }
 
-    static func call2160(_ a: CSFormattable) {
+    static func call2161(_ a: CSFormattable) {
     }
 
-    static func call2161(_ me: CSFormattable, _ a0: String) {
+    static func call2162(_ me: CSFormattable, _ a0: String) {
         let r: String = CS.formatted(me, a0)
     }
 
-    static func call2162(_ a: CSEnumValue) {
+    static func call2163(_ a: CSEnumValue) {
     }
 
-    static func call2163() {
+    static func call2164() {
         let r: ConsoleColor = CS.consoleColor
     }
 
-    static func call2164(_ v: ConsoleColor) {
+    static func call2165(_ v: ConsoleColor) {
         CS.consoleColor = v
     }
 
-    static func call2165() {
+    static func call2166() {
         let r: ConsoleColor = CS.consoleBackground
     }
 
-    static func call2166(_ v: ConsoleColor) {
+    static func call2167(_ v: ConsoleColor) {
         CS.consoleBackground = v
     }
 
-    static func call2167(_ a: IPAddress) {
+    static func call2168(_ a: IPAddress) {
     }
 
-    static func call2168(_ a0: String) throws {
+    static func call2169(_ a0: String) throws {
         let r: IPAddress = try IPAddress.parse(a0)
     }
 
-    static func call2169(_ a0: String) {
+    static func call2170(_ a0: String) {
         var a1: IPAddress? = nil
-        let r: Bool = IPAddress.tryParse(a0, &&a1)
-    }
-
-    static func call2170() {
-        let r: IPAddress = IPAddress.loopback
+        let r: Bool = IPAddress.tryParse(a0, &a1)
     }
 
     static func call2171() {
-        let r: IPAddress = IPAddress.any
+        let r: IPAddress = IPAddress.loopback
     }
 
     static func call2172() {
+        let r: IPAddress = IPAddress.any
+    }
+
+    static func call2173() {
         let r: IPAddress = IPAddress.ipv6Loopback
     }
 
-    static func call2173(_ me: IPAddress) {
+    static func call2174(_ me: IPAddress) {
         let r: String = me.description
     }
 
-    static func call2174(_ a: DataTable) {
+    static func call2175(_ a: DataTable) {
     }
 
-    static func call2175(_ a: DataRow) {
+    static func call2176(_ a: DataRow) {
     }
 
-    static func call2176(_ a: DataColumn) {
+    static func call2177(_ a: DataColumn) {
     }
 
-    static func call2177(_ a: [DataColumn]) {
+    static func call2178(_ a: [DataColumn]) {
     }
 
-    static func call2178(_ a: [DataRow]) {
+    static func call2179(_ a: [DataRow]) {
     }
 
-    static func call2179() {
+    static func call2180() {
         let r = DataTable()
     }
 
-    static func call2180(_ a0: String) {
+    static func call2181(_ a0: String) {
         let r = DataTable(a0)
     }
 
-    static func call2181(_ me: DataTable) {
+    static func call2182(_ me: DataTable) {
         let r: [DataColumn] = me.columns
     }
 
-    static func call2182(_ me: DataTable) {
+    static func call2183(_ me: DataTable) {
         let r: [DataRow] = me.rows
     }
 
-    static func call2183(_ me: DataTable) {
+    static func call2184(_ me: DataTable) {
         let r: String = me.tableName
     }
 
-    static func call2184(_ me: DataTable, _ v: String) {
+    static func call2185(_ me: DataTable, _ v: String) {
         me.tableName = v
     }
 
-    static func call2185(_ me: DataTable) {
+    static func call2186(_ me: DataTable) {
         let r: DataRow = me.newRow()
     }
 
-    static func call2186(_ me: DataRow) {
+    static func call2187(_ me: DataRow) {
         let r: DataTable = me.table
     }
 
-    static func call2187(_ me: DataRow, _ a0: String) {
+    static func call2188(_ me: DataRow, _ a0: String) {
         let r: Any? = me[a0]
     }
 
-    static func call2188(_ me: DataRow, _ a0: String, _ v: Any?) {
+    static func call2189(_ me: DataRow, _ a0: String, _ v: Any?) {
         me[a0] = v
     }
 
-    static func call2189(_ me: [DataColumn], _ a0: String) {
+    static func call2190(_ me: [DataColumn], _ a0: String) {
         let r: Bool = me.contains(where: { c in c.columnName.lowercased() == a0.lowercased() })
     }
 
-    static func call2190(_ me: [DataRow]) {
+    static func call2191(_ me: [DataRow]) {
         let r: Int = me.count
     }
 
-    static func call2191(_ me: DataColumn) {
+    static func call2192(_ me: DataColumn) {
         let r: String = me.columnName
-    }
-
-    static func call2192(_ a: Int) {
     }
 
     static func call2193(_ a: Int) {
     }
 
-    static func call2194() {
-        let r: Int = 0
+    static func call2194(_ a: Int) {
     }
 
     static func call2195() {
         let r: Int = 0
     }
 
-    static func call2196(_ a0: XmlNode) throws {
+    static func call2196() {
+        let r: Int = 0
+    }
+
+    static func call2197(_ a0: XmlNode) throws {
         let r: Any = try CSXaml.load(a0)
     }
 
-    static func call2197(_ a0: String) throws {
+    static func call2198(_ a0: String) throws {
         let r: Any = try CSXaml.load(a0)
-    }
-
-    static func call2198(_ a: XmlNode) {
     }
 
     static func call2199(_ a: XmlNode) {
     }
 
-    static func call2200(_ a0: XmlNode) {
-        let r = a0
+    static func call2200(_ a: XmlNode) {
     }
 
-    static func call2201(_ a: CSBrushConverter) {
+    static func call2201(_ a0: XmlNode) {
+        let r = a0
     }
 
     static func call2202(_ a: CSBrushConverter) {
     }
 
-    static func call2203() {
-        let r = CSBrushConverter()
+    static func call2203(_ a: CSBrushConverter) {
     }
 
     static func call2204() {
         let r = CSBrushConverter()
     }
 
-    static func call2205(_ a0: String) throws {
-        let r: Any = try CSBrush.parse(a0)
+    static func call2205() {
+        let r = CSBrushConverter()
     }
 
-    static func call2206(_ a: CSBrush) {
+    static func call2206(_ a0: String) throws {
+        let r: Any = try CSBrush.parse(a0)
     }
 
     static func call2207(_ a: CSBrush) {
@@ -8591,47 +8592,46 @@ enum Calls {
     static func call2208(_ a: CSBrush) {
     }
 
-    static func call2209(_ a0: CSBrush) {
+    static func call2209(_ a: CSBrush) {
+    }
+
+    static func call2210(_ a0: CSBrush) {
         let r = a0
     }
 
-    static func call2210(_ a: CSXamlNode) {
+    static func call2211(_ a: CSXamlNode) {
     }
 
-    static func call2211(_ a: CSVisualBrush) {
+    static func call2212(_ a: CSVisualBrush) {
     }
 
-    static func call2212(_ a0: CSXamlNode) {
+    static func call2213(_ a0: CSXamlNode) {
         let r = CSVisualBrush(a0)
     }
 
-    static func call2213(_ a: CSDrawingVisual) {
+    static func call2214(_ a: CSDrawingVisual) {
     }
 
-    static func call2214() {
+    static func call2215() {
         let r = CSDrawingVisual()
     }
 
-    static func call2215(_ me: CSDrawingVisual) {
+    static func call2216(_ me: CSDrawingVisual) {
         let r: CSDrawingContext = me.renderOpen()
     }
 
-    static func call2216(_ a: CSDrawingContext) {
+    static func call2217(_ a: CSDrawingContext) {
     }
 
-    static func call2217(_ me: CSDrawingContext, _ a0: CSBrush, _ a2: CGRect) {
+    static func call2218(_ me: CSDrawingContext, _ a0: CSBrush, _ a2: CGRect) {
         me.drawRectangle(a0, a2)
     }
 
-    static func call2218(_ me: CSDrawingContext) {
+    static func call2219(_ me: CSDrawingContext) {
         me.close()
     }
 
-    static func call2219(_ a: Int) {
-    }
-
-    static func call2220() {
-        let r: Int = 0
+    static func call2220(_ a: Int) {
     }
 
     static func call2221() {
@@ -8646,7 +8646,8 @@ enum Calls {
         let r: Int = 0
     }
 
-    static func call2224(_ a: CSBitmap) {
+    static func call2224() {
+        let r: Int = 0
     }
 
     static func call2225(_ a: CSBitmap) {
@@ -8655,89 +8656,89 @@ enum Calls {
     static func call2226(_ a: CSBitmap) {
     }
 
-    static func call2227(_ a0: Int, _ a1: Int) {
+    static func call2227(_ a: CSBitmap) {
+    }
+
+    static func call2228(_ a0: Int, _ a1: Int) {
         let r = CSBitmap(a0, a1)
     }
 
-    static func call2228(_ me: CSBitmap, _ a0: CSXamlNode) throws {
+    static func call2229(_ me: CSBitmap, _ a0: CSXamlNode) throws {
         try me.render(a0)
     }
 
-    static func call2229(_ a0: CSBitmap) {
+    static func call2230(_ a0: CSBitmap) {
         let r: CSBitmap = a0
-    }
-
-    static func call2230(_ a: CSPngEncoder) {
     }
 
     static func call2231(_ a: CSPngEncoder) {
     }
 
-    static func call2232() {
+    static func call2232(_ a: CSPngEncoder) {
+    }
+
+    static func call2233() {
         let r = CSPngEncoder()
     }
 
-    static func call2233(_ me: CSPngEncoder) {
-        let r: [CSBitmap] = me.frames
+    static func call2234(_ me: CSPngEncoder) {
+        let r: Any = me.frames
     }
 
-    static func call2234(_ me: CSPngEncoder, _ a0: CSStream) throws {
+    static func call2235(_ me: CSPngEncoder, _ a0: CSStream) throws {
         try me.save(a0)
     }
 
-    static func call2235(_ a: CSBrushConverter) {
+    static func call2236(_ a: CSBrushConverter) {
     }
 
-    static func call2236(_ me: CSBrushConverter, _ a0: Any?) throws {
+    static func call2237(_ me: CSBrushConverter, _ a0: Any?) throws {
         let r: Any = try me.convertFrom(a0!)
     }
 
-    static func call2237(_ me: CSBrushConverter, _ a0: String) throws {
+    static func call2238(_ me: CSBrushConverter, _ a0: String) throws {
         let r: Any = try me.convertFromString(a0)
     }
 
-    static func call2238(_ a: CGPoint) {
+    static func call2239(_ a: CGPoint) {
     }
 
-    static func call2239(_ a0: Double, _ a1: Double) {
+    static func call2240(_ a0: Double, _ a1: Double) {
         let r = CGPoint(x: a0, y: a1)
     }
 
-    static func call2240(_ me: CGPoint) {
+    static func call2241(_ me: CGPoint) {
         let r: Double = Double(me.x)
     }
 
-    static func call2241(_ me: CGPoint) {
+    static func call2242(_ me: CGPoint) {
         let r: Double = Double(me.y)
     }
 
-    static func call2242(_ a: CGRect) {
+    static func call2243(_ a: CGRect) {
     }
 
-    static func call2243(_ a0: Double, _ a1: Double, _ a2: Double, _ a3: Double) {
+    static func call2244(_ a0: Double, _ a1: Double, _ a2: Double, _ a3: Double) {
         let r = CGRect(x: a0, y: a1, width: a2, height: a3)
     }
 
-    static func call2244(_ a: String) {
-    }
-
-    static func call2245() {
-        let r: String = "None"
+    static func call2245(_ a: String) {
     }
 
     static func call2246() {
-        let r: String = "Arrow"
+        let r: String = "None"
     }
 
     static func call2247() {
-        let r: String = "Hand"
+        let r: String = "Arrow"
     }
 
     static func call2248() {
-        let r: String = "Wait"
+        let r: String = "Hand"
     }
 
-    static func call2249(_ a: CSXamlNode) {
+    static func call2249() {
+        let r: String = "Wait"
     }
 
     static func call2250(_ a: CSXamlNode) {
@@ -8762,6 +8763,9 @@ enum Calls {
     }
 
     static func call2257(_ a: CSXamlNode) {
+    }
+
+    static func call2258(_ a: CSXamlNode) {
     }
 }
 
@@ -8809,6 +8813,8 @@ enum CS {
     static func orderBy<T>(_ list: [T], _ key: (T) throws -> String, _ how: StringComparison, descending: Bool = false) rethrows -> CSOrdered<T> {
         return try CSOrdered(list.map { ($0, [Int]()) }, { CSTextKey(try key($0), how) }, descending)
     }
+
+    static func place<T>(_ list: [T], _ item: Any?) -> Int { return list.firstIndex { CS.same($0, item) } ?? -1 }
 
     static func copyItems<T>(_ from: [T], _ start: Int, _ to: inout [T], _ place: Int, _ count: Int) throws {
         if start < 0 || place < 0 || count < 0 || start + count > from.count || place + count > to.count { throw ArgumentException("Source array or destination array was not long enough. Check the index and length.") }
@@ -10528,8 +10534,11 @@ class StreamReader {
     func close() { rest = "" }
 }
 
-struct FileAttributes: OptionSet {
+struct FileAttributes: OptionSet, ExpressibleByIntegerLiteral {
     let rawValue: Int
+    init(rawValue: Int) { self.rawValue = rawValue }
+    /// (attributes & FileAttributes.Hidden) != 0
+    init(integerLiteral value: Int) { rawValue = value }
     static let readOnly = FileAttributes(rawValue: 1)
     static let hidden = FileAttributes(rawValue: 2)
     static let system = FileAttributes(rawValue: 4)
@@ -11296,7 +11305,9 @@ class KeyEventArgs: EventArgs, CSDynamic {
 
 enum Keys: Int, CSEnum {
     case none = 0, back = 8, tab = 9, enter = 13, escape = 27, space = 32, left = 37, up = 38, right = 39, down = 40, delete = 46
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .back: return "Back"; case .tab: return "Tab"; case .enter: return "Enter"; case .escape: return "Escape"; case .space: return "Space"; case .left: return "Left"; case .up: return "Up"; case .right: return "Right"; case .down: return "Down"; case .delete: return "Delete" }
+    }
 }
 
 enum DialogResult { case none, ok, cancel, abort, retry, ignore, yes, no, tryAgain, `continue` }
@@ -11643,12 +11654,16 @@ final class WebSocketReceiveResult {
 
 enum WebSocketMessageType: Int, CSEnum {
     case text, binary, close
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .text: return "Text"; case .binary: return "Binary"; case .close: return "Close" }
+    }
 }
 
 enum WebSocketState: Int, CSEnum {
     case none, connecting, open, closeSent, closeReceived, closed, aborted
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .connecting: return "Connecting"; case .open: return "Open"; case .closeSent: return "CloseSent"; case .closeReceived: return "CloseReceived"; case .closed: return "Closed"; case .aborted: return "Aborted" }
+    }
 }
 
 class WebSocketException: Exception, @unchecked Sendable { }
@@ -11734,7 +11749,9 @@ protocol IDisposable: AnyObject { func dispose() throws }
 
 enum ConsoleColor: Int, CSEnum {
     case black, darkBlue, darkGreen, darkCyan, darkRed, darkMagenta, darkYellow, gray, darkGray, blue, green, cyan, red, magenta, yellow, white
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .black: return "Black"; case .darkBlue: return "DarkBlue"; case .darkGreen: return "DarkGreen"; case .darkCyan: return "DarkCyan"; case .darkRed: return "DarkRed"; case .darkMagenta: return "DarkMagenta"; case .darkYellow: return "DarkYellow"; case .gray: return "Gray"; case .darkGray: return "DarkGray"; case .blue: return "Blue"; case .green: return "Green"; case .cyan: return "Cyan"; case .red: return "Red"; case .magenta: return "Magenta"; case .yellow: return "Yellow"; case .white: return "White" }
+    }
 }
 
 /// The registry of Windows, kept in the settings of this app (UserDefaults). It starts empty: the keys of Windows itself are not there.
@@ -11866,7 +11883,9 @@ final class RegistryKey: CSDynamic, CustomStringConvertible {
 
 enum RegistryValueKind: Int, CSEnum {
     case none = -1, unknown = 0, string = 1, expandString = 2, binary = 3, dWord = 4, multiString = 7, qWord = 11
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .unknown: return "Unknown"; case .string: return "String"; case .expandString: return "ExpandString"; case .binary: return "Binary"; case .dWord: return "DWord"; case .multiString: return "MultiString"; case .qWord: return "QWord" }
+    }
 }
 
 /// A program. An iPhone app is the only program it can see; a few others are done inside the app (see CSPrograms).

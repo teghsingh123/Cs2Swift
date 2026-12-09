@@ -370,9 +370,11 @@ swift: {this}.completeAdding()
 [BlockingCollection.Take()]
 swift: {this}.take()!
 [BlockingCollection.TryTake(T)]
-swift: {this}.tryTake({&0})
+swift: {this}.tryTake({0})
 [BlockingCollection.GetConsumingEnumerable()]
 swift: {this}.getConsumingEnumerable()
+flags: untyped
+note: foreach over it takes the items as they come, until CompleteAdding. Kept in a variable of its own, it is the collection itself.
 [BlockingCollection.Count]
 swift: {this}.count
 [BlockingCollection.IsCompleted]
@@ -386,19 +388,19 @@ namespace: System.Threading
 
 [Interlocked.Increment(int)]
 [Interlocked.Increment(long)]
-swift: CS.interlocked({&0}, add: 1)
+swift: CS.interlocked({0}, add: 1)
 [Interlocked.Decrement(int)]
 [Interlocked.Decrement(long)]
-swift: CS.interlocked({&0}, add: -1)
+swift: CS.interlocked({0}, add: -1)
 [Interlocked.Add(int, int)]
 [Interlocked.Add(long, long)]
-swift: CS.interlocked({&0}, add: {1})
+swift: CS.interlocked({0}, add: {1})
 [Interlocked.Exchange(int, int)]
 [Interlocked.Exchange(long, long)]
-swift: CS.exchange({&0}, {1})
+swift: CS.exchange({0}, {1})
 [Interlocked.CompareExchange(int, int, int)]
 [Interlocked.CompareExchange(long, long, long)]
-swift: CS.compareExchange({&0}, {1}, {2})
+swift: CS.compareExchange({0}, {1}, {2})
 [type ApartmentState]
 swift: Int
 default: 0
@@ -484,7 +486,7 @@ swift: IPAddress
 swift: IPAddress.parse({0})
 flags: throws
 [IPAddress.TryParse(string, IPAddress)]
-swift: IPAddress.tryParse({0?}, {&1})
+swift: IPAddress.tryParse({0?}, {1})
 [IPAddress.Loopback]
 swift: IPAddress.loopback
 [IPAddress.Any]

@@ -151,7 +151,7 @@ namespace Cs2Swift
         E ToArray(E x, ITypeSymbol t)
         {
             var a = t == null || IsSource(t) || t is IArrayTypeSymbol ? null : db.Type(t)?.Array;
-            return a == null ? null : x.With(a.Replace("{this}", Unwrap(x).S), Primary, false);
+            return a == null ? null : x.With(a.Replace("{this}", Unwrap(x).In(Primary)), Primary, false);
         }
 
         static bool IsNumber(ITypeSymbol t) => t != null && (numbers.ContainsKey(t.SpecialType) || t.SpecialType == SpecialType.System_Char);
@@ -294,6 +294,12 @@ namespace Cs2Swift
                 {
                     var type = Model(c).GetTypeInfo(c);
                     var (q, a, b) = (Val(c.Condition), Conv(c.WhenTrue), Conv(c.WhenFalse));
+                    // x ? list : (object)text: in Swift both sides become Any.
+                    if (type.Type?.SpecialType == SpecialType.System_Object)
+                    {
+                        E Boxed(E s, ExpressionSyntax n) => IsNull(n) ? Nothing() : Type(n is CastExpressionSyntax { Expression: var inner } && Type(n)?.SpecialType == SpecialType.System_Object ? inner : n) is { SpecialType: not SpecialType.System_Object } ? s.With(s.In(Casting + 1) + " as Any", Casting, false) : s;
+                        (a, b) = (Boxed(a, c.WhenTrue), Boxed(b, c.WhenFalse));
+                    }
                     // Both sides of ?: have the same type in C#, but the conversion of the whole is applied outside.
                     return new E(q.In(Ternary + 1) + " ? " + a.In(Ternary + 1) + " : " + b.In(Ternary), Ternary) { Opt = a.Opt || b.Opt }.Plus(q, a, b);
                 }
@@ -481,6 +487,13 @@ namespace Cs2Swift
         {
             if (Sym(m.Expression) is INamespaceOrTypeSymbol && !(Type(m.Expression) is { } && Sym(m.Expression) is not ITypeSymbol)) return null;
             if (Sym(m) is { ContainingType.OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }) return Expr(m.Expression);
+            // (list = list ?? new List<int>()).Add(x): Swift would add to a copy, so the assignment comes first.
+            if (Bare(m.Expression) is AssignmentExpressionSyntax set && set.IsKind(SyntaxKind.SimpleAssignmentExpression) && fn != null && Type(set.Left) is { } lt && Copies(lt) && AssignValue(set) is { } done)
+            {
+                Hoisted("_ = " + Out(done));
+                MutateRoot(set.Left);
+                return Unwrap(Expr(set.Left));
+            }
             return Unwrap(Expr(m.Expression));
         }
 
@@ -588,7 +601,7 @@ namespace Cs2Swift
             if (m.MethodKind == MethodKind.DelegateInvoke)
             {
                 // action(x) or action.Invoke(x)
-                bool viaInvoke = v.Expression is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax;
+                bool viaInvoke = v.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Invoke" } or MemberBindingExpressionSyntax { Name.Identifier.ValueText: "Invoke" };
                 var target = viaInvoke ? selfNode : v.Expression;
                 var what = viaInvoke ? self : Unwrap(Expr(v.Expression));
                 if (target != null && Sym(target) is IEventSymbol ev && IsSource(ev)) return Raise(new E("self").With((ev.IsStatic ? TypeName(ev.ContainingType) : "self") + "." + MemberName(ev)), m, v);
@@ -605,6 +618,8 @@ namespace Cs2Swift
             var args = Bind(m, v.ArgumentList.Arguments);
             return Apply(entry, entry.Swift, self, selfNode, m, args, v);
         }
+
+        static bool Mentions(ITypeSymbol t, ITypeParameterSymbol p) => SymbolEqualityComparer.Default.Equals(t, p) || t is INamedTypeSymbol n && n.TypeArguments.Any(a => Mentions(a, p)) || t is IArrayTypeSymbol a2 && Mentions(a2.ElementType, p);
 
         E UserCall(IMethodSymbol m, E self, ExpressionSyntax selfNode, SeparatedSyntaxList<ArgumentSyntax> given, SyntaxNode node)
         {
@@ -630,7 +645,12 @@ namespace Cs2Swift
             else if (Of(m).Mutating && fn != null) fn.MarkMutating();
             if (IsToString(m)) return self.With(self.In(Primary) + ".description", Primary, false);
             bool task = TaskResult(m.ReturnType, out _);
-            return new E(front + "(" + string.Join(", ", args.Select(a => a.S)) + ")") { Throws = Of(m).Throws, Async = task, Opt = IsOpt(m) }.Plus(args.ToArray()).Plus(m.IsStatic ? null : self);
+            var call = new E(front + "(" + string.Join(", ", args.Select(a => a.S)) + ")") { Throws = Of(m).Throws, Async = task, Opt = IsOpt(m) }.Plus(args.ToArray()).Plus(m.IsStatic ? null : self);
+            // To<long>(v): Swift finds T only from where the result goes, so say it: (PS.to(v) as Int)
+            var def2 = m.OriginalDefinition;
+            if (m.IsGenericMethod && !task && def2.TypeParameters.Any(tp => !def2.Parameters.Any(p => Mentions(p.Type, tp)) && Mentions(def2.ReturnType, tp)))
+                return call.With("(" + call.S + " as " + TypeName(m.ReturnType, IsOpt(m)) + ")", Primary);
+            return call;
         }
 
         /// <summary>Arguments for one of the program's own methods, in order and without labels.</summary>
@@ -938,7 +958,8 @@ namespace Cs2Swift
             Use(db.Syntax("cast"), null);
             bool keep = x.Opt && !t.IsValueType && !(c.Parent is MemberAccessExpressionSyntax || c.Parent is ParenthesizedExpressionSyntax { Parent: MemberAccessExpressionSyntax });
             if (keep) return x.With(x.In(Casting + 1) + " as! " + TypeName(t) + "?", Casting, true);
-            return Unwrap(x) is var y ? y.With(y.In(Casting) + " as! " + TypeName(t), Casting) : null;
+            bool compared = c.Parent is BinaryExpressionSyntax cb && cb.Left == c && cb.Kind() is SyntaxKind.LessThanExpression or SyntaxKind.LessThanOrEqualExpression or SyntaxKind.GreaterThanExpression or SyntaxKind.GreaterThanOrEqualExpression;
+            return Unwrap(x) is var y ? compared ? y.With("(" + y.In(Casting) + " as! " + TypeName(t) + ")", Primary) : y.With(y.In(Casting) + " as! " + TypeName(t), Casting) : null;
         }
 
         static readonly Dictionary<SyntaxKind, (string Op, int P)> operators = new()
@@ -1638,6 +1659,8 @@ namespace Cs2Swift
 
             if (asyncVoid) { body = "Task {\n" + Indent(body) + "\n}"; one = false; f.Throws = false; f.Async = false; }
             string head = "";
+            // A long one-line lambda gets a typed header, so Swift does not give up working out the types.
+            if (one && body.Length > 150 && !task && ret != null && Regex.Matches(body, @"&&|\|\||\?\?").Count >= 3) { body = "return " + body; one = false; }
             if (one) head = m.Parameters.Length == 0 ? "" : string.Join(", ", m.Parameters.Select(p => p.IsDiscard || p.Name.StartsWith("<") ? "_" : LocalName(p))) + " in ";
             else head = "(" + string.Join(", ", m.Parameters.Select(p => (p.IsDiscard || p.Name.StartsWith("<") ? "_" : LocalName(p)) + ": " + (p.RefKind != RefKind.None ? "inout " : "") + TypeName(p.Type, IsOpt(p)))) + ")" + (f.Async ? " async" : "") + (f.Throws ? " throws" : "") + " -> " + (ret == null ? "Void" : Inner(ret)) + " in";
             var r = new E(one ? "{ " + head + body + " }" : "{ " + head + "\n" + Indent(body) + "\n}");

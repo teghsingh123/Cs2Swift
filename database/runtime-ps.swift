@@ -553,7 +553,9 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
         if let extra = try PS.extraProperty(o, n) { return extra }
         if PS.isList(o) {
             var found = [Any]()
-            for x in PS.each(o) where CS.plain(x) != nil && (try PS.has(x, name)) {
+            for x in PS.each(o) {
+                if CS.plain(x) == nil { continue }
+                if try !PS.has(x, name) { continue }
                 let v = try PS.get(x, name)
                 if CS.plain(v) == nil { found.append((nil as Any?) as Any) } else { found += PS.each(v) }
             }
@@ -569,7 +571,8 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
         if let d = o as? CSMap, d.has(name) { return true }
         let n = name.lowercased()
         if CSReflect.get(o, n) != nil { return true }
-        return n != "count" && n != "length" && CS.plain(try PS.get(o, name)) != nil
+        if n == "count" || n == "length" { return false }
+        return try CS.plain(PS.get(o, name)) != nil
     }
 
 //% PS.FindMember ps2cs
@@ -649,7 +652,12 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
 
 //% PS.To ps2cs
     /// Convert a value to a type using PowerShell's rules.
-    static func to<T>(_ v: Any?) throws -> T? { return try PS.to(v, T.self) as? T }
+    static func to<T>(_ v: Any?) throws -> T {
+        let r = try PS.to(v, T.self)
+        if let x = r as? T { return x }
+        if CS.plain(r) == nil, let none = Optional<Any>.none as? T { return none }
+        throw InvalidCastException("Cannot convert \"" + ((try? PS.str(v)) ?? "") + "\" to type \"" + String(describing: T.self) + "\".")
+    }
     static func to(_ v: Any?, _ t: Any.Type) throws -> Any? {
         let v = CS.plain(v)
         if t == Any.self || t == Optional<Any>.self { return v }

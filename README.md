@@ -70,6 +70,21 @@ Afterwards run `cs2swift --selftest`. It finds misspelled names and converts a c
 
 When something is not known, the name is also added to `unknown-mappings.txt`. Send that list to Claude to have it added.
 
+## Windows parts an iPhone does not have
+
+These are not refused: they get a stand-in that works inside the app.
+
+- **Registry**: kept in the settings of the app (UserDefaults). It starts empty.
+- **Processes**: an app cannot start programs. Web addresses open in their app; `curl`, `hostname`, `whoami` and `mklink` are done inside the app; other programs fail with a clear message.
+- **WMI** (`Get-CimInstance`, `ManagementObjectSearcher`): answered with facts about the phone for Win32_OperatingSystem, ComputerSystem, Processor and LogicalDisk.
+- **WPF windows from XAML** (`XamlReader.Load`): read into objects that the code changes by name, and shown with SwiftUI. A `MediaElement` plays with AVPlayer, and a snapshot of it becomes a PNG. `ShowDialog` does not wait.
+- **WebSockets** (`ClientWebSocket`): URLSessionWebSocketTask.
+- **bcrypt.dll AES-GCM** through `DllImport`, `GCHandle` and `Marshal`: CryptoKit. Some kernel32 and user32 calls (console window, `SetThreadExecutionState`, `GetTickCount`) have stand-ins too.
+- **Dictionary or HashSet with `StringComparer.OrdinalIgnoreCase`**: the keys are kept in lower case.
+- **Ps2Cs output**: the `PS` helper class that the PowerShell converter writes is replaced by Swift written by hand (`database\runtime-ps.swift`). Properties and methods are found by name with Mirror and tables, and the program's own classes that `typeof` names get a table of their static methods.
+
+Swift written by hand can replace a member or class of the program: a `//% Type.Member` section in a `database\*.swift` file. `//% Type.Member ps2cs` applies only to Ps2Cs programs.
+
 ## Differences from C#
 
 - `int` becomes `Int`, which has 64 bits. A number that gets too large stops the app; in `unchecked` it wraps like in C#.

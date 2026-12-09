@@ -258,7 +258,9 @@ enum MidpointRounding { case toEven, awayFromZero, toZero, toNegativeInfinity, t
 //## ConsoleColor
 enum ConsoleColor: Int, CSEnum {
     case black, darkBlue, darkGreen, darkCyan, darkRed, darkMagenta, darkYellow, gray, darkGray, blue, green, cyan, red, magenta, yellow, white
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .black: return "Black"; case .darkBlue: return "DarkBlue"; case .darkGreen: return "DarkGreen"; case .darkCyan: return "DarkCyan"; case .darkRed: return "DarkRed"; case .darkMagenta: return "DarkMagenta"; case .darkYellow: return "DarkYellow"; case .gray: return "Gray"; case .darkGray: return "DarkGray"; case .blue: return "Blue"; case .green: return "Green"; case .cyan: return "Cyan"; case .red: return "Red"; case .magenta: return "Magenta"; case .yellow: return "Yellow"; case .white: return "White" }
+    }
 }
 
 //## IDisposable

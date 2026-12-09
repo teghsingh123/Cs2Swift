@@ -27,13 +27,17 @@ final class CSArraySegment<T> {
 //## WebSocketState
 enum WebSocketState: Int, CSEnum {
     case none, connecting, open, closeSent, closeReceived, closed, aborted
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .connecting: return "Connecting"; case .open: return "Open"; case .closeSent: return "CloseSent"; case .closeReceived: return "CloseReceived"; case .closed: return "Closed"; case .aborted: return "Aborted" }
+    }
 }
 
 //## WebSocketMessageType
 enum WebSocketMessageType: Int, CSEnum {
     case text, binary, close
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .text: return "Text"; case .binary: return "Binary"; case .close: return "Close" }
+    }
 }
 
 //## WebSocketReceiveResult

@@ -122,8 +122,11 @@ static func streamWriter(_ stream: CSStream, _ encoding: String.Encoding = .utf8
 // ---- files and folders as objects ----
 
 //## FileAttributes
-struct FileAttributes: OptionSet {
+struct FileAttributes: OptionSet, ExpressibleByIntegerLiteral {
     let rawValue: Int
+    init(rawValue: Int) { self.rawValue = rawValue }
+    /// (attributes & FileAttributes.Hidden) != 0
+    init(integerLiteral value: Int) { rawValue = value }
     static let readOnly = FileAttributes(rawValue: 1)
     static let hidden = FileAttributes(rawValue: 2)
     static let system = FileAttributes(rawValue: 4)

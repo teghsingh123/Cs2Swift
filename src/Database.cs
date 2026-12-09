@@ -32,7 +32,7 @@ namespace Cs2Swift
         public readonly Dictionary<string, string> Swaps = new();
         /// <summary>C# declarations of library types that are not part of .NET, so that code using them can be understood.</summary>
         public string Stubs = "";
-        static readonly string[] flags = { "throws", "async", "mutates", "optional", "copies", "codable", "equatable", "hashable", "class", "nodispose", "exits", "lazy", "nothrow", "nullitems", "setthrows" };
+        static readonly string[] flags = { "throws", "async", "mutates", "optional", "copies", "codable", "equatable", "hashable", "class", "nodispose", "exits", "lazy", "nothrow", "nullitems", "setthrows", "untyped" };
 
         static readonly Dictionary<string, string> keywords = new()
         {

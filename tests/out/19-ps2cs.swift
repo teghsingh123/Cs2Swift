@@ -4,7 +4,7 @@
 import Foundation
 
 enum Program {
-    static var state: Hashtable
+    static var state: Hashtable!
 
     static func main(_ args: [String]) throws {
         let given: Hashtable = try PS.readArgs(args, ["Verbose?"])
@@ -26,11 +26,11 @@ enum Program {
         for r in try PS.each(PS.get(data, "results")) {
             try print(PS.hostText("Result \(PS.str(PS.get(r, "id"))): \(PS.str(PS.get(r, "title"))) \(PS.str(PS.get(r, "release_date")))"))
         }
-        let ids: Any? = try PS.collect(PS.forEach(PS.each(PS.get(data, "results")), { item in try PS.get(item, "id") }))
+        let ids: Any = try PS.collect(PS.forEach(PS.each(PS.get(data, "results")), { item in try PS.get(item, "id") }))
         print(PS.hostText("Ids: \(PS.strings(ids).joined(separator: ","))"))
         try print(PS.hostText(PS.toJson(PS.one(PS.index(PS.get(data, "results"), 0)), 2, true)))
-        let n: Double = try 42.0 + PS.to("0.5")
-        let when: Date = try PS.to("2024-03-05")
+        let n: Double = try 42.0 + (PS.to("0.5") as Double)
+        let when: Date = try (PS.to("2024-03-05") as Date)
         print(PS.hostText("Number \(PS.str(n)), year \(Calendar.current.component(.year, from: when)), \(Swift.max(3, 9)) \(Swift.min(3, 9))"))
         let span: TimeSpan = TimeSpan(Double(90))
         print(PS.hostText("Span \(PS.str(span.totalSeconds / 60))"))
@@ -47,13 +47,13 @@ enum Program {
         PS.quiet({ try PS.setItemProperty("HKCU:\\Software\\Ps2CsTest", "Volume", 5, nil) })
         let volume: Any? = try PS.get(PS.collect(PS.quietStream({ try PS.getItemProperty("HKCU:\\Software\\Ps2CsTest", nil) })), "Volume")
         print(PS.hostText("Saved volume: \(PS.str(volume))"))
-        let os: Any? = try PS.collect(PS.cim("Win32_OperatingSystem"))
+        let os: Any = try PS.collect(PS.cim("Win32_OperatingSystem"))
         try print(PS.hostText("System: \(PS.str(CS.plain(PS.get(os, "Caption")) != nil))"))
-        let curl: Any? = PS.collect(PS.quietStream({ try PS.getCommand("curl.exe") }))
+        let curl: Any = PS.collect(PS.quietStream({ try PS.getCommand("curl.exe") }))
         if try PS.`true`(curl) && verbose {
             try PS.exec("curl.exe", ["--version"])
         }
-        let p: Any? = try PS.collect(PS.getProcess(nil, CSProcess.current.id))
+        let p: Any = try PS.collect(PS.getProcess(nil, CSProcess.current.id))
         try print(PS.hostText("Process name known: \(PS.str(PS.compare(PS.get(p, "ProcessName"), { x2 in try PS.ne(x2, "") })))"))
         let block: Any = Block({ (blockArgs: [Any], item: Any?, output: PSOutput) throws -> Void in
             let x: Any? = try PS.index(blockArgs, 0)
@@ -77,7 +77,7 @@ enum Program {
         }
         print(PS.hostText("Worker count: \(Program.state.count)"))
         // Add-Type -AssemblyName PresentationFramework   (a reference when compiling, see the top of this file)
-        let xaml: XmlDocument? = try PS.to("<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Title=\"Player\" Width=\"640\" Height=\"360\">\n  <Grid x:Name=\"Root\" Background=\"Black\">\n    <MediaElement x:Name=\"Media\" LoadedBehavior=\"Manual\" />\n    <StackPanel Orientation=\"Horizontal\" VerticalAlignment=\"Bottom\">\n      <Button x:Name=\"BtnPlay\" Content=\"Play\" Width=\"60\" />\n      <Slider x:Name=\"VolBar\" Minimum=\"0\" Maximum=\"1\" Value=\"0.5\" Width=\"100\" />\n      <TextBlock x:Name=\"Status\" Foreground=\"White\" Text=\"Ready\" />\n    </StackPanel>\n  </Grid>\n</Window>")
+        let xaml: XmlDocument? = try (PS.to("<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" Title=\"Player\" Width=\"640\" Height=\"360\">\n  <Grid x:Name=\"Root\" Background=\"Black\">\n    <MediaElement x:Name=\"Media\" LoadedBehavior=\"Manual\" />\n    <StackPanel Orientation=\"Horizontal\" VerticalAlignment=\"Bottom\">\n      <Button x:Name=\"BtnPlay\" Content=\"Play\" Width=\"60\" />\n      <Slider x:Name=\"VolBar\" Minimum=\"0\" Maximum=\"1\" Value=\"0.5\" Width=\"100\" />\n      <TextBlock x:Name=\"Status\" Foreground=\"White\" Text=\"Ready\" />\n    </StackPanel>\n  </Grid>\n</Window>") as XmlDocument?)
         let win: Any = try CSXaml.load(xaml!)
         var ui: Hashtable = PS.hash([])
         for name in PS.each(["Root", "Media", "BtnPlay", "VolBar", "Status"]) {
@@ -135,13 +135,13 @@ class Block {
         self.body = body
     }
 
-    func run(_ item: Any?, _ args: [Any] = []) throws -> Any? {
+    func run(_ item: Any?, _ args: [Any] = []) throws -> Any {
         let o = PSOutput()
         try self.body(args, item!, o)
         return o.result()
     }
 
-    func invoke(_ args: [Any] = []) throws -> Any? {
+    func invoke(_ args: [Any] = []) throws -> Any {
         return try self.run(nil, args)
     }
 
@@ -161,8 +161,8 @@ class Block {
             throw InvalidCastException("A script block cannot be used as " + String(describing: type_) + " in Swift.")
         }
 
-    func callback(_ args: [Any]) throws -> Any? {
-        let r: Any? = try self.run(args.count > 1 ? args[1] : args.count > 0 ? args[0] : nil, args)
+    func callback(_ args: [Any]) throws -> Any {
+        let r: Any = try self.run(args.count > 1 ? args[1] : args.count > 0 ? args[0] : (nil as Any?) as Any, args)
         return r
     }
 }
@@ -229,8 +229,8 @@ class PSOutput {
         }
     }
 
-    func result() -> Any? {
-        return self.list.count == 0 ? nil : self.list.count == 1 ? self.list[0] : self.list
+    func result() -> Any {
+        return self.list.count == 0 ? (nil as Any?) as Any : self.list.count == 1 ? self.list[0] : self.list as Any
     }
 
     var items: [Any] {
@@ -328,7 +328,8 @@ enum PS {
         if v is CSItems && !(v is CSMap) && !(v is XmlNode) {
             var n = 0
             var first: Any? = nil
-            for o in (v as! CSItems?)!.csItems {
+            for item in (v as! CSItems?)!.csItems {
+                let o: Any? = item
                 if CS.postIncrement(&n) == 0 {
                     first = o
                 } else {
@@ -376,7 +377,8 @@ enum PS {
             items.append(value as Any)
             return items
         }
-        for o in e!.csItems {
+        for item in e!.csItems {
+            let o: Any? = item
             items.append(o as Any)
         }
         return items
@@ -463,7 +465,9 @@ enum PS {
             if let extra = try PS.extraProperty(o, n) { return extra }
             if PS.isList(o) {
                 var found = [Any]()
-                for x in PS.each(o) where CS.plain(x) != nil && (try PS.has(x, name)) {
+                for x in PS.each(o) {
+                    if CS.plain(x) == nil { continue }
+                    if try !PS.has(x, name) { continue }
                     let v = try PS.get(x, name)
                     if CS.plain(v) == nil { found.append((nil as Any?) as Any) } else { found += PS.each(v) }
                 }
@@ -534,10 +538,10 @@ enum PS {
                 }
             }
             if CS.plain(color) != nil {
-                CS.consoleColor = try PS.to(color)
+                CS.consoleColor = try (PS.to(color) as ConsoleColor)
             }
             if CS.plain(background) != nil {
-                CS.consoleBackground = try PS.to(background)
+                CS.consoleBackground = try (PS.to(background) as ConsoleColor)
             }
             print(text, terminator: "")
         }
@@ -614,7 +618,7 @@ enum PS {
             if CS.at(s, i) == "\"" {
                 let t: String = try str()
                 var date: Date = Date.distantPast
-                return try CSRegex("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|[-+]\\d\\d:\\d\\d)?$").isMatch(t) && CS.tryParse(t, &date) ? date : t
+                return try CSRegex("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?(Z|[-+]\\d\\d:\\d\\d)?$").isMatch(t) && CS.tryParse(t, &date) ? date as Any : t as Any
             }
             if CS.at(s, i) == "{" {
                 let o = PSObj([])
@@ -623,7 +627,7 @@ enum PS {
                 try space()
                 if i < CS.length(s) && CS.at(s, i) == "}" {
                     i += 1
-                    return asHashtable ? h : o
+                    return asHashtable ? h as Any : o as Any
                 }
                 while true {
                     try space()
@@ -649,7 +653,7 @@ enum PS {
                     }
                     if i < CS.length(s) && CS.at(s, i) == "}" {
                         i += 1
-                        return asHashtable ? h : o
+                        return asHashtable ? h as Any : o as Any
                     }
                     throw try bad("expected ',' or '}'")
                 }
@@ -684,7 +688,7 @@ enum PS {
             if m.value == "true" || m.value == "false" {
                 return m.value == "true"
             }
-            return try (m.value == "null" ? nil : PS.number(m.value))!
+            return try (m.value == "null" ? (nil as Any?) as Any : PS.number(m.value)) as Any
         }
         let result: Any = try value!()
         try space()
@@ -695,9 +699,9 @@ enum PS {
     }
 
     /// Turn pipeline output into one value: nothing, the single object, or an array.
-    static func collect(_ items: [Any]) -> Any? {
+    static func collect(_ items: [Any]) -> Any {
         let list: [Any] = items
-        return list.count == 0 ? nil : list.count == 1 ? list[0] : list
+        return list.count == 0 ? (nil as Any?) as Any : list.count == 1 ? list[0] : list as Any
     }
 
     static func forEach(_ items: [Any], _ body: @escaping (Any?) throws -> Any) throws -> [Any] {
@@ -772,7 +776,12 @@ enum PS {
     }
 
         /// Convert a value to a type using PowerShell's rules.
-        static func to<T>(_ v: Any?) throws -> T? { return try PS.to(v, T.self) as? T }
+        static func to<T>(_ v: Any?) throws -> T {
+            let r = try PS.to(v, T.self)
+            if let x = r as? T { return x }
+            if CS.plain(r) == nil, let none = Optional<Any>.none as? T { return none }
+            throw InvalidCastException("Cannot convert \"" + ((try? PS.str(v)) ?? "") + "\" to type \"" + String(describing: T.self) + "\".")
+        }
         static func to(_ v: Any?, _ t: Any.Type) throws -> Any? {
             let v = CS.plain(v)
             if t == Any.self || t == Optional<Any>.self { return v }
@@ -819,7 +828,7 @@ enum PS {
         return r.replacingOccurrences(of: String("/"), with: String("\\"))
     }
 
-    static func newItem(_ path: Any?, _ name: String?, _ type_: String?, _ value: Any?, _ force: Bool) throws -> Any? {
+    static func newItem(_ path: Any?, _ name: String?, _ type_: String?, _ value: Any?, _ force: Bool) throws -> Any {
         var s: String? = CS.plain(path) == nil ? name : name == nil ? PS.str(path) : "\(CS.trim(PS.str(path), ["\\", "/"], start: false))\\\(name ?? "")"
         s = try PS.fullPath(s)
         if try PS.isRegistry(s) {
@@ -865,7 +874,7 @@ enum PS {
                 do {
                     let s = try FileStream(p, append ? FileMode.append : FileMode.create)
                     defer { s.close() }
-                    let b: [UInt8]? = try PS.to(value)
+                    let b: [UInt8]? = try (PS.to(value) as [UInt8]?)
                     try s.write(b!, 0, b!.count)
                 }
                 continue
@@ -951,7 +960,8 @@ enum PS {
             let leaf: String? = (s! as NSString).lastPathComponent
             if recurse && !literal && leaf != nil && PS.hasWildcard(leaf!) && !PS.hasWildcard((s! as NSString).deletingLastPathComponent ?? "") {
                 let w: CSRegex = try PS.wildcard(leaf)
-                CS.set(&inc, inc ?? [CSRegex]())!.append(w)
+                _ = CS.set(&inc, inc ?? [CSRegex]())
+                inc!.append(w)
                 s = (s! as NSString).deletingLastPathComponent
                 _ = CS.str(one)
             } else {
@@ -1091,7 +1101,7 @@ enum PS {
     static func quiet(_ a: @escaping () throws -> Void) {
         _ = PS.quietValue({ () throws -> Any in
             try a()
-            return nil!
+            return (nil as Any?) as Any
         })
     }
 
@@ -1119,7 +1129,7 @@ enum PS {
                 throw IOException("The property already exists.")
             }
             let kind: RegistryValueKind = try type_ != nil ? CS.parseEnumType(RegistryValueKind.self, type_!, true) as! RegistryValueKind : there ? k!.getValueKind(name) : value is Int ? RegistryValueKind.dWord : value is Int ? RegistryValueKind.qWord : value is [UInt8] ? RegistryValueKind.binary : PS.isList(value) ? RegistryValueKind.multiString : RegistryValueKind.string
-            let v: Any? = try kind == RegistryValueKind.dWord ? CS.int32(PS.to(value)) : kind == RegistryValueKind.qWord ? PS.to(value) : kind == RegistryValueKind.binary ? PS.to(value) : kind == RegistryValueKind.multiString ? PS.strings(value) : PS.str(value)
+            let v: Any = try kind == RegistryValueKind.dWord ? CS.int32((PS.to(value) as Int)) as Any : kind == RegistryValueKind.qWord ? (PS.to(value) as Int) as Any : kind == RegistryValueKind.binary ? (PS.to(value) as [UInt8]?) as Any : kind == RegistryValueKind.multiString ? PS.strings(value) as Any : PS.str(value) as Any
             try k!.setValue(name, v, kind)
         }
     }
@@ -1127,9 +1137,9 @@ enum PS {
     static func quietStream(_ f: @escaping () throws -> [Any]) -> [Any] {
         var items: [Any] = []
         PS.success = true
-        var e: [Any]? = nil
+        var e: CSIterator? = nil
         while true {
-            var current: Any? = nil
+            var current: Any
             PS.quietDepth += 1
             do {
                 defer {
@@ -1142,7 +1152,7 @@ enum PS {
                     if !e!.moveNext() {
                         return items
                     }
-                    current = e!.current
+                    current = e!.current as! Any
                 } catch {
                     let x = CS.exception(error)
                     PS.success = false
@@ -1150,7 +1160,7 @@ enum PS {
                     return items
                 }
             }
-            items.append(current as Any)
+            items.append(current)
         }
         return items
     }
@@ -1162,7 +1172,7 @@ enum PS {
             if try !PS.isRegistry(s) {
                 for item in try PS.items(one) {
                     let f = item as! Any
-                    items.append(try (CS.plain(names) == nil ? f : PS.collect(PS.select([f], PS.array(names)))) as Any)
+                    items.append(try CS.plain(names) == nil ? f : PS.collect(PS.select([f], PS.array(names))))
                 }
                 continue
             }
@@ -1213,7 +1223,7 @@ enum PS {
                     var v: Any? = p.value
                     if p.type == CimType.dateTime && v is String {
                         do {
-                            v = try CS.contains(p.name, "Interval") || CS.contains(v! as! String, ":") ? ManagementDateTimeConverter.toTimeSpan((v as! String?)!) : ManagementDateTimeConverter.toDateTime((v as! String?)!)
+                            v = try CS.contains(p.name, "Interval") || CS.contains(v! as! String, ":") ? ManagementDateTimeConverter.toTimeSpan((v as! String?)!) as Any : ManagementDateTimeConverter.toDateTime((v as! String?)!) as Any
                         } catch is ArgumentException {
                             if CS.startsWith(v! as! String, "99999999") {
                                 v = TimeSpan(922337203685.4775)
@@ -1259,7 +1269,7 @@ enum PS {
         if CS.plain(ids) != nil {
             for i in PS.each(ids) {
                 var one: CSProcess? = nil
-                try PS.step({ one = try CSProcess.getProcessById(PS.to(i)) })
+                try PS.step({ one = try CSProcess.getProcessById((PS.to(i) as Int)) })
                 if one != nil {
                     items.append(one as Any)
                 }
@@ -1304,17 +1314,17 @@ enum PS {
 
     static func mul(_ a: Any?, _ b: Any?) throws -> Any {
         if a is String {
-            return try PS.`repeat`(a as! String?, PS.to(b))
+            return try PS.`repeat`(a as! String?, (PS.to(b) as Int))
         }
         if a is CSItems {
             let one: [Any] = PS.each(a)
-            return try Array(0..<(0 + PS.to(b))).flatMap({ i in one })
+            return try Array(0..<(0 + (PS.to(b) as Int))).flatMap({ i in one })
         }
         return try PS.arith("*", a, b)
     }
 
     /// The & operator: run a script block or an external program.
-    static func invoke(_ command: Any?, _ args: [Any] = []) throws -> Any? {
+    static func invoke(_ command: Any?, _ args: [Any] = []) throws -> Any {
         let b: Block? = command! as? Block
         if b != nil {
             return try b!.run(nil, args ?? ([(nil as Any?) as Any] as [Any]))
@@ -1440,7 +1450,7 @@ enum PS {
             return (o! as! DictionaryEntry).key
         }
         if o is Exception {
-            return name == "exception" ? o : name == "fullyqualifiederrorid" ? String(describing: type(of: o! as Any)) : nil
+            return name == "exception" ? o : (name == "fullyqualifiederrorid" ? String(describing: type(of: o! as Any)) : nil) as Any
         }
         if name == "name" && String(describing: type(of: o! as Any)) == "ServiceController" {
             return try PS.get(o, "ServiceName")
@@ -1454,7 +1464,8 @@ enum PS {
             if let d = o as? CSMap, d.has(name) { return true }
             let n = name.lowercased()
             if CSReflect.get(o, n) != nil { return true }
-            return n != "count" && n != "length" && CS.plain(try PS.get(o, name)) != nil
+            if n == "count" || n == "length" { return false }
+            return try CS.plain(PS.get(o, name)) != nil
         }
 
     /// The number in a value: an int where possible, like PowerShell. Null when there is none.
@@ -1475,14 +1486,14 @@ enum PS {
             return Double(v! as! Float)
         }
         if v is UInt64 {
-            return v! as! UInt64 <= UInt64(Int.max) ? Int(truncatingIfNeeded: v! as! UInt64) : Double(v! as! UInt64)
+            return (v! as! UInt64) <= UInt64(Int.max) ? Int(truncatingIfNeeded: v! as! UInt64) as Any : Double(v! as! UInt64) as Any
         }
         if v is CSEnumValue {
             return try CS.wholeNumber(v)
         }
         if CS.isPrimitive(type(of: v! as Any)) {
             let n: Int = try CS.wholeNumber(v)
-            return n == CS.int32(n) ? CS.int32(n) : n
+            return n == CS.int32(n) ? CS.int32(n) as Any : n as Any
         }
         var s: String? = v! as? String
         if s == nil {
@@ -1506,7 +1517,7 @@ enum PS {
             return try PS.number(String(CS.wholeNumber(d * pow(1024.0, Double(CS.indexOf("kmgtp", String(CS.lower(CS.at(unit.groups[2].value, 0)))) + 1)))))
         }
         if try CSRegex("^0x[0-9a-f]{1,16}$", RegexOptions.ignoreCase).isMatch(s!) {
-            return try CS.length(s!) <= 10 ? CS.parseInt(s!, radix: 16) : CS.parseInt(s!, radix: 16)
+            return try CS.length(s!) <= 10 ? CS.parseInt(s!, radix: 16) as Any : CS.parseInt(s!, radix: 16) as Any
         }
         if CS.tryParse(s, &d) {
             return d
@@ -1787,7 +1798,8 @@ enum PS {
         }
         var seen = Set<String>()
         let no: [CSRegex]? = try exclude == nil ? nil : CS.select(exclude!, { x in try PS.wildcard(PS.str(x)) })
-        for o in items {
+        for item in items {
+            let o: Any? = item
             var result: [Any]
             if expand != nil {
                 if try CS.plain(o) != nil && !PS.has(o, expand) {
@@ -1799,7 +1811,7 @@ enum PS {
                 let from: Any? = o
                 for p in try PS.props(props, from) {
                     if (no == nil || !no!.contains(where: { n in n.isMatch(p.name) })) {
-                        r[p.name] = try p(from!)
+                        r[p.name] = try p.value(from!)
                     }
                 }
                 result = [r]
@@ -1894,7 +1906,7 @@ enum PS {
             return op == "+" ? p + q : op == "-" ? p - q : p * q
         }
         if x is Int && y is Int {
-            return r == CS.int32(r) ? CS.int32(r) : Double(r)
+            return r == CS.int32(r) ? CS.int32(r) as Any : Double(r) as Any
         }
         return r
     }
@@ -1904,7 +1916,8 @@ enum PS {
         var items2: [String] = []
         var batch = [Any]()
         var kind: String? = nil
-        for o in items.flatMap(PS.each) + ([PS.self] as [Any]) {
+        for item in items.flatMap(PS.each) + ([PS.self] as [Any]) {
+            let o: Any? = item
             let end: Bool = o is Any.Type && (o as! Any.Type?)! == PS.self
             let k: String? = try end || PS.isPlain(o) ? nil : "\(String(reflecting: type(of: o! as Any)))|\(PS.defaultColumns(o).joined(separator: ","))"
             if batch.count > 0 && k != kind {
@@ -1920,7 +1933,7 @@ enum PS {
                 return items2
             }
             if k != nil {
-                batch.append((o is CSMap ? CS.select(CS.cast(o! as! CSMap.csItems, to: DictionaryEntry.self), { e in PSObj(["Name", e.key, "Value", e.value as Any]) }) : o) as Any)
+                batch.append((o is CSMap ? CS.select(CS.cast((o! as! CSMap).csItems, to: DictionaryEntry.self), { e in PSObj(["Name", e.key, "Value", e.value as Any]) }) as Any : o) as Any)
                 if o is CSMap {
                     let rows: [Any] = batch[batch.count - 1] as! [Any]
                     batch.remove(at: batch.count - 1)
@@ -1950,7 +1963,7 @@ enum PS {
                 let got: (Any?, DataReceivedEventArgs) throws -> Void = { (s: Any?, e: DataReceivedEventArgs) throws -> Void in
                     if e.data != nil {
                         try lines.add(e.data!)
-                    } else if CS.interlocked(&&`open`, add: -1) == 0 {
+                    } else if CS.interlocked(&`open`, add: -1) == 0 {
                         lines.completeAdding()
                     }
                 }
@@ -2034,7 +2047,7 @@ enum PS {
         if a is Unicode.Scalar {
             return CS.compare(CS.str(a), PS.str(b), (!caseSensitive) ? .currentCultureIgnoreCase : .currentCulture)
         }
-        let x: Any? = try a is CSEnumValue ? nil : PS.number(a)
+        let x: Any? = try a is CSEnumValue ? (nil as Any?) as Any : PS.number(a)
         if CS.plain(x) != nil {
             let y: Any? = try PS.number(b)
             if CS.plain(y) == nil {
@@ -2072,7 +2085,7 @@ enum PS {
         return try PS.propertyNames(o)
     }
     private static var lastColumns: String? = nil
-    private static var lastWidths: [Int]
+    private static var lastWidths: [Int]!
 
     /// Lines of a table.
     static func table(_ items: [Any], _ columns: [Any]? = nil, _ continues: String? = nil, _ hideHeaders: Bool = false, _ groupBy: String? = nil) throws -> [String] {
@@ -2098,9 +2111,11 @@ enum PS {
             return items2
         }
         let cols: [Prop] = try PS.props(columns ?? CS.cast(PS.defaultColumns(rows[0]), to: Any.self), rows[0])
-        let cells: [[Any]] = try CS.select(rows, { r in try CS.select(cols, { c in try c(r) }) })
+        let cells: [[Any]] = try CS.select(rows, { r in try CS.select(cols, { c in try c.value(r) }) })
         let text: [[String]] = try CS.select(cells, { r in try CS.select(r, { v, i in try PS.cell(v, cols[i]) }) })
-        let right: [Bool] = CS.select(cols, { c, i in c.right ?? (cells.contains(where: { r in CS.plain(r[i]) != nil }) && cells.filter({ r in CS.plain(r[i]) != nil }).allSatisfy({ r in CS.isPrimitive(type(of: r[i] as Any)) && !(r[i] is Bool) && !(r[i] is Unicode.Scalar) || r[i] is Decimal })) })
+        let right: [Bool] = CS.select(cols, { (c: Prop, i: Int) -> Bool in
+            return c.right ?? (cells.contains(where: { r in CS.plain(r[i]) != nil }) && cells.filter({ r in CS.plain(r[i]) != nil }).allSatisfy({ r in CS.isPrimitive(type(of: r[i] as Any)) && !(r[i] is Bool) && !(r[i] is Unicode.Scalar) || r[i] is Decimal }))
+        })
         let go: Bool = continues != nil && continues == PS.lastColumns && PS.lastWidths.count == cols.count
         let width: [Int] = try go ? PS.lastWidths : CS.select(cols, { c, i in try c.width > 0 ? c.width : Swift.max(CS.length(c.name), CS.max(text, { r in CS.length(r[i]) })) })
         let line: ([String]) throws -> String = { (r: [String]) -> String in
@@ -2143,7 +2158,7 @@ enum PS {
             let w: Int = try cols.count == 0 ? 0 : CS.max(cols, { c in CS.length(c.name) })
             items2.append("")
             for c in cols {
-                items2.append(try "\(CS.padRight(c.name, w)) : \(PS.cell(c(row!), c))")
+                items2.append(try "\(CS.padRight(c.name, w)) : \(PS.cell(c.value(row!), c))")
             }
         }
         items2.append("")
@@ -2189,8 +2204,6 @@ enum CSOwnTypes {
     static let all: [String: Any.Type] = [
         "program": Program.self,
         "psobj": PSObj.self,
-        "psobj.column": PSObj.Column.self,
-        "column": PSObj.Column.self,
         "block": Block.self,
         "psrunspace": PSRunspace.self,
         "psworker": PSWorker.self,
@@ -3095,7 +3108,9 @@ class Hashtable: CSMap {
 
 enum ConsoleColor: Int, CSEnum {
     case black, darkBlue, darkGreen, darkCyan, darkRed, darkMagenta, darkYellow, gray, darkGray, blue, green, cyan, red, magenta, yellow, white
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .black: return "Black"; case .darkBlue: return "DarkBlue"; case .darkGreen: return "DarkGreen"; case .darkCyan: return "DarkCyan"; case .darkRed: return "DarkRed"; case .darkMagenta: return "DarkMagenta"; case .darkYellow: return "DarkYellow"; case .gray: return "Gray"; case .darkGray: return "DarkGray"; case .blue: return "Blue"; case .green: return "Green"; case .cyan: return "Cyan"; case .red: return "Red"; case .magenta: return "Magenta"; case .yellow: return "Yellow"; case .white: return "White" }
+    }
 }
 
 struct TimeSpan: Hashable, Comparable, Codable, CustomStringConvertible {
@@ -4347,8 +4362,11 @@ class DirectoryInfo: FileSystemInfo {
 
 // ---- web requests that wait for the answer ----
 
-struct FileAttributes: OptionSet {
+struct FileAttributes: OptionSet, ExpressibleByIntegerLiteral {
     let rawValue: Int
+    init(rawValue: Int) { self.rawValue = rawValue }
+    /// (attributes & FileAttributes.Hidden) != 0
+    init(integerLiteral value: Int) { rawValue = value }
     static let readOnly = FileAttributes(rawValue: 1)
     static let hidden = FileAttributes(rawValue: 2)
     static let system = FileAttributes(rawValue: 4)
@@ -4373,7 +4391,9 @@ class DirectoryNotFoundException: IOException, @unchecked Sendable { }
 
 enum RegistryValueKind: Int, CSEnum {
     case none = -1, unknown = 0, string = 1, expandString = 2, binary = 3, dWord = 4, multiString = 7, qWord = 11
-    var description: String { let s = String(describing: self as Any); return s.prefix(1).uppercased() + s.dropFirst() }
+    var description: String {
+        switch self { case .none: return "None"; case .unknown: return "Unknown"; case .string: return "String"; case .expandString: return "ExpandString"; case .binary: return "Binary"; case .dWord: return "DWord"; case .multiString: return "MultiString"; case .qWord: return "QWord" }
+    }
 }
 
 /// WMI, answered with facts about the phone. Win32_OperatingSystem, Win32_ComputerSystem, Win32_Processor and

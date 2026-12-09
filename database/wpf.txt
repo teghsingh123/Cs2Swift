@@ -90,6 +90,8 @@ flags: class
 swift: CSPngEncoder()
 [BitmapEncoder.Frames]
 swift: {this}.frames
+flags: untyped
+note: Frames.Add works; the frames cannot be kept in a list variable of their own.
 [BitmapEncoder.Save]
 swift: {this}.save({0})
 flags: throws
