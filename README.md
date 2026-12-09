@@ -18,6 +18,8 @@ cs2swift --list [word]               lists the mappings in the database
 - **Unsupported**: what has no Swift form, with the C# line, the reason and what to use instead. In the Swift there is a `// TODO:` at that spot. The app fails with an error if it gets there.
 - **Notes**: what was converted but works differently, with the C# line.
 
+**Copy unsupported** and **Copy notes** copy one panel, **Copy report** copies both.
+
 Open the main file as a file (not as pasted text) and the other .cs files it needs are found and converted into the same Swift file. With a .csproj the whole project folder is searched, otherwise only the folder of the file.
 
 ## From C# to an app on the iPhone

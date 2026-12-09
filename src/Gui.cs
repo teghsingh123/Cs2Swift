@@ -38,6 +38,18 @@ namespace Cs2Swift
             return g;
         }
 
+        /// <summary>The same with a button next to the title that copies what is in the box.</summary>
+        Control Titled(string title, TextBox box, string copy)
+        {
+            var g = new Panel { Dock = DockStyle.Fill };
+            var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = false };
+            top.Controls.Add(new Label { Text = title, AutoSize = true, Margin = new Padding(0, 10, 8, 0) });
+            Add(top, copy, () => { if (box.Text != "") Clipboard.SetText(box.Text); });
+            g.Controls.Add(box);
+            g.Controls.Add(top);
+            return g;
+        }
+
         Window()
         {
             Text = "C# to Swift";
@@ -65,8 +77,8 @@ namespace Cs2Swift
             top.Panel1.Controls.Add(Titled("C# (paste here, or drop a file)", source));
             top.Panel2.Controls.Add(Titled("Swift", code));
             var bottom = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 75 };
-            bottom.Panel1.Controls.Add(Titled("Unsupported", bad));
-            bottom.Panel2.Controls.Add(Titled("Notes (works differently in Swift)", notes));
+            bottom.Panel1.Controls.Add(Titled("Unsupported", bad, "Copy unsupported"));
+            bottom.Panel2.Controls.Add(Titled("Notes (works differently in Swift)", notes, "Copy notes"));
             var all = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
             all.Panel1.Controls.Add(top);
             all.Panel2.Controls.Add(bottom);
