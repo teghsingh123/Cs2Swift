@@ -6110,12 +6110,14 @@ enum Calls {
 
     static func call1566(_ a0: [String]) {
         var a0 = a0
-        let r = CSArraySegment(get: { a0 }, set: { v in a0 = v })
+        let part = CSArraySegment(get: { a0 }, set: { v in a0 = v })
+        let r = part
     }
 
     static func call1567(_ a0: [String], _ a1: Int, _ a2: Int) {
         var a0 = a0
-        let r = CSArraySegment(get: { a0 }, set: { v in a0 = v }, a1, a2)
+        let part = CSArraySegment(get: { a0 }, set: { v in a0 = v }, a1, a2)
+        let r = part
     }
 
     static func call1568(_ me: CSArraySegment<String>) {

@@ -59,9 +59,11 @@ flags: class
 default: CSArraySegment()
 [new ArraySegment(T[])]
 swift: CSArraySegment(get: { {0} }, set: { v in {=0} = v })
+flags: hoist
 note: The part reads and writes the variable it was made from, because a Swift array is a value.
 [new ArraySegment(T[], int, int)]
 swift: CSArraySegment(get: { {0} }, set: { v in {=0} = v }, {1}, {2})
+flags: hoist
 note: The part reads and writes the variable it was made from, because a Swift array is a value.
 [ArraySegment.Count]
 swift: {this}.count

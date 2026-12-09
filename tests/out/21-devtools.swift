@@ -12,14 +12,16 @@ class Program {
         Program.nextId += 1
         let json: String = "{\"id\":\(Program.nextId),\"method\":\"\(method)\",\"params\":\(parameters)}"
         var bytes = [UInt8](json.data(using: String.Encoding.utf8, allowLossyConversion: true) ?? Data())
-        try CS.wait(Task<Void, Error> { [bytes] in try await Program.socket.send(CSArraySegment(get: { bytes }, set: { v in bytes = v }), WebSocketMessageType.text, true) })
+        let part = CSArraySegment(get: { bytes }, set: { v in bytes = v })
+        try CS.wait(Task<Void, Error> { [bytes] in try await Program.socket.send(part, WebSocketMessageType.text, true) })
     }
 
     private static func receive(_ waitMs: Int) throws -> String? {
         var buffer = [UInt8](repeating: 0, count: 65536)
         let message = MemoryStream()
         while true {
-            let pending: Task<WebSocketReceiveResult, Error> = Task<WebSocketReceiveResult, Error> { [buffer] in try await Program.socket.receive(CSArraySegment(get: { buffer }, set: { v in buffer = v })) }
+            let part = CSArraySegment(get: { buffer }, set: { v in buffer = v })
+            let pending: Task<WebSocketReceiveResult, Error> = Task<WebSocketReceiveResult, Error> { [buffer] in try await Program.socket.receive(part) }
             if try !CS.wait(pending, waitMs) {
                 return nil
             }

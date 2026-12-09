@@ -843,6 +843,13 @@ namespace Cs2Swift
             var result = new E(text, Tightness(template)) { Throws = e.Has("throws"), Async = e.Has("async"), Opt = e.Has("optional") || (symbol is IMethodSymbol or IPropertySymbol or IFieldSymbol && TypeOf(symbol) is { } rt2 && IsNullableValue(rt2)) };
             if (e.Has("optional") && TypeOf(symbol) is { IsValueType: true } vt && !IsNullableValue(vt))
                 result = new E(result.In(Coalesce + 1) + " ?? " + (DefaultValue(vt) ?? "nil"), Coalesce) { Throws = result.Throws, Async = result.Async };
+            // flags: hoist: made on a line of its own first, so that a Task can take it without copying the variables inside it.
+            if (e.Has("hoist") && fn != null && !result.Throws && !result.Async)
+            {
+                string temp = Temp("part");
+                Hoisted("let " + temp + " = " + result.S);
+                return new E(temp).Plus(parts.ToArray());
+            }
             return result.Plus(parts.ToArray());
         }
 

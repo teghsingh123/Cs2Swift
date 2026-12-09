@@ -98,10 +98,12 @@ class Program {
         //= try await socket.connect(address)
         try await socket.connect(address)
         var bytes = [UInt8](text.data(using: String.Encoding.utf8, allowLossyConversion: true) ?? Data())
-        try await socket.send(CSArraySegment(get: { bytes }, set: { v in bytes = v }), WebSocketMessageType.text, true)
+        let part = CSArraySegment(get: { bytes }, set: { v in bytes = v })
+        try await socket.send(part, WebSocketMessageType.text, true)
         var buffer = [UInt8](repeating: 0, count: 1024)
         //= set: { v in buffer = v }
-        let segment = CSArraySegment(get: { buffer }, set: { v in buffer = v })
+        let part2 = CSArraySegment(get: { buffer }, set: { v in buffer = v })
+        let segment = part2
         let got: WebSocketReceiveResult = try await socket.receive(segment)
         let answer: String = got.messageType == WebSocketMessageType.close ? "" : CS.decode(Array(buffer[0..<0 + got.count]), String.Encoding.utf8)
         if socket.state == WebSocketState.`open` {
@@ -147,7 +149,8 @@ class Program {
             print("Changed: \(e.message)")
         }
         var buffer = [UInt8](repeating: 0, count: 8)
-        let part = CSArraySegment(get: { buffer }, set: { v in buffer = v }, 2, 4)
+        let part2 = CSArraySegment(get: { buffer }, set: { v in buffer = v }, 2, 4)
+        let part = part2
         print("Segment: \(part.offset) \(part.count)")
         print("Socket: \(CS.str(ClientWebSocket().state))")
     }
