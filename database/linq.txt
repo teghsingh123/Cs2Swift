@@ -4,7 +4,7 @@
 namespace: System.Linq
 
 [Enumerable.Where(Func)]
-swift: {this}.filter({0})
+swift: CS.filter({this}, {0})
 note: LINQ runs at once in Swift. In C# it runs when the result is used, and again every time.
 [Enumerable.Select(Func)]
 swift: CS.select({this}, {0})

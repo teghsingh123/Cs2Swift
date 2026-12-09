@@ -19,7 +19,7 @@ class Program {
             CS.with(Person(), { $0.name = "Cid"; $0.age = 30; $0.city = "Rome" })
         ]
         //= n.filter(
-        print("\(CS.join(",", n.filter({ x in x > 2 }))) \(CS.join(",", CS.select(n, { x in x * 2 })))")
+        print("\(CS.join(",", CS.filter(n, { x in x > 2 }))) \(CS.join(",", CS.select(n, { x in x * 2 })))")
         print("\(CS.join(",", CS.orderBy(n, { x in x }).items)) \(CS.join(",", Array(CS.orderBy(n, { x in x }, descending: true).items.prefix(Swift.max(0, 2))))) \(CS.join(",", Array(n.dropFirst(Swift.max(0, 4)))))")
         try print("\(n.reduce(0, +)) \(CS.max(n, { x in x })) \(CS.min(n, { x in x })) \(CS.format(CS.average(n, { x in x }), "F2")) \(n.count) \(n.filter({ x in x % 2 == 0 }).count)")
         try print("\(CS.first(n)) \(CS.last(n)) \(CS.first(n, { x in x > 5 })) \(n.first(where: { x in x > 50 }) ?? 0) \(CS.str(n.contains(where: { x in x == 8 }))) \(CS.str(n.allSatisfy({ x in x > 0 }))) \(CS.str(!n.isEmpty))")
@@ -45,14 +45,14 @@ class Program {
         for q in query {
             print(q)
         }
-        let shapes: [(name: String, old: Bool)] = CS.select(people, { p in (name: p.name!, old: p.age > 26) }).filter({ x in x.old })
+        let shapes: [(name: String, old: Bool)] = CS.filter(CS.select(people, { p in (name: p.name!, old: p.age > 26) }), { x in x.old })
         print("\(shapes.count) \(shapes[0].name)")
         do {
             try print(String(CS.first([Int]())))
         } catch let e as InvalidOperationException {
             print(e.message)
         }
-        print("\(CS.str([1, 2, 3] == [1, 2, 3])) \(CS.distinct(CS.select(people, { p in p.city! }), { x in x }).count) \(Array("hello".unicodeScalars).filter({ c in c == "l" }).count) \(CS.join("", Array("hello".unicodeScalars).filter({ c in c != "l" })))")
+        print("\(CS.str([1, 2, 3] == [1, 2, 3])) \(CS.distinct(CS.select(people, { p in p.city! }), { x in x }).count) \(Array("hello".unicodeScalars).filter({ c in c == "l" }).count) \(CS.join("", CS.filter(Array("hello".unicodeScalars), { c in c != "l" })))")
         let mixed: [Any] = [1, "a", 2]
         print("\(CS.ofType(mixed, Int.self).reduce(0, +)) \(CS.orderBy(people, { p in p.age }, descending: true).items.first!.name ?? "") \(CS.chunk(n, 4).count)")
     }
@@ -71,6 +71,10 @@ enum CS {
     }
 
     static func join<S: Sequence>(_ separator: String, _ items: S) -> String { return items.map { CS.str($0) }.joined(separator: separator) }
+
+    /// Where, also with the place of each item: list.Where((x, i) => ...).
+    static func filter<S: Sequence>(_ list: S, _ f: (S.Element) throws -> Bool) rethrows -> [S.Element] { return try list.filter(f) }
+    static func filter<S: Sequence>(_ list: S, _ f: (S.Element, Int) throws -> Bool) rethrows -> [S.Element] { return try list.enumerated().filter { try f($0.element, $0.offset) }.map { $0.element } }
 
     static func select<T, R>(_ list: [T], _ f: (T) throws -> R) rethrows -> [R] { return try list.map(f) }
     static func select<T, R>(_ list: [T], _ f: (T, Int) throws -> R) rethrows -> [R] { return try list.enumerated().map { try f($0.element, $0.offset) } }

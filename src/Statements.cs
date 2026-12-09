@@ -697,7 +697,9 @@ namespace Cs2Swift
             {
                 string item = Temp("item");
                 Open2("for " + item + " in " + source);
-                Line((NeedsVar(s) ? "var " : "let ") + n + " = " + (IsNumber(info.ElementType) && IsNumber(s.Type) ? Number(new E(item), info.ElementType, s.Type, true).S : TypeName(Type(f.Expression)) == "[" + TypeName(s.Type) + "]" ? item : item + " as! " + TypeName(s.Type)));
+                // foreach (string a in list) where a can be null: String?, and a null item stays null.
+                if (IsOpt(s) && !IsNumber(s.Type) && !s.Type.IsValueType) Line((NeedsVar(s) ? "var " : "let ") + n + ": " + TypeName(s.Type, true) + " = " + item + " as! " + TypeName(s.Type, true));
+                else Line((NeedsVar(s) ? "var " : "let ") + n + " = " + (IsNumber(info.ElementType) && IsNumber(s.Type) ? Number(new E(item), info.ElementType, s.Type, true).S : TypeName(Type(f.Expression)) == "[" + TypeName(s.Type) + "]" ? item : item + " as! " + TypeName(s.Type)));
             }
             else if (IsOpt(s) && !(TypeName(Type(f.Expression) ?? s.Type) ?? "").EndsWith("?]"))
             {

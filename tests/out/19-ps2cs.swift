@@ -273,9 +273,9 @@ enum PS {
                 }
                 if !(i < args.count) { break }
                 let m: CSMatch = try CSRegex("^-([A-Za-z_]\\w*)(?::(.*))?$").match(args[i])
-                var hits: [String] = m.success ? plain.filter({ n in CS.compare(n, m.groups[1].value, StringComparison.ordinalIgnoreCase) == 0 }) : [String]()
+                var hits: [String] = m.success ? CS.filter(plain, { n in CS.compare(n, m.groups[1].value, StringComparison.ordinalIgnoreCase) == 0 }) : [String]()
                 if m.success && hits.count == 0 {
-                    hits = plain.filter({ n in CS.startsWith(n, m.groups[1].value, StringComparison.ordinalIgnoreCase) })
+                    hits = CS.filter(plain, { n in CS.startsWith(n, m.groups[1].value, StringComparison.ordinalIgnoreCase) })
                 }
                 if hits.count != 1 {
                     if m.success {
@@ -297,7 +297,7 @@ enum PS {
                 }
             }
         }
-        for n in names.filter({ n in !CS.endsWith(n, "?") && !r.has(n) }) {
+        for n in (CS.filter(names, { n in !CS.endsWith(n, "?") && !r.has(n) })) {
             if free.count == 0 {
                 break
             }
@@ -996,7 +996,7 @@ enum PS {
                         }
                     }
                     if recurse || depth > d.value {
-                        for sub in try CS.orderBy(CS.ofType(kids, DirectoryInfo.self).filter({ k in try k.attributes().intersection(FileAttributes.reparsePoint) == 0 && (force || k.attributes().intersection(FileAttributes.hidden) == 0) }), { k in k.name }, StringComparison.ordinalIgnoreCase, descending: true).items {
+                        for sub in try (CS.orderBy(CS.filter(CS.ofType(kids, DirectoryInfo.self), { k in try k.attributes().intersection(FileAttributes.reparsePoint) == 0 && (force || k.attributes().intersection(FileAttributes.hidden) == 0) }), { k in k.name }, StringComparison.ordinalIgnoreCase, descending: true).items) {
                             if depth < 0 || d.value < depth {
                                 dirs.append((key: sub, value: d.value + 1))
                             }
@@ -1087,7 +1087,7 @@ enum PS {
                             throw IOException("The folder \(d!.fullName) is not empty and -Recurse was not given.")
                         }
                         if force {
-                            for x in try CS.ofType(PS.getChildItem(d!.fullName, nil, nil, nil, true, false, false, true, -1, false, true), FileInfo.self).filter({ x in try x.isReadOnly() }) {
+                            for x in try (CS.filter(CS.ofType(PS.getChildItem(d!.fullName, nil, nil, nil, true, false, false, true, -1, false, true), FileInfo.self), { x in try x.isReadOnly() })) {
                                 try x.setReadOnly(false)
                             }
                         }
@@ -1290,7 +1290,7 @@ enum PS {
                 continue
             }
             let s: String = PS.str(n)
-            let hits: [CSProcess] = try all.filter({ p in try PS.like(p.processName, s) })
+            let hits: [CSProcess] = try CS.filter(all, { p in try PS.like(p.processName, s) })
             if hits.count == 0 && CS.indexOfAny(s, (["*", "?"] as [Unicode.Scalar])) < 0 {
                 try PS.fail(ArgumentException("Cannot find a process with the name \"\(s)\"."))
             }
@@ -1304,7 +1304,7 @@ enum PS {
     /// A comparison used as a value: true/false for one object, the matching elements for a list.
     static func compare(_ a: Any?, _ test: @escaping (Any?) throws -> Bool) throws -> Any {
         if a is CSItems && !(a is String) && !(a is CSMap) && !(a is XmlNode) {
-            return try PS.each(a).filter(test)
+            return try CS.filter(PS.each(a), test)
         }
         return try test(a)
     }
@@ -1774,7 +1774,7 @@ enum PS {
         }
         if index != nil {
             let all: [Any] = items
-            items = CS.select(CS.orderBy(index!.filter({ i in i >= 0 && i < all.count }), { i in i }).items, { i in all[i] })
+            items = CS.select(CS.orderBy(CS.filter(index!, { i in i >= 0 && i < all.count }), { i in i }).items, { i in all[i] })
         }
         var seen = Set<String>()
         let no: [CSRegex]? = try exclude == nil ? nil : CS.select(exclude!, { x in try PS.wildcard(PS.str(x)) })
@@ -2000,7 +2000,7 @@ enum PS {
             }
             let w: CSRegex = try PS.wildcard(name)
             if CS.plain(sample) != nil {
-                for n in try PS.propertyNames(sample).filter({ n in w.isMatch(n) && !r.contains(where: { x in x.name == n }) }) {
+                for n in try (CS.filter(PS.propertyNames(sample), { n in w.isMatch(n) && !r.contains(where: { x in x.name == n }) })) {
                     r.append(Prop(n, nil))
                 }
             }
@@ -2070,7 +2070,7 @@ enum PS {
     /// Lines of a table.
     static func table(_ items: [Any], _ columns: [Any]? = nil, _ continues: String? = nil, _ hideHeaders: Bool = false, _ groupBy: String? = nil) throws -> [String] {
         var items2: [String] = []
-        let rows: [Any] = items.filter({ o in CS.plain(o) != nil })
+        let rows: [Any] = CS.filter(items, { o in CS.plain(o) != nil })
         if rows.count == 0 {
             return items2
         }
@@ -2094,7 +2094,7 @@ enum PS {
         let cells: [[Any]] = try CS.select(rows, { r in try CS.select(cols, { c in try c.value(r) }) })
         let text: [[String]] = try CS.select(cells, { r in try CS.select(r, { v, i in try PS.cell(v, cols[i]) }) })
         let right: [Bool] = CS.select(cols, { (c: Prop, i: Int) -> Bool in
-            return c.right ?? (cells.contains(where: { r in CS.plain(r[i]) != nil }) && cells.filter({ r in CS.plain(r[i]) != nil }).allSatisfy({ r in CS.isPrimitive(CS.typeOf(r[i])) && !(r[i] is Bool) && !(r[i] is Unicode.Scalar) || r[i] is Decimal }))
+            return c.right ?? (cells.contains(where: { r in CS.plain(r[i]) != nil }) && CS.filter(cells, { r in CS.plain(r[i]) != nil }).allSatisfy({ r in CS.isPrimitive(CS.typeOf(r[i])) && !(r[i] is Bool) && !(r[i] is Unicode.Scalar) || r[i] is Decimal }))
         })
         let go: Bool = continues != nil && continues == PS.lastColumns && PS.lastWidths.count == cols.count
         let width: [Int] = try go ? PS.lastWidths : CS.select(cols, { c, i in try c.width > 0 ? c.width : Swift.max(CS.length(c.name), CS.max(text, { r in CS.length(r[i]) })) })
@@ -2128,7 +2128,7 @@ enum PS {
     /// Lines of "Name : value", one block per object.
     static func listLines(_ items: [Any], _ columns: [Any]? = nil) throws -> [String] {
         var items2: [String] = []
-        for o in items.filter({ x in CS.plain(x) != nil }) {
+        for o in (CS.filter(items, { x in CS.plain(x) != nil })) {
             if PS.isPlain(o) {
                 items2.append(PS.str(o))
                 continue
@@ -2314,6 +2314,10 @@ enum CS {
         while end, let c = u.last, out(c) { u.removeLast() }
         return String(u)
     }
+
+    /// Where, also with the place of each item: list.Where((x, i) => ...).
+    static func filter<S: Sequence>(_ list: S, _ f: (S.Element) throws -> Bool) rethrows -> [S.Element] { return try list.filter(f) }
+    static func filter<S: Sequence>(_ list: S, _ f: (S.Element, Int) throws -> Bool) rethrows -> [S.Element] { return try list.enumerated().filter { try f($0.element, $0.offset) }.map { $0.element } }
 
     static func compare(_ a: String?, _ b: String?, _ how: StringComparison) -> Int {
         guard let x = a else { return b == nil ? 0 : -1 }

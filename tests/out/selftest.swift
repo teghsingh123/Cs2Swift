@@ -5723,7 +5723,7 @@ enum Calls {
     }
 
     static func call1468(_ a0: [String], _ a1: @escaping (String) -> Bool) {
-        let r: [String] = a0.filter(a1)
+        let r: [String] = CS.filter(a0, a1)
     }
 
     static func call1469(_ a0: [String], _ a1: @escaping (String) -> Int) {
@@ -9479,6 +9479,10 @@ enum CS {
     }
 
     static func query(_ u: URL) -> String { return u.query.map { "?" + $0 } ?? "" }
+
+    /// Where, also with the place of each item: list.Where((x, i) => ...).
+    static func filter<S: Sequence>(_ list: S, _ f: (S.Element) throws -> Bool) rethrows -> [S.Element] { return try list.filter(f) }
+    static func filter<S: Sequence>(_ list: S, _ f: (S.Element, Int) throws -> Bool) rethrows -> [S.Element] { return try list.enumerated().filter { try f($0.element, $0.offset) }.map { $0.element } }
 
     static func select<T, R>(_ list: [T], _ f: (T) throws -> R) rethrows -> [R] { return try list.map(f) }
     static func select<T, R>(_ list: [T], _ f: (T, Int) throws -> R) rethrows -> [R] { return try list.enumerated().map { try f($0.element, $0.offset) } }

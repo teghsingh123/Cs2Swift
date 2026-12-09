@@ -88,6 +88,11 @@ static func groupBy<T, K: Hashable, V>(_ list: [T], _ key: (T) throws -> K, _ va
 static func select<T, R>(_ list: [T], _ f: (T) throws -> R) rethrows -> [R] { return try list.map(f) }
 static func select<T, R>(_ list: [T], _ f: (T, Int) throws -> R) rethrows -> [R] { return try list.enumerated().map { try f($0.element, $0.offset) } }
 
+//# filter
+/// Where, also with the place of each item: list.Where((x, i) => ...).
+static func filter<S: Sequence>(_ list: S, _ f: (S.Element) throws -> Bool) rethrows -> [S.Element] { return try list.filter(f) }
+static func filter<S: Sequence>(_ list: S, _ f: (S.Element, Int) throws -> Bool) rethrows -> [S.Element] { return try list.enumerated().filter { try f($0.element, $0.offset) }.map { $0.element } }
+
 //# toDictionary
 static func toDictionary<T, K: Hashable, V>(_ list: [T], _ key: (T) throws -> K, _ value: (T) throws -> V) throws -> [K: V] {
     var all = [K: V]()
