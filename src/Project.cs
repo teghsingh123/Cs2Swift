@@ -49,6 +49,8 @@ namespace Cs2Swift
             File.WriteAllText(Path.Combine(folder, "Sources", "Converted.swift"), r.Code, new UTF8Encoding(false));
             string icons = Path.Combine(folder, "Sources", "Assets.xcassets", "AppIcon.appiconset");
             Directory.CreateDirectory(icons);
+            // Updating a project without choosing an icon keeps the one it has.
+            if (picture == null && File.Exists(Path.Combine(icons, "icon.png"))) return new List<string>();
             using (var full = Square(picture, name))
             using (var m = new MemoryStream())
             {

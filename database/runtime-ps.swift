@@ -723,6 +723,8 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
         let key = CS.plain(key)
         let map = o as? CSMap
         if PS.isList(key) && !(map?.has(key) ?? false) { return try PS.each(key).map { try PS.index(o, $0) as Any } }
+        // $m.Groups["name"] or $m.Groups[1]: a group by its name or number.
+        if let g = o as? CSGroups { if let k = key as? String, Int(k) == nil { return g[k] }; return g[try CSReflect.int(key)] }
         if let d = o as? OrderedDictionary, let at = key as? Int { return at >= 0 && at < d.count ? d.at(at) : nil }
         if let d = map { return key == nil ? nil : d.lookUp(key) }
         if let s = o as? String {

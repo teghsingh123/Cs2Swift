@@ -12,6 +12,9 @@ enum Program {
         let verbose: Bool = try PS.`true`(given["Verbose"])
         let movie: Any = PSObj(["Title", "Night Train", "Year", 1999, "Tags", ["drama", "rail"]])
         try PS.set(movie, "Year", 2001)
+        // A regex group by name, read by name, as $m.Groups["full"].Value does.
+        let m1: CSMatch = try CSRegex("^https://(?:a\\.cc/(?<full>api/(?<rest>\\w+))|b\\.cc/(?<full>api/(?<rest>\\w+)))$").match("https://b.cc/api/xyz")
+        try print("\(PS.str(PS.get(PS.index(m1.groups, "full"), "Value"))) \(PS.str(PS.get(PS.index(m1.groups, "rest"), "Value"))) \(PS.str(PS.get(PS.index(m1.groups, 0), "Success")))")
         for item in PS.each(movie) {
             _ = try PS.addMember(item, "NoteProperty", "Rating", 7.5, false)
         }
@@ -483,6 +486,8 @@ enum PS {
             let key = CS.plain(key)
             let map = o as? CSMap
             if PS.isList(key) && !(map?.has(key) ?? false) { return try PS.each(key).map { try PS.index(o, $0) as Any } }
+            // $m.Groups["name"] or $m.Groups[1]: a group by its name or number.
+            if let g = o as? CSGroups { if let k = key as? String, Int(k) == nil { return g[k] }; return g[try CSReflect.int(key)] }
             if let d = o as? OrderedDictionary, let at = key as? Int { return at >= 0 && at < d.count ? d.at(at) : nil }
             if let d = map { return key == nil ? nil : d.lookUp(key) }
             if let s = o as? String {
@@ -2737,6 +2742,14 @@ enum CS {
         return out
     }
 
+    /// From one position up to another, without the last one.
+    static func slice(_ s: String, _ from: Int, _ to: Int) -> String {
+        let u = s.unicodeScalars
+        precondition(from >= 0 && to >= from, "Position out of range")
+        let a = u.index(u.startIndex, offsetBy: from)
+        return String(u[a..<u.index(a, offsetBy: to - from)])
+    }
+
     /// Swift writes 1e+16 and 1.0, C# 1E+16 and 1.
     static func shortest(_ text: String, _ limit: Int) -> String {
         if text == "nan" { return "NaN" }
@@ -2757,14 +2770,6 @@ enum CS {
         if point <= 0 { return minus + "0." + String(repeating: "0", count: -point) + digits }
         if digits.count <= point { return minus + digits + String(repeating: "0", count: point - digits.count) }
         return minus + digits.prefix(point) + "." + digits.dropFirst(point)
-    }
-
-    /// From one position up to another, without the last one.
-    static func slice(_ s: String, _ from: Int, _ to: Int) -> String {
-        let u = s.unicodeScalars
-        precondition(from >= 0 && to >= from, "Position out of range")
-        let a = u.index(u.startIndex, offsetBy: from)
-        return String(u[a..<u.index(a, offsetBy: to - from)])
     }
 
     static func double(_ d: Decimal) -> Double { return NSDecimalNumber(decimal: d).doubleValue }
@@ -3173,6 +3178,105 @@ class Hashtable: CSMap {
     func copy() -> Hashtable { return Hashtable(self, ignoreCase: ignoreCase) }
 }
 
+class CSMatch: CSCapture {
+    let groups: CSGroups
+    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int, _ aliases: [String: [String]] = [:]) {
+        groups = CSGroups(result, text, count, aliases)
+        super.init(result?.range ?? NSRange(location: NSNotFound, length: 0), text)
+    }
+}
+
+class CSRegex: CustomStringConvertible {
+    private let regex: NSRegularExpression
+    private let pattern: String
+    /// C# lets two groups have one name, and names with _; Apple's regex does not. Each name lists its groups here.
+    private var aliases = [String: [String]]()
+    init(_ pattern: String, _ options: RegexOptions = []) throws {
+        self.pattern = pattern
+        var o: NSRegularExpression.Options = []
+        if options.contains(.ignoreCase) { o.insert(.caseInsensitive) }
+        if options.contains(.multiline) { o.insert(.anchorsMatchLines) }
+        if options.contains(.singleline) { o.insert(.dotMatchesLineSeparators) }
+        if options.contains(.ignorePatternWhitespace) { o.insert(.allowCommentsAndWhitespace) }
+        var given = pattern as NSString
+        let find = try! NSRegularExpression(pattern: "(?<!\\\\)\\(\\?<([A-Za-z_]\\w*)>")
+        let found = find.matches(in: pattern, range: NSRange(location: 0, length: given.length))
+        // Apple's names are letters and digits only, so every named group gets one of its own: csg1, csg2...
+        var renames = [(NSRange, String)]()
+        for (i, r) in found.enumerated() {
+            let name = given.substring(with: r.range(at: 1)), own = "csg" + String(i + 1)
+            aliases[name, default: []].append(own)
+            renames.append((r.range(at: 1), own))
+        }
+        for (range, to) in renames.reversed() { given = given.replacingCharacters(in: range, with: to) as NSString }
+        do { regex = try NSRegularExpression(pattern: given as String, options: o) } catch { throw ArgumentException("Invalid pattern '" + pattern + "'.") }
+    }
+    var description: String { return pattern }
+    private func all(_ text: String) -> [NSTextCheckingResult] { return regex.matches(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)) }
+    func isMatch(_ text: String) -> Bool { return regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)) != nil }
+    func matches(_ text: String) -> [CSMatch] { return all(text).map { CSMatch($0, text, regex.numberOfCaptureGroups, aliases) } }
+    func match(_ text: String) -> CSMatch {
+        return CSMatch(regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)), text, regex.numberOfCaptureGroups, aliases)
+    }
+    /// Starts looking at a position. ^ and (?<=...) still see the text before it.
+    func match(_ text: String, from start: Int) -> CSMatch {
+        let (all, skip) = ((text as NSString).length, CS.slice(text, 0, start).utf16.count)
+        return CSMatch(regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: NSRange(location: skip, length: all - skip)), text, regex.numberOfCaptureGroups, aliases)
+    }
+    /// The numbers of the groups without a name, then the names.
+    var groupNames: [String] {
+        let find = try! NSRegularExpression(pattern: "\\(\\?<([A-Za-z_]\\w*)>")
+        let names = find.matches(in: pattern, range: NSRange(location: 0, length: (pattern as NSString).length)).map { (pattern as NSString).substring(with: $0.range(at: 1)) }
+        var unique = [String]()
+        for n in names where !unique.contains(n) { unique.append(n) }
+        return (0...Swift.max(0, regex.numberOfCaptureGroups - names.count)).map { String($0) } + unique
+    }
+    func replace(_ text: String, _ change: (CSMatch) throws -> String) rethrows -> String {
+        let ns = text as NSString
+        var (out, at) = ("", 0)
+        for r in all(text) {
+            out += ns.substring(with: NSRange(location: at, length: r.range.location - at))
+            out += try change(CSMatch(r, text, regex.numberOfCaptureGroups, aliases))
+            at = r.range.location + r.range.length
+        }
+        return out + ns.substring(from: at)
+    }
+    /// $1, ${name}, $& and $$ mean the same as in C#.
+    func replace(_ text: String, _ with: String) -> String {
+        let f = Array(with)
+        return replace(text) { m in
+            var (out, i) = ("", 0)
+            while i < f.count {
+                guard f[i] == "$", i + 1 < f.count else { out.append(f[i]); i += 1; continue }
+                if f[i + 1] == "$" { out += "$"; i += 2; continue }
+                if f[i + 1] == "&" { out += m.value; i += 2; continue }
+                if f[i + 1] == "{", let end = f[i...].firstIndex(of: "}") {
+                    let name = String(f[(i + 2)..<end])
+                    out += Int(name).map { m.groups[$0].value } ?? m.groups[name].value
+                    i = end + 1
+                    continue
+                }
+                var n = i + 1
+                while n < f.count, f[n].isNumber, let g = Int(String(f[(i + 1)...n])), g < m.groups.count { n += 1 }
+                if n == i + 1 { out += "$"; i += 1; continue }
+                out += m.groups[Int(String(f[(i + 1)..<n]))!].value
+                i = n
+            }
+            return out
+        }
+    }
+    func split(_ text: String, _ count: Int = 0) -> [String] {
+        let ns = text as NSString
+        var (parts, at) = ([String](), 0)
+        for (n, m) in matches(text).enumerated() where count <= 0 || n < count - 1 {
+            parts.append(ns.substring(with: NSRange(location: at, length: m.start - at)))
+            for g in 1..<Swift.max(1, m.groups.count) where m.groups[g].success { parts.append(m.groups[g].value) }
+            at = m.start + (m.value as NSString).length
+        }
+        return parts + [ns.substring(from: at)]
+    }
+}
+
 enum ConsoleColor: Int, CSEnum {
     case black, darkBlue, darkGreen, darkCyan, darkRed, darkMagenta, darkYellow, gray, darkGray, blue, green, cyan, red, magenta, yellow, white
     var description: String {
@@ -3482,105 +3586,6 @@ final class CSAsyncResult: CSDynamic, @unchecked Sendable {
     var isCompleted: Bool { lock.lock(); defer { lock.unlock() }; return done }
     func finish() { lock.lock(); done = true; lock.unlock() }
     func csGet(_ n: String) -> Any?? { return n == "iscompleted" ? .some(isCompleted) : nil }
-}
-
-class CSMatch: CSCapture {
-    let groups: CSGroups
-    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int, _ aliases: [String: [String]] = [:]) {
-        groups = CSGroups(result, text, count, aliases)
-        super.init(result?.range ?? NSRange(location: NSNotFound, length: 0), text)
-    }
-}
-
-class CSRegex: CustomStringConvertible {
-    private let regex: NSRegularExpression
-    private let pattern: String
-    /// C# lets two groups have one name, and names with _; Apple's regex does not. Each name lists its groups here.
-    private var aliases = [String: [String]]()
-    init(_ pattern: String, _ options: RegexOptions = []) throws {
-        self.pattern = pattern
-        var o: NSRegularExpression.Options = []
-        if options.contains(.ignoreCase) { o.insert(.caseInsensitive) }
-        if options.contains(.multiline) { o.insert(.anchorsMatchLines) }
-        if options.contains(.singleline) { o.insert(.dotMatchesLineSeparators) }
-        if options.contains(.ignorePatternWhitespace) { o.insert(.allowCommentsAndWhitespace) }
-        var given = pattern as NSString
-        let find = try! NSRegularExpression(pattern: "(?<!\\\\)\\(\\?<([A-Za-z_]\\w*)>")
-        let found = find.matches(in: pattern, range: NSRange(location: 0, length: given.length))
-        // Apple's names are letters and digits only, so every named group gets one of its own: csg1, csg2...
-        var renames = [(NSRange, String)]()
-        for (i, r) in found.enumerated() {
-            let name = given.substring(with: r.range(at: 1)), own = "csg" + String(i + 1)
-            aliases[name, default: []].append(own)
-            renames.append((r.range(at: 1), own))
-        }
-        for (range, to) in renames.reversed() { given = given.replacingCharacters(in: range, with: to) as NSString }
-        do { regex = try NSRegularExpression(pattern: given as String, options: o) } catch { throw ArgumentException("Invalid pattern '" + pattern + "'.") }
-    }
-    var description: String { return pattern }
-    private func all(_ text: String) -> [NSTextCheckingResult] { return regex.matches(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)) }
-    func isMatch(_ text: String) -> Bool { return regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)) != nil }
-    func matches(_ text: String) -> [CSMatch] { return all(text).map { CSMatch($0, text, regex.numberOfCaptureGroups, aliases) } }
-    func match(_ text: String) -> CSMatch {
-        return CSMatch(regex.firstMatch(in: text, options: [], range: NSRange(location: 0, length: (text as NSString).length)), text, regex.numberOfCaptureGroups, aliases)
-    }
-    /// Starts looking at a position. ^ and (?<=...) still see the text before it.
-    func match(_ text: String, from start: Int) -> CSMatch {
-        let (all, skip) = ((text as NSString).length, CS.slice(text, 0, start).utf16.count)
-        return CSMatch(regex.firstMatch(in: text, options: [.withTransparentBounds, .withoutAnchoringBounds], range: NSRange(location: skip, length: all - skip)), text, regex.numberOfCaptureGroups, aliases)
-    }
-    /// The numbers of the groups without a name, then the names.
-    var groupNames: [String] {
-        let find = try! NSRegularExpression(pattern: "\\(\\?<([A-Za-z_]\\w*)>")
-        let names = find.matches(in: pattern, range: NSRange(location: 0, length: (pattern as NSString).length)).map { (pattern as NSString).substring(with: $0.range(at: 1)) }
-        var unique = [String]()
-        for n in names where !unique.contains(n) { unique.append(n) }
-        return (0...Swift.max(0, regex.numberOfCaptureGroups - names.count)).map { String($0) } + unique
-    }
-    func replace(_ text: String, _ change: (CSMatch) throws -> String) rethrows -> String {
-        let ns = text as NSString
-        var (out, at) = ("", 0)
-        for r in all(text) {
-            out += ns.substring(with: NSRange(location: at, length: r.range.location - at))
-            out += try change(CSMatch(r, text, regex.numberOfCaptureGroups, aliases))
-            at = r.range.location + r.range.length
-        }
-        return out + ns.substring(from: at)
-    }
-    /// $1, ${name}, $& and $$ mean the same as in C#.
-    func replace(_ text: String, _ with: String) -> String {
-        let f = Array(with)
-        return replace(text) { m in
-            var (out, i) = ("", 0)
-            while i < f.count {
-                guard f[i] == "$", i + 1 < f.count else { out.append(f[i]); i += 1; continue }
-                if f[i + 1] == "$" { out += "$"; i += 2; continue }
-                if f[i + 1] == "&" { out += m.value; i += 2; continue }
-                if f[i + 1] == "{", let end = f[i...].firstIndex(of: "}") {
-                    let name = String(f[(i + 2)..<end])
-                    out += Int(name).map { m.groups[$0].value } ?? m.groups[name].value
-                    i = end + 1
-                    continue
-                }
-                var n = i + 1
-                while n < f.count, f[n].isNumber, let g = Int(String(f[(i + 1)...n])), g < m.groups.count { n += 1 }
-                if n == i + 1 { out += "$"; i += 1; continue }
-                out += m.groups[Int(String(f[(i + 1)..<n]))!].value
-                i = n
-            }
-            return out
-        }
-    }
-    func split(_ text: String, _ count: Int = 0) -> [String] {
-        let ns = text as NSString
-        var (parts, at) = ([String](), 0)
-        for (n, m) in matches(text).enumerated() where count <= 0 || n < count - 1 {
-            parts.append(ns.substring(with: NSRange(location: at, length: m.start - at)))
-            for g in 1..<Swift.max(1, m.groups.count) where m.groups[g].success { parts.append(m.groups[g].value) }
-            at = m.start + (m.value as NSString).length
-        }
-        return parts + [ns.substring(from: at)]
-    }
 }
 
 enum StringComparison { case currentCulture, currentCultureIgnoreCase, invariantCulture, invariantCultureIgnoreCase, ordinal, ordinalIgnoreCase }
@@ -4192,6 +4197,20 @@ class XmlCDataSection: XmlNode { override var outerXml: String { return "<![CDAT
 
 class NullReferenceException: Exception, @unchecked Sendable {
     override var standardMessage: String { return "Object reference not set to an instance of an object." }
+}
+
+class CSGroups {
+    private let result: NSTextCheckingResult?, text: String
+    let count: Int
+    private let aliases: [String: [String]]
+    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int, _ aliases: [String: [String]] = [:]) { (self.result, self.text, self.count, self.aliases) = (result, text, result == nil ? 1 : count + 1, aliases) }
+    private let none = NSRange(location: NSNotFound, length: 0)
+    subscript(_ i: Int) -> CSCapture { return CSCapture(i >= 0 && i < count ? result?.range(at: i) ?? none : none, text) }
+    subscript(_ name: String) -> CSCapture { if let i = Int(name) { return self[i] };
+        // Of groups with the same name, the one that matched, as in C#.
+        for n in aliases[name] ?? [name] { if let r = result?.range(withName: n), r.location != NSNotFound { return CSCapture(r, text) } }
+        return CSCapture(none, text)
+    }
 }
 
 class OrderedDictionary: Hashtable {
@@ -4823,6 +4842,19 @@ struct IPAddress: Hashable, CustomStringConvertible {
         a = found; return true
     }
     var description: String { return text }
+}
+
+class CSCapture: CustomStringConvertible {
+    let success: Bool, value: String, index: Int, start: Int
+    init(_ range: NSRange, _ text: String) {
+        success = range.location != NSNotFound
+        let ns = text as NSString
+        value = success ? ns.substring(with: range) : ""
+        start = success ? range.location : 0
+        index = success ? ns.substring(to: range.location).unicodeScalars.count : 0
+    }
+    var length: Int { return value.unicodeScalars.count }
+    var description: String { return value }
 }
 
 protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
@@ -5502,33 +5534,6 @@ struct CSBrush: CustomStringConvertible, Hashable {
 
 class OperationCanceledException: Exception, @unchecked Sendable {
     override var standardMessage: String { return "The operation was canceled." }
-}
-
-class CSCapture: CustomStringConvertible {
-    let success: Bool, value: String, index: Int, start: Int
-    init(_ range: NSRange, _ text: String) {
-        success = range.location != NSNotFound
-        let ns = text as NSString
-        value = success ? ns.substring(with: range) : ""
-        start = success ? range.location : 0
-        index = success ? ns.substring(to: range.location).unicodeScalars.count : 0
-    }
-    var length: Int { return value.unicodeScalars.count }
-    var description: String { return value }
-}
-
-class CSGroups {
-    private let result: NSTextCheckingResult?, text: String
-    let count: Int
-    private let aliases: [String: [String]]
-    init(_ result: NSTextCheckingResult?, _ text: String, _ count: Int, _ aliases: [String: [String]] = [:]) { (self.result, self.text, self.count, self.aliases) = (result, text, result == nil ? 1 : count + 1, aliases) }
-    private let none = NSRange(location: NSNotFound, length: 0)
-    subscript(_ i: Int) -> CSCapture { return CSCapture(i >= 0 && i < count ? result?.range(at: i) ?? none : none, text) }
-    subscript(_ name: String) -> CSCapture { if let i = Int(name) { return self[i] };
-        // Of groups with the same name, the one that matched, as in C#.
-        for n in aliases[name] ?? [name] { if let r = result?.range(withName: n), r.location != NSNotFound { return CSCapture(r, text) } }
-        return CSCapture(none, text)
-    }
 }
 
 /// An array with two dimensions: new int[3, 4].

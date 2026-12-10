@@ -121,11 +121,12 @@ namespace Cs2Swift
         void Build()
         {
             if (!Ready()) return;
-            using (var d = new SaveFileDialog { Title = "Name and place of the project folder", Filter = "Project folder|*", FileName = BaseName() + "-iPhone", OverwritePrompt = false })
+            string folder = ProjectFolder();
+            if (folder == null) return;
+            bool update = File.Exists(Path.Combine(folder, "project.yml"));
             {
-                if (d.ShowDialog(this) != DialogResult.OK) return;
                 string icon = null;
-                var answer = MessageBox.Show(this, "Do you want to give the app an icon (.ico file)?", "Icon", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                var answer = MessageBox.Show(this, update ? "Give the app a new icon (.ico file)? No keeps the one it has." : "Do you want to give the app an icon (.ico file)?", "Icon", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (answer == DialogResult.Cancel) return;
                 if (answer == DialogResult.Yes)
                     using (var o = new OpenFileDialog { Title = "Choose an icon", Filter = "Icons|*.ico" })
@@ -133,10 +134,54 @@ namespace Cs2Swift
                         if (o.ShowDialog(this) != DialogResult.OK) return;
                         icon = o.FileName;
                     }
-                var errors = IPhoneProject.Write(home, last, d.FileName, BaseName(), icon);
+                var errors = IPhoneProject.Write(home, last, folder, BaseName(), icon);
                 if (errors.Count > 0) { MessageBox.Show(this, string.Join("\n", errors.Take(12)), "cs2swift"); return; }
-                Send(d.FileName);
+                Remember(folder);
+                Send(folder);
             }
+        }
+
+        /// <summary>
+        /// The project folder: the one made last time for this file, if wanted, or one chosen. Choosing an
+        /// existing project folder updates it; choosing any other folder makes "name-iPhone" inside it.
+        /// </summary>
+        string ProjectFolder()
+        {
+            string before = Remembered();
+            if (before != null && File.Exists(Path.Combine(before, "project.yml")))
+            {
+                var a = MessageBox.Show(this, "Update the iPhone project made last time?\n\n" + before + "\n\nNo: choose another folder.", "cs2swift", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (a == DialogResult.Cancel) return null;
+                if (a == DialogResult.Yes) return before;
+            }
+            using var d = new FolderBrowserDialog
+            {
+                Description = "Choose the project folder to update, or the folder to make a new one in",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                SelectedPath = before != null ? Path.GetDirectoryName(before) : Path.GetDirectoryName(file ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop) + "\\x"),
+            };
+            if (d.ShowDialog(this) != DialogResult.OK) return null;
+            string chosen = d.SelectedPath;
+            if (File.Exists(Path.Combine(chosen, "project.yml")) || !Directory.Exists(chosen) || !Directory.EnumerateFileSystemEntries(chosen).Any()) return chosen;
+            return Path.Combine(chosen, BaseName() + "-iPhone");
+        }
+
+        // Which project folder each .cs file went to, in %APPDATA%\Cs2Swift\projects.txt: "file|folder" lines.
+        static string ProjectsFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cs2Swift", "projects.txt");
+        string Remembered()
+        {
+            if (file == null || !File.Exists(ProjectsFile)) return null;
+            return File.ReadAllLines(ProjectsFile).Select(l => l.Split('|')).Where(p => p.Length == 2 && string.Equals(p[0], Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase)).Select(p => p[1]).LastOrDefault();
+        }
+        void Remember(string folder)
+        {
+            if (file == null) return;
+            string key = Path.GetFullPath(file);
+            var lines = File.Exists(ProjectsFile) ? File.ReadAllLines(ProjectsFile).Where(l => !l.StartsWith(key + "|", StringComparison.OrdinalIgnoreCase)).ToList() : new System.Collections.Generic.List<string>();
+            lines.Add(key + "|" + folder);
+            Directory.CreateDirectory(Path.GetDirectoryName(ProjectsFile));
+            File.WriteAllLines(ProjectsFile, lines);
         }
 
         /// <summary>Sends the project to GitHub and starts the build: the first time it asks for the repository, then it remembers it.</summary>

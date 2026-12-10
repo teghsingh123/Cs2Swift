@@ -24,6 +24,9 @@ public static class Program
         bool verbose = PS.True(given["Verbose"]);
         object movie = new PSObj("Title", "Night Train", "Year", 1999, "Tags", new object[] { "drama", "rail" });
         PS.Set(movie, "Year", 2001);
+        // A regex group by name, read by name, as $m.Groups["full"].Value does.
+        var m1 = Regex.Match("https://b.cc/api/xyz", @"^https://(?:a\.cc/(?<full>api/(?<rest>\w+))|b\.cc/(?<full>api/(?<rest>\w+)))$");
+        Console.WriteLine(PS.Str(PS.Get(PS.Index(m1.Groups, "full"), "Value")) + " " + PS.Str(PS.Get(PS.Index(m1.Groups, "rest"), "Value")) + " " + PS.Str(PS.Get(PS.Index(m1.Groups, 0), "Success")));
         foreach (object item in PS.Each(movie))
         {
             PS.AddMember(item, "NoteProperty", "Rating", 7.5, false);
