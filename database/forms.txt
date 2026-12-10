@@ -116,8 +116,7 @@ default: MessageBoxIcon.none
 # ---- the program ----
 
 [Application.Run(Form)]
-swift: CSScreen.show({0})
-note: The form is shown and the code after this line runs at once. In C# it runs after the window is closed.
+swift: CSScreen.run({0})
 [Application.EnableVisualStyles]
 [Application.SetCompatibleTextRenderingDefault]
 [Application.DoEvents]
@@ -282,9 +281,8 @@ swift: CSForm()
 [Form.Show()]
 swift: CSScreen.open({this})
 [Form.ShowDialog()]
-swift: CSScreen.open({this})
+swift: CSScreen.dialog({this})
 flags: exits
-note: The form opens on top and the code goes on at once. In C# it waits until the form is closed, so the result is always None in Swift.
 [Form.Close]
 swift: CSScreen.close({this})
 [Form.DialogResult]

@@ -4094,7 +4094,7 @@ enum Calls {
     }
 
     static func call1054(_ a0: CSForm) {
-        CSScreen.show(a0)
+        CSScreen.run(a0)
     }
 
     static func call1055() {
@@ -4542,7 +4542,7 @@ enum Calls {
     }
 
     static func call1166(_ me: CSForm) {
-        CSScreen.open(me)
+        CSScreen.dialog(me)
     }
 
     static func call1167(_ me: CSForm) {
@@ -10855,8 +10855,35 @@ class CSScreen: ObservableObject {
         onMain { if !shared.forms.contains(where: { $0 === form }) { shared.forms.append(form) } }
         return .none
     }
+
+    // The program runs off the main thread, so ShowDialog and Application.Run can wait for the form to close, as in C#.
+    private static let lock = NSLock()
+    private static var waiting = [ObjectIdentifier: DispatchSemaphore]()
+    static func isWaiting(_ form: CSForm) -> Bool { lock.lock(); defer { lock.unlock() }; return waiting[ObjectIdentifier(form)] != nil }
+    private static func wait(_ form: CSForm, _ put: (CSForm) -> Void) {
+        let done = DispatchSemaphore(value: 0)
+        lock.lock(); waiting[ObjectIdentifier(form)] = done; lock.unlock()
+        put(form)
+        done.wait()
+    }
+    /// Form.ShowDialog: on top of the others, and back with its result once it is closed.
+    @discardableResult static func dialog(_ form: CSForm) -> DialogResult {
+        if Thread.isMainThread { return open(form) }
+        form.dialogResult = .none
+        wait(form) { _ = open($0) }
+        return form.dialogResult == .none ? .cancel : form.dialogResult
+    }
+    /// Application.Run: the form, and back once it is closed.
+    static func run(_ form: CSForm) {
+        if Thread.isMainThread { show(form); return }
+        wait(form) { show($0) }
+    }
     /// The last form can close too: what the program prints is shown again.
-    static func close(_ form: CSForm) { onMain { shared.forms.removeAll { $0 === form } } }
+    static func close(_ form: CSForm) {
+        onMain { shared.forms.removeAll { $0 === form } }
+        lock.lock(); let done = waiting.removeValue(forKey: ObjectIdentifier(form)); lock.unlock()
+        done?.signal()
+    }
     @discardableResult static func message(_ text: String, _ title: String = "") -> DialogResult {
         // Also in the printed text, so it is still there after OK.
         print(title.isEmpty ? text : title + ": " + text)
@@ -11025,7 +11052,8 @@ enum SpecialFolder { case desktop, desktopDirectory, myDocuments, personal, appl
 
 class CSForm: CSControl {
     var load = [EventHandler]()
-    var dialogResult = DialogResult.none
+    /// As in C#: giving a dialog a result closes it.
+    var dialogResult = DialogResult.none { didSet { if dialogResult != .none && CSScreen.isWaiting(self) { CSScreen.close(self) } } }
     private var loaded = false
     func onLoad(_ e: EventArgs) throws { for h in load { try h(self, e) } }
     func appear() {
@@ -11175,7 +11203,7 @@ extension CSControl: CSDynamic {
         }
         switch n {
         case "show": if let f = self as? CSForm { CSScreen.open(f) } else { show() }; return .some(nil)
-        case "showdialog": if let f = self as? CSForm { return .some(CSScreen.open(f)) }; return nil
+        case "showdialog": if let f = self as? CSForm { return .some(CSScreen.dialog(f)) }; return nil
         case "close": if let f = self as? CSForm { CSScreen.close(f) }; return .some(nil)
         case "hide": hide(); return .some(nil)
         case "focus", "select", "activate", "bringtofront": return .some(focus())
@@ -12393,7 +12421,23 @@ enum CSXaml {
     static func dismiss(_ window: CSXamlNode) {
         DispatchQueue.main.async { shown.removeValue(forKey: ObjectIdentifier(window))?.dismiss(animated: true) }
     }
+    private static let lock = NSLock()
+    private static var waiting = [ObjectIdentifier: DispatchSemaphore]()
+    /// The program runs off the main thread, so it can wait here until the window is gone (Close, a swipe down, or Close() in the code).
+    static func showDialog(_ window: CSXamlNode) {
+        if Thread.isMainThread { present(window); return }
+        let done = DispatchSemaphore(value: 0)
+        lock.lock(); waiting[ObjectIdentifier(window)] = done; lock.unlock()
+        present(window)
+        done.wait()
+    }
+    static func closed(_ window: CSXamlNode) {
+        DispatchQueue.main.async { shown.removeValue(forKey: ObjectIdentifier(window)) }
+        lock.lock(); let done = waiting.removeValue(forKey: ObjectIdentifier(window)); lock.unlock()
+        done?.signal()
+    }
     #else
+    static func showDialog(_ window: CSXamlNode) { }
     /// Only an iPhone shows the window; elsewhere the program goes on without it.
     static func present(_ window: CSXamlNode) { }
     static func dismiss(_ window: CSXamlNode) { }
@@ -12594,9 +12638,9 @@ final class CSXamlNode: CSDynamic, CustomStringConvertible {
         case "stop": player.pause(); player.seek(to: .zero); props["isplaying"] = false; return .some(nil)
         case "close" where kind == "MediaElement": player.replaceCurrentItem(with: nil); return .some(nil)
         #endif
-        case "showdialog", "show":
-            CSXaml.present(self)
-            return .some(n == "showdialog" ? (nil as Any?) : nil)
+        case "show": CSXaml.present(self); return .some(nil)
+        // As in C#, the code goes on once the window is closed.
+        case "showdialog": CSXaml.showDialog(self); return .some(true as Any?)
         case "close", "hide": CSXaml.dismiss(self); return .some(nil)
         default: return nil
         }
@@ -13300,6 +13344,7 @@ struct CSXamlScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { close() } } }
         }
+        .onDisappear { CSXaml.closed(window) }
     }
 }
 
@@ -13398,7 +13443,7 @@ struct CSFormView: View {
             .background(form.backColor?.color ?? Color(.systemBackground))
             .navigationTitle(form.text)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { if canClose { Button("Close") { CSScreen.close(form) } } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { if canClose || CSScreen.isWaiting(form) { Button("Close") { CSScreen.close(form) } } } }
         }
         .onAppear { form.appear() }
     }

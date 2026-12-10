@@ -3513,7 +3513,23 @@ enum CSXaml {
     static func dismiss(_ window: CSXamlNode) {
         DispatchQueue.main.async { shown.removeValue(forKey: ObjectIdentifier(window))?.dismiss(animated: true) }
     }
+    private static let lock = NSLock()
+    private static var waiting = [ObjectIdentifier: DispatchSemaphore]()
+    /// The program runs off the main thread, so it can wait here until the window is gone (Close, a swipe down, or Close() in the code).
+    static func showDialog(_ window: CSXamlNode) {
+        if Thread.isMainThread { present(window); return }
+        let done = DispatchSemaphore(value: 0)
+        lock.lock(); waiting[ObjectIdentifier(window)] = done; lock.unlock()
+        present(window)
+        done.wait()
+    }
+    static func closed(_ window: CSXamlNode) {
+        DispatchQueue.main.async { shown.removeValue(forKey: ObjectIdentifier(window)) }
+        lock.lock(); let done = waiting.removeValue(forKey: ObjectIdentifier(window)); lock.unlock()
+        done?.signal()
+    }
     #else
+    static func showDialog(_ window: CSXamlNode) { }
     /// Only an iPhone shows the window; elsewhere the program goes on without it.
     static func present(_ window: CSXamlNode) { }
     static func dismiss(_ window: CSXamlNode) { }
@@ -5425,9 +5441,9 @@ final class CSXamlNode: CSDynamic, CustomStringConvertible {
         case "stop": player.pause(); player.seek(to: .zero); props["isplaying"] = false; return .some(nil)
         case "close" where kind == "MediaElement": player.replaceCurrentItem(with: nil); return .some(nil)
         #endif
-        case "showdialog", "show":
-            CSXaml.present(self)
-            return .some(n == "showdialog" ? (nil as Any?) : nil)
+        case "show": CSXaml.present(self); return .some(nil)
+        // As in C#, the code goes on once the window is closed.
+        case "showdialog": CSXaml.showDialog(self); return .some(true as Any?)
         case "close", "hide": CSXaml.dismiss(self); return .some(nil)
         default: return nil
         }
@@ -5449,6 +5465,7 @@ struct CSXamlScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { close() } } }
         }
+        .onDisappear { CSXaml.closed(window) }
     }
 }
 

@@ -63,6 +63,6 @@ static class Program
     static void Main()
     {
         Application.EnableVisualStyles();
-        Application.Run(new MainForm());                           //= CSScreen.show(
+        Application.Run(new MainForm());                           //= CSScreen.run(
     }
 }
