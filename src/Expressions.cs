@@ -113,6 +113,8 @@ namespace Cs2Swift
         {
             var x = Conv(e);
             CopyNote(e, target);
+            // From a static field with "!" that may still be empty: the local starts as null in C#, so it must be optional.
+            if (!x.Opt && IsBang(Sym(Bare(e))) && target is ILocalSymbol && IsSource(target) && !IsOpt(target) && !(TypeOf(target)?.IsValueType ?? false)) { MarkNull(target); return x; }
             if (!x.Opt || target == null || IsOpt(target)) return x;
             if (IsSource(target) && !(TypeOf(target)?.IsValueType ?? false) && (IsNull(e) || !KnownNotNull(e))) { MarkNull(target); return x; }
             return Unwrap(x);
@@ -584,6 +586,7 @@ namespace Cs2Swift
                 var left = v.Expression is MemberAccessExpressionSyntax ma ? Unresolved(ma.Name, ma.Expression) : Unresolved(v.Expression, null);
                 return Fail(v, OneLine(v.Expression.ToString()), v.Parent is ExpressionStatementSyntax ? null : compilation.GetSpecialType(SpecialType.System_Object));
             }
+            if (ArrayCopyByName(v, m) is { } copy) return copy;
             var x = Call(v, m);
             if (!TaskResult(m.ReturnType, out var r) || awaited || m.MethodKind == MethodKind.DelegateInvoke && x.S.StartsWith("Task")) return x;
             bool ready = m.Name == "FromResult" && m.ContainingType.Name == "Task";
@@ -594,6 +597,35 @@ namespace Cs2Swift
                 .Distinct(SymbolEqualityComparer.Default).Select(sy => LocalName(sy)).Where(n => n != "self").ToList();
             string list = copied.Count > 0 ? "[" + string.Join(", ", copied) + "] in " : "";
             return new E("Task<" + (r == null ? "Void" : TypeName(r)) + ", Error> { " + list + (x.Throws ? "try " : "") + (x.Async ? "await " : "") + x.S + " }");
+        }
+
+        /// <summary>
+        /// Ps2Cs writes [Array]::Copy(a, i, b, j, n) as PS.CallStatic(typeof(Array), "Copy", ...). A Swift array is a value,
+        /// so copying by name could not fill b: this copies into the variable itself, and gives null as the C# does.
+        /// </summary>
+        E ArrayCopyByName(InvocationExpressionSyntax v, IMethodSymbol m)
+        {
+            if (fn == null || m.Name != "CallStatic" || m.ContainingType?.Name != "PS") return null;
+            var a = v.ArgumentList.Arguments;
+            if (a.Count != 7 && a.Count != 5) return null;
+            if (a[0].Expression is not TypeOfExpressionSyntax t || Model(t).GetTypeInfo(t.Type).Type?.ToDisplayString() != "System.Array") return null;
+            if (Model(v).GetConstantValue(a[1].Expression).Value as string != "Copy") return null;
+            bool full = a.Count == 7;
+            var dest = a[full ? 4 : 3].Expression;
+            if (Type(dest) is not IArrayTypeSymbol at || Sym(dest) is not (ILocalSymbol or IFieldSymbol)) return null;
+            var from = a[2].Expression;
+            var parts = new List<E>();
+            string Use(E x) { parts.Add(x); return x.S; }
+            string Int(ExpressionSyntax e) => Type(e)?.SpecialType == SpecialType.System_Int32 ? Use(Unwrap(Val(e))) : "(try PS.to(" + Use(Val(e)) + ") as Int)";
+            string source = SymbolEqualityComparer.Default.Equals(Type(from), at) ? Use(Unwrap(Val(from))) : "(try PS.to(" + Use(Val(from)) + ") as " + TypeName(at) + ")";
+            var to = Val(dest);
+            parts.Add(to);
+            string target = "&" + to.S + (to.Opt ? "!" : "");
+            string call = full
+                ? "try CS.copyItems(" + source + ", " + Int(a[3].Expression) + ", " + target + ", " + Int(a[5].Expression) + ", " + Int(a[6].Expression) + ")"
+                : "try CS.copyItems(" + source + ", 0, " + target + ", 0, " + Int(a[4].Expression) + ")";
+            Hoisted(call);
+            return Nothing().Plus(parts.ToArray());
         }
 
         E Call(InvocationExpressionSyntax v, IMethodSymbol m)

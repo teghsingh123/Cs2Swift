@@ -1212,7 +1212,8 @@ import CommonCrypto
 enum CSMediaDownload {
     struct Failure: Error { let message: String; init(_ m: String) { message = m } }
     final class Options {
-        var headers = [String: String]()
+        // As yt-dlp does, a browser's user agent unless one is given: some servers turn away the app's own.
+        var headers = ["User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"]
         var threads = 4
         var retries = 10
         var timeout = 30.0

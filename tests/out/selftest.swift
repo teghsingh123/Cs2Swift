@@ -10923,14 +10923,27 @@ class CSTimer {
     var tick = [EventHandler]()
     var interval = 100 { didSet { if enabled { stop(); start() } } }
     private var timer: Timer?
-    var enabled: Bool { get { return timer != nil } set { if newValue { start() } else { stop() } } }
+    private var running = false
+    var enabled: Bool { get { return running } set { if newValue { start() } else { stop() } } }
+    /// It ticks on the main thread, as a window timer does in C#, also when the program that starts it runs on another.
+    private func onMain(_ work: @escaping () -> Void) { if Thread.isMainThread { work() } else { DispatchQueue.main.async(execute: work) } }
     func start() {
-        if timer != nil { return }
-        timer = Timer.scheduledTimer(withTimeInterval: Double(interval) / 1000, repeats: true) { _ in
-            do { for h in self.tick { try h(self, EventArgs()) } } catch { CSScreen.message(CS.exception(error).message, "Error") }
+        if running { return }
+        running = true
+        let every = Double(interval) / 1000
+        onMain {
+            guard self.running, self.timer == nil else { return }
+            let t = Timer(timeInterval: every, repeats: true) { _ in
+                do { for h in self.tick { try h(self, EventArgs()) } } catch { CSScreen.message(CS.exception(error).message, "Error") }
+            }
+            RunLoop.main.add(t, forMode: .common)
+            self.timer = t
         }
     }
-    func stop() { timer?.invalidate(); timer = nil }
+    func stop() {
+        running = false
+        onMain { self.timer?.invalidate(); self.timer = nil }
+    }
 }
 
 typealias EventHandler = (Any?, EventArgs) throws -> Void
@@ -12513,6 +12526,20 @@ final class CSXamlNode: CSDynamic, CustomStringConvertible {
     var changed: (() -> Void)?
     #if canImport(AVFoundation)
     lazy var player = AVPlayer()
+    private var watching: NSKeyValueObservation?
+    private var ended: NSObjectProtocol?
+    /// MediaOpened, MediaFailed and MediaEnded, on the main thread as WPF does.
+    private func watch(_ item: AVPlayerItem) {
+        watching = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            let status = item.status
+            DispatchQueue.main.async {
+                if status == .readyToPlay { self?.raise("mediaopened") }
+                if status == .failed { self?.raise("mediafailed") }
+            }
+        }
+        if let e = ended { NotificationCenter.default.removeObserver(e) }
+        ended = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in self?.raise("mediaended") }
+    }
     #endif
 
     init(_ kind: String) {
@@ -12630,7 +12657,9 @@ final class CSXamlNode: CSDynamic, CustomStringConvertible {
         case "source":
             let s = CS.str(v)
             if let url = s.contains("://") ? URL(string: s) : URL(fileURLWithPath: s) {
-                player.replaceCurrentItem(with: AVPlayerItem(url: url))
+                let item = AVPlayerItem(url: url)
+                watch(item)
+                player.replaceCurrentItem(with: item)
                 player.volume = Float(number("volume"))
             }
         #endif
@@ -13382,7 +13411,8 @@ struct CSXamlScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { close() } } }
         }
-        .onDisappear { CSXaml.closed(window) }
+        .onAppear { window.raise("loaded") }
+        .onDisappear { window.raise("closing"); window.raise("closed"); CSXaml.closed(window) }
     }
 }
 
@@ -13526,7 +13556,8 @@ import CommonCrypto
 enum CSMediaDownload {
     struct Failure: Error { let message: String; init(_ m: String) { message = m } }
     final class Options {
-        var headers = [String: String]()
+        // As yt-dlp does, a browser's user agent unless one is given: some servers turn away the app's own.
+        var headers = ["User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"]
         var threads = 4
         var retries = 10
         var timeout = 30.0
