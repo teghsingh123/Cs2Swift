@@ -245,6 +245,19 @@ enum CSPrograms {
 
     /// Runs a program and gives its output, its errors and its exit code.
     static func run(_ file: String, _ args: [String], _ input: String) throws -> (out: String, err: String, code: Int) {
+        let r = try inside(file, args, input)
+        if r.code != 0 { failed(file, args, r) }
+        return r
+    }
+    /// A program that fails also writes why to programs.txt in Documents (File Sharing): a program that hides its errors still leaves them there.
+    private static func failed(_ file: String, _ args: [String], _ r: (out: String, err: String, code: Int)) {
+        guard let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let log = folder.appendingPathComponent("programs.txt")
+        let text = "--- " + ISO8601DateFormatter().string(from: Date()) + "  " + file + " " + args.joined(separator: " ") + "\nexit code " + String(r.code) + "\n" + r.err + (r.err.hasSuffix("\n") || r.err.isEmpty ? "" : "\n") + String(r.out.suffix(2000)) + "\n"
+        if !FileManager.default.fileExists(atPath: log.path) { FileManager.default.createFile(atPath: log.path, contents: nil) }
+        if let h = try? FileHandle(forWritingTo: log) { h.seekToEndOfFile(); h.write(Data(text.utf8)); try? h.close() }
+    }
+    private static func inside(_ file: String, _ args: [String], _ input: String) throws -> (out: String, err: String, code: Int) {
         let n = ((file as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
         if isAddress(file) { open(file); return ("", "", 0) }
         switch n {
