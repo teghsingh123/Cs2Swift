@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct App15realisticApp: App {
@@ -35,7 +36,18 @@ final class CSOutput: ObservableObject {
     fileprivate var line = ""
     fileprivate let typed = DispatchSemaphore(value: 0)
 
+    /// Everything shown is also written to output.txt, which iTunes and Apple Devices show under File Sharing.
+    static let log: FileHandle? = {
+        guard let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return nil }
+        let file = folder.appendingPathComponent("output.txt")
+        FileManager.default.createFile(atPath: file.path, contents: nil)
+        return try? FileHandle(forWritingTo: file)
+    }()
+    private static let writing = DispatchQueue(label: "output.txt")
+    static func write(_ s: String) { writing.async { try? log?.write(contentsOf: Data(s.utf8)) } }
+
     func send(_ s: String) {
+        CSOutput.write(s + "\n")
         text += s + "\n"
         line = s
         waiting = false
@@ -46,6 +58,7 @@ final class CSOutput: ObservableObject {
 func print(_ items: Any..., separator: String = " ", terminator: String = "\n") {
     let s = items.map { String(describing: $0) }.joined(separator: separator) + terminator
     Swift.print(s, terminator: "")
+    CSOutput.write(s)
     let clear = "\u{1B}[2J"
     DispatchQueue.main.async {
         if s.hasPrefix(clear) { CSOutput.shared.text = String(s.dropFirst(clear.count)) } else { CSOutput.shared.text += s }
@@ -63,6 +76,7 @@ func readLine(strippingNewline: Bool = true) -> String? {
 struct CSOutputView: View {
     @ObservedObject private var output = CSOutput.shared
     @State private var answer = ""
+    @State private var copied = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -72,12 +86,16 @@ struct CSOutputView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(output.text).font(.system(.body, design: .monospaced)).textSelection(.enabled)
                         if output.finished { Text("The program has finished.").font(.footnote).foregroundColor(.secondary) }
+                        if !output.text.isEmpty {
+                            Button(copied ? "Copied" : "Copy all text") { UIPasteboard.general.string = output.text; copied = true }
+                                .font(.footnote)
+                        }
                         Color.clear.frame(height: 1).id("end")
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
                 }
-                .onChange(of: output.text) { _ in scroll.scrollTo("end") }
+                .onChange(of: output.text) { _ in scroll.scrollTo("end"); copied = false }
             }
             if output.waiting {
                 HStack {
