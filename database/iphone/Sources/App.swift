@@ -21,6 +21,20 @@ private var started = false
 @MainActor private func start() async {
     if started { return }
     started = true
+    // An iPhone app starts in /, where it cannot write. As on Windows, the program starts in a folder of its own:
+    // Documents (shown in iTunes and Apple Devices under File Sharing), and TEMP and LOCALAPPDATA point inside the app.
+    let files = FileManager.default
+    if let documents = files.urls(for: .documentDirectory, in: .userDomainMask).first {
+        files.changeCurrentDirectoryPath(documents.path)
+        setenv("USERPROFILE", documents.path, 0)
+    }
+    setenv("TEMP", NSTemporaryDirectory(), 0)
+    setenv("TMP", NSTemporaryDirectory(), 0)
+    if let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+        try? files.createDirectory(at: support, withIntermediateDirectories: true)
+        setenv("LOCALAPPDATA", support.path, 0)
+        setenv("APPDATA", support.path, 0)
+    }
     // Not on the main thread, so that the screen keeps working while the program waits.
     await Task.detached {
         do {
