@@ -803,6 +803,43 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
         return full.count > 1 && full.hasSuffix("/") ? String(full.dropLast()) : full
     }
 
+//% PS.Sort ps2cs
+    /// Sort-Object.
+    static func sort(_ items: [Any], _ props: [Any]?, _ descending: Bool = false, _ unique: Bool = false, _ caseSensitive: Bool = false, _ top: Int = -1, _ bottom: Int = -1) throws -> [Any] {
+        let list: [Any] = CS.filter(items, { o in CS.plain(o) != nil })
+        let keys: [Prop] = try props == nil ? ([Prop("", { o in o })] as [Prop]) : PS.props(props, list.first)
+        // As Sort-Object does: a key that fails, such as {[int]$_.resolution} on "1080p", counts as empty instead of stopping the program.
+        let rows: [(o: Any, k: [Any])] = CS.select(list, { o in (o: o, k: CS.select(keys, { p in ((try? p.value(o)) ?? nil) as Any })) })
+        let cmp: (Any?, Any?) throws -> Int = { (a: Any?, b: Any?) throws -> Int in
+            var a = a
+            var b = b
+            if try CS.plain(a) != nil && CS.plain(b) != nil && CS.typeOf(a!) != CS.typeOf(b!) && !(CS.plain(PS.number(a)) != nil && CS.plain(PS.number(b)) != nil && !(a is String) && !(b is String)) || a is CSMap || CS.plain(a) != nil && !(a is any Comparable) {
+                a = PS.str(a)
+                b = PS.str(b)
+            }
+            return try PS.compareValues(a, b, caseSensitive)
+        }
+        let compare: ([Any], [Any]) throws -> Int = { (x: [Any], y: [Any]) throws -> Int in
+            for i in 0..<keys.count {
+                let c: Int = try cmp(x[i], y[i])
+                if c != 0 {
+                    return keys[i].descending ?? descending ? -c : c
+                }
+            }
+            return 0
+        }
+        var sorted: [(r: (o: Any, k: [Any]), i: Int)] = CS.select(rows, { r, i in (r: r, i: i) })
+        try CS.sort(&sorted, by: { (a: (r: (o: Any, k: [Any]), i: Int), b: (r: (o: Any, k: [Any]), i: Int)) throws -> Int in
+            let c: Int = try compare(a.r.k, b.r.k)
+            return c != 0 ? c : CS.order(a.i, b.i)
+        })
+        if unique {
+            sorted = try CS.filter(sorted, { r, i in try i == 0 || compare(sorted[i - 1].r.k, r.r.k) != 0 })
+        }
+        let result: [Any] = CS.select(sorted, { r in r.r.o })
+        return top >= 0 ? Array(result.prefix(Swift.max(0, top))) : bottom >= 0 ? Array(result.dropFirst(Swift.max(0, Swift.max(0, sorted.count - bottom)))) : result
+    }
+
 //% PS.Items ps2cs
     /// The files and folders that paths (with wildcards) refer to. A missing plain path is an error.
     static func items(_ path: Any?, _ literal: Bool = false) throws -> [FileSystemInfo] {
