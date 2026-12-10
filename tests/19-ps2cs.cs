@@ -27,6 +27,11 @@ public static class Program
         // A regex group by name, read by name, as $m.Groups["full"].Value does.
         var m1 = Regex.Match("https://b.cc/api/xyz", @"^https://(?:a\.cc/(?<full>api/(?<rest>\w+))|b\.cc/(?<full>api/(?<rest>\w+)))$");
         Console.WriteLine(PS.Str(PS.Get(PS.Index(m1.Groups, "full"), "Value")) + " " + PS.Str(PS.Get(PS.Index(m1.Groups, "rest"), "Value")) + " " + PS.Str(PS.Get(PS.Index(m1.Groups, 0), "Success")));
+        // Query text built item by item, as $q = [Web.HttpUtility]::ParseQueryString(''); $q["a"] = 1 does.
+        System.Collections.Specialized.NameValueCollection q1 = System.Web.HttpUtility.ParseQueryString(string.Empty);
+        PS.SetIndex(q1, "a", 1);
+        PS.SetIndex(q1, "b", "x y");
+        Console.WriteLine(PS.Str(q1) + " " + PS.Str(PS.Index(q1, "a")));
         foreach (object item in PS.Each(movie))
         {
             PS.AddMember(item, "NoteProperty", "Rating", 7.5, false);

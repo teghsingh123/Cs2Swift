@@ -10241,7 +10241,7 @@ class OrderedDictionary: Hashtable {
 }
 
 /// Names with text, such as headers. A name can be there more than once, and capitals do not matter.
-class NameValueCollection: CustomStringConvertible {
+class NameValueCollection: CustomStringConvertible, CSDynamic {
     private var all = [(name: String, values: [String])]()
     private func find(_ name: String) -> Int? { return all.firstIndex { $0.name.lowercased() == name.lowercased() } }
     var count: Int { return all.count }
@@ -10256,6 +10256,29 @@ class NameValueCollection: CustomStringConvertible {
     func add(_ name: String, _ value: String) { if let i = find(name) { all[i].values.append(value) } else { all.append((name: name, values: [value])) } }
     func remove(_ name: String) { if let i = find(name) { all.remove(at: i) } }
     func clear() { all = [] }
+    // By name, for PowerShell: $q["name"] = value, $q.Add(...), $q.ToString().
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "count": return .some(count)
+        case "allkeys", "keys": return .some(allKeys)
+        default: return nil
+        }
+    }
+    func csCall(_ n: String, _ a: [Any?]) throws -> Any?? {
+        func text(_ i: Int) -> String { return i < a.count ? CS.str(a[i]) : "" }
+        switch (n, a.count) {
+        case ("get_item", 1): return .some(self[text(0)])
+        case ("set_item", 2): self[text(0)] = a[1] == nil ? nil : text(1); return .some(nil)
+        case ("add", 2): add(text(0), text(1)); return .some(nil)
+        case ("set", 2): self[text(0)] = text(1); return .some(nil)
+        case ("get", 1): return .some(self[text(0)])
+        case ("remove", 1): remove(text(0)); return .some(nil)
+        case ("clear", 0): clear(); return .some(nil)
+        case ("tostring", 0): return .some(description)
+        default: return nil
+        }
+    }
+    var csNames: [String] { return ["Count", "AllKeys"] }
     /// As the part of a web address after the question mark.
     var description: String {
         func code(_ s: String) -> String { return CS.urlEncode(s).replacingOccurrences(of: "%20", with: "+") }
@@ -12735,6 +12758,24 @@ struct CSScreenView: View {
     }
 }
 
+/// An object whose properties and methods can be found by name while the app runs, as PowerShell does with .NET objects.
+/// Names arrive in lower case.
+protocol CSDynamic: AnyObject {
+    /// nil: there is no such property. .some(nil): the property is null.
+    func csGet(_ name: String) -> Any??
+    /// false: there is no such property, or it cannot be changed.
+    func csSet(_ name: String, _ value: Any?) throws -> Bool
+    /// nil: there is no such method.
+    func csCall(_ name: String, _ args: [Any?]) throws -> Any??
+    /// The names of the properties worth showing.
+    var csNames: [String] { get }
+}
+extension CSDynamic {
+    func csSet(_ name: String, _ value: Any?) throws -> Bool { return false }
+    func csCall(_ name: String, _ args: [Any?]) throws -> Any?? { return nil }
+    var csNames: [String] { return [] }
+}
+
 /// Text to sort by, with its own rules.
 struct CSTextKey: Comparable {
     let text: String, how: StringComparison
@@ -12826,24 +12867,6 @@ extension CSEnum {
         throw ArgumentException("Requested value '" + text + "' was not found in " + String(describing: Self.self) + ".")
     }
     var csNumber: Int { return rawValue }
-}
-
-/// An object whose properties and methods can be found by name while the app runs, as PowerShell does with .NET objects.
-/// Names arrive in lower case.
-protocol CSDynamic: AnyObject {
-    /// nil: there is no such property. .some(nil): the property is null.
-    func csGet(_ name: String) -> Any??
-    /// false: there is no such property, or it cannot be changed.
-    func csSet(_ name: String, _ value: Any?) throws -> Bool
-    /// nil: there is no such method.
-    func csCall(_ name: String, _ args: [Any?]) throws -> Any??
-    /// The names of the properties worth showing.
-    var csNames: [String] { get }
-}
-extension CSDynamic {
-    func csSet(_ name: String, _ value: Any?) throws -> Bool { return false }
-    func csCall(_ name: String, _ args: [Any?]) throws -> Any?? { return nil }
-    var csNames: [String] { return [] }
 }
 
 /// One WebSocket to the in-app browser: what the program sends goes to the browser, its answers wait here.

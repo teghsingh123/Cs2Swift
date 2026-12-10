@@ -15,6 +15,11 @@ enum Program {
         // A regex group by name, read by name, as $m.Groups["full"].Value does.
         let m1: CSMatch = try CSRegex("^https://(?:a\\.cc/(?<full>api/(?<rest>\\w+))|b\\.cc/(?<full>api/(?<rest>\\w+)))$").match("https://b.cc/api/xyz")
         try print("\(PS.str(PS.get(PS.index(m1.groups, "full"), "Value"))) \(PS.str(PS.get(PS.index(m1.groups, "rest"), "Value"))) \(PS.str(PS.get(PS.index(m1.groups, 0), "Success")))")
+        // Query text built item by item, as $q = [Web.HttpUtility]::ParseQueryString(''); $q["a"] = 1 does.
+        var q1: NameValueCollection = CS.parseQuery("")
+        try PS.setIndex(&q1, "a", 1)
+        try PS.setIndex(&q1, "b", "x y")
+        try print("\(PS.str(q1)) \(PS.str(PS.index(q1, "a")))")
         for item in PS.each(movie) {
             _ = try PS.addMember(item, "NoteProperty", "Rating", 7.5, false)
         }
@@ -2276,6 +2281,15 @@ extension Prop: CSDynamic {
 // ---------------------------------------------------------------------------
 
 enum CS {
+    static func parseQuery(_ text: String) -> NameValueCollection {
+        let all = NameValueCollection()
+        func plain(_ s: String) -> String { return CS.urlDecode(s.replacingOccurrences(of: "+", with: " ")) }
+        for part in (text.hasPrefix("?") ? String(text.dropFirst()) : text).components(separatedBy: "&") where part != "" {
+            if let i = part.firstIndex(of: "=") { all.add(plain(String(part[..<i])), plain(String(part[part.index(after: i)...]))) } else { all.add("", plain(part)) }
+        }
+        return all
+    }
+
     static func padRight(_ s: String, _ width: Int, _ with: Unicode.Scalar = " ") -> String { return s + String(repeating: String(with), count: Swift.max(0, width - CS.length(s))) }
 
     /// The value without any optionals around it.
@@ -2749,6 +2763,12 @@ enum CS {
         let a = u.index(u.startIndex, offsetBy: from)
         return String(u[a..<u.index(a, offsetBy: to - from)])
     }
+
+    static func urlEncode(_ text: String) -> String {
+        return text.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~")) ?? text
+    }
+
+    static func urlDecode(_ text: String) -> String { return text.removingPercentEncoding ?? text }
 
     /// Swift writes 1e+16 and 1.0, C# 1E+16 and 1.
     static func shortest(_ text: String, _ limit: Int) -> String {
@@ -3274,6 +3294,52 @@ class CSRegex: CustomStringConvertible {
             at = m.start + (m.value as NSString).length
         }
         return parts + [ns.substring(from: at)]
+    }
+}
+
+/// Names with text, such as headers. A name can be there more than once, and capitals do not matter.
+class NameValueCollection: CustomStringConvertible, CSDynamic {
+    private var all = [(name: String, values: [String])]()
+    private func find(_ name: String) -> Int? { return all.firstIndex { $0.name.lowercased() == name.lowercased() } }
+    var count: Int { return all.count }
+    var allKeys: [String] { return all.map { $0.name } }
+    subscript(_ name: String) -> String? {
+        get { return find(name).map { all[$0].values.joined(separator: ",") } }
+        set {
+            let list = newValue.map { [$0] } ?? []
+            if let i = find(name) { all[i].values = list } else { all.append((name: name, values: list)) }
+        }
+    }
+    func add(_ name: String, _ value: String) { if let i = find(name) { all[i].values.append(value) } else { all.append((name: name, values: [value])) } }
+    func remove(_ name: String) { if let i = find(name) { all.remove(at: i) } }
+    func clear() { all = [] }
+    // By name, for PowerShell: $q["name"] = value, $q.Add(...), $q.ToString().
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "count": return .some(count)
+        case "allkeys", "keys": return .some(allKeys)
+        default: return nil
+        }
+    }
+    func csCall(_ n: String, _ a: [Any?]) throws -> Any?? {
+        func text(_ i: Int) -> String { return i < a.count ? CS.str(a[i]) : "" }
+        switch (n, a.count) {
+        case ("get_item", 1): return .some(self[text(0)])
+        case ("set_item", 2): self[text(0)] = a[1] == nil ? nil : text(1); return .some(nil)
+        case ("add", 2): add(text(0), text(1)); return .some(nil)
+        case ("set", 2): self[text(0)] = text(1); return .some(nil)
+        case ("get", 1): return .some(self[text(0)])
+        case ("remove", 1): remove(text(0)); return .some(nil)
+        case ("clear", 0): clear(); return .some(nil)
+        case ("tostring", 0): return .some(description)
+        default: return nil
+        }
+    }
+    var csNames: [String] { return ["Count", "AllKeys"] }
+    /// As the part of a web address after the question mark.
+    var description: String {
+        func code(_ s: String) -> String { return CS.urlEncode(s).replacingOccurrences(of: "%20", with: "+") }
+        return all.flatMap { item in item.values.map { code(item.name) + "=" + code($0) } }.joined(separator: "&")
     }
 }
 

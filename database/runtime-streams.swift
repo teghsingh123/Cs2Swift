@@ -216,7 +216,7 @@ class DirectoryInfo: FileSystemInfo {
 
 //## NameValueCollection
 /// Names with text, such as headers. A name can be there more than once, and capitals do not matter.
-class NameValueCollection: CustomStringConvertible {
+class NameValueCollection: CustomStringConvertible, CSDynamic {
     private var all = [(name: String, values: [String])]()
     private func find(_ name: String) -> Int? { return all.firstIndex { $0.name.lowercased() == name.lowercased() } }
     var count: Int { return all.count }
@@ -231,6 +231,29 @@ class NameValueCollection: CustomStringConvertible {
     func add(_ name: String, _ value: String) { if let i = find(name) { all[i].values.append(value) } else { all.append((name: name, values: [value])) } }
     func remove(_ name: String) { if let i = find(name) { all.remove(at: i) } }
     func clear() { all = [] }
+    // By name, for PowerShell: $q["name"] = value, $q.Add(...), $q.ToString().
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "count": return .some(count)
+        case "allkeys", "keys": return .some(allKeys)
+        default: return nil
+        }
+    }
+    func csCall(_ n: String, _ a: [Any?]) throws -> Any?? {
+        func text(_ i: Int) -> String { return i < a.count ? CS.str(a[i]) : "" }
+        switch (n, a.count) {
+        case ("get_item", 1): return .some(self[text(0)])
+        case ("set_item", 2): self[text(0)] = a[1] == nil ? nil : text(1); return .some(nil)
+        case ("add", 2): add(text(0), text(1)); return .some(nil)
+        case ("set", 2): self[text(0)] = text(1); return .some(nil)
+        case ("get", 1): return .some(self[text(0)])
+        case ("remove", 1): remove(text(0)); return .some(nil)
+        case ("clear", 0): clear(); return .some(nil)
+        case ("tostring", 0): return .some(description)
+        default: return nil
+        }
+    }
+    var csNames: [String] { return ["Count", "AllKeys"] }
     /// As the part of a web address after the question mark.
     var description: String {
         func code(_ s: String) -> String { return CS.urlEncode(s).replacingOccurrences(of: "%20", with: "+") }
