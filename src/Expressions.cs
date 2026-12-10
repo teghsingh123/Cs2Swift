@@ -19,6 +19,8 @@ namespace Cs2Swift
             public string S;
             public int P = Primary;
             public bool Throws, Async, Opt, Literal;
+            /// <summary>A static field declared with ! (no starting value): in "\( )" Swift shows it as Optional(...).</summary>
+            public bool Bang;
             public E(string s, int p = Primary) { S = s; P = p; }
             public E With(string s, int p = Primary, bool? opt = null) => new(s, p) { Throws = Throws, Async = Async, Opt = opt ?? Opt };
             public E Plus(params E[] others) { foreach (var o in others.Where(o => o != null)) { Throws |= o.Throws; Async |= o.Async; } return this; }
@@ -273,8 +275,8 @@ namespace Cs2Swift
                 case ParenthesizedExpressionSyntax p: return Expr(p.Expression);
                 case LiteralExpressionSyntax l: return Literal(l);
                 case InterpolatedStringExpressionSyntax i: return Interpolated(i);
-                case IdentifierNameSyntax or GenericNameSyntax: return Name(e, null, null);
-                case MemberAccessExpressionSyntax m: return Member(m);
+                case IdentifierNameSyntax or GenericNameSyntax: { var r = Name(e, null, null); r.Bang = IsBang(Sym(e)); return r; }
+                case MemberAccessExpressionSyntax m: { var r = Member(m); r.Bang = IsBang(Sym(e)); return r; }
                 case ThisExpressionSyntax: return new E("self");
                 case BaseExpressionSyntax: return new E("super");
                 case PredefinedTypeSyntax or NullableTypeSyntax or ArrayTypeSyntax or QualifiedNameSyntax or AliasQualifiedNameSyntax: return new E(TypeName(Type(e) ?? Sym(e) as ITypeSymbol));
@@ -366,6 +368,7 @@ namespace Cs2Swift
         /// <summary>The value as text, the way C# shows it: 1.0 as "1", true as "True", null as "".</summary>
         E Str(E x, ITypeSymbol t)
         {
+            if (x.Bang && !x.Opt) x = x.With(x.S, x.P, true);
             if (t?.SpecialType == SpecialType.System_String) return x.Opt ? x.With(x.In(Coalesce + 1) + " ?? \"\"", Coalesce, false) : x;
             if (!x.Opt && t != null && plainText.Contains(t.SpecialType)) return x.With("String(" + x.S + ")");
             if (!x.Opt && t?.SpecialType == SpecialType.System_Char) return x.With(x.Literal ? x.S : "String(" + x.S + ")");
@@ -375,6 +378,7 @@ namespace Cs2Swift
         /// <summary>The same for inside "\( )".</summary>
         string Part(E x, ITypeSymbol t)
         {
+            if (x.Bang && !x.Opt) x = x.With(x.S, x.P, true);
             if (!x.Opt && t != null && (plainText.Contains(t.SpecialType) || t.SpecialType == SpecialType.System_Char)) return "\\(" + x.S + ")";
             return "\\(" + Str(x, t).S + ")";
         }

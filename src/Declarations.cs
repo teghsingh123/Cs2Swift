@@ -542,6 +542,20 @@ namespace Cs2Swift
             Line((access != "" ? access : set) + (s.IsStatic ? "static " : "") + (constant ? "let " : "var ") + MemberName(s) + ": " + TypeName(t, opt) + bang + value);
         }
 
+        /// <summary>Whether Field gave it a "!": static, no starting value, and none by default.</summary>
+        bool IsBang(ISymbol s)
+        {
+            if (s is not (IFieldSymbol { IsConst: false } or IPropertySymbol) || !s.IsStatic || !IsSource(s) || IsOpt(s)) return false;
+            var t = TypeOf(s);
+            if (t == null || DefaultValue(t) != null) return false;
+            foreach (var r in s.DeclaringSyntaxReferences)
+            {
+                var n = r.GetSyntax();
+                if (n is VariableDeclaratorSyntax { Initializer: not null } || n is PropertyDeclarationSyntax { Initializer: not null }) return false;
+            }
+            return true;
+        }
+
         bool Overrides(ISymbol s) => s is IMethodSymbol { OverriddenMethod: not null } m && (IsSource(m.OverriddenMethod) || OverrideName(m) != null) || s is IPropertySymbol { OverriddenProperty: not null } p && IsSource(p.OverriddenProperty);
         string Front(ISymbol s) => Access(s) + (s.IsStatic ? "static " : "") + (Overrides(s) ? "override " : "");
 

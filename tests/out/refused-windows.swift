@@ -738,6 +738,7 @@ enum CSPrograms {
     /// curl, done with URLSession: -X, -H, -d, --data-raw, --data-binary, -o, -A, -u, -I, -i, -L, -s, -k, -m and the address.
     static func curl(_ args: [String]) throws -> (out: String, err: String, code: Int) {
         var method: String? = nil, headers = [(String, String)](), body: Data? = nil, output: String? = nil, address: String? = nil
+        var writeOut: String? = nil
         var head = false, include = false, fail = false, timeout = 60.0, i = 0
         func next() -> String { i += 1; return i < args.count ? args[i] : "" }
         while i < args.count {
@@ -761,13 +762,15 @@ enum CSPrograms {
             case "-i", "--include": include = true
             case "-f", "--fail", "--fail-with-body": fail = true
             // --doh-url: an app uses the DNS of the phone; iOS has no per-request DNS over HTTPS.
-            case "-w", "--write-out", "--retry", "--retry-delay", "--retry-max-time", "-x", "--proxy", "-r", "--range", "--doh-url", "--resolve", "--connect-to", "--interface",
+            case "-w", "--write-out": writeOut = next()
+            case "--retry", "--retry-delay", "--retry-max-time", "-x", "--proxy", "-r", "--range", "--doh-url", "--resolve", "--connect-to", "--interface",
                  "--cacert", "-E", "--cert", "--key", "-c", "--cookie-jar", "--limit-rate", "--max-redirs", "-T", "--upload-file", "-F", "--form": _ = next()
             default: if !a.hasPrefix("-") { address = a }
             }
             i += 1
         }
         guard let text = address, let url = URL(string: text.contains("://") ? text : "http://" + text) else { return ("", "curl: no URL specified\n", 2) }
+        let started = Date()
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method ?? (head ? "HEAD" : body != nil ? "POST" : "GET")
         if body != nil && !headers.contains(where: { $0.0.lowercased() == "content-type" }) { request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type") }
@@ -777,15 +780,27 @@ enum CSPrograms {
         let box = CSBox<(Data?, URLResponse?, Error?)>((nil, nil, nil))
         URLSession.shared.dataTask(with: request) { d, r, e in box.value = (d, r, e); done.signal() }.resume()
         done.wait()
-        if let e = box.value.2 { return ("", "curl: " + e.localizedDescription + "\n", 6) }
         let data = box.value.0 ?? Data()
-        if fail, let h = box.value.1 as? HTTPURLResponse, h.statusCode >= 400 { return ("", "curl: (22) The requested URL returned error: " + String(h.statusCode) + "\n", 22) }
+        // -w: printed after the body, also when the request failed, as curl does.
+        func written() -> String {
+            guard let w = writeOut else { return "" }
+            let h = box.value.1 as? HTTPURLResponse
+            let code = h.map { String($0.statusCode) } ?? "000"
+            let vars: [String: String] = ["http_code": code, "response_code": code, "url_effective": h?.url?.absoluteString ?? url.absoluteString,
+                                          "content_type": h?.mimeType ?? "", "size_download": String(data.count), "time_total": String(format: "%.6f", Date().timeIntervalSince(started)),
+                                          "remote_ip": "", "redirect_url": "", "num_redirects": "0", "scheme": url.scheme?.uppercased() ?? ""]
+            var out = w.replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\r", with: "\r").replacingOccurrences(of: "\\t", with: "\t")
+            for (k, v) in vars { out = out.replacingOccurrences(of: "%{" + k + "}", with: v) }
+            return out
+        }
+        if let e = box.value.2 { return (written(), "curl: " + e.localizedDescription + "\n", 6) }
+        if fail, let h = box.value.1 as? HTTPURLResponse, h.statusCode >= 400 { return (written(), "curl: (22) The requested URL returned error: " + String(h.statusCode) + "\n", 22) }
         var top = ""
         if let h = box.value.1 as? HTTPURLResponse, head || include {
             top = "HTTP/1.1 " + String(h.statusCode) + "\r\n" + h.allHeaderFields.map { CS.str($0.key) + ": " + CS.str($0.value) }.joined(separator: "\r\n") + "\r\n\r\n"
         }
-        if let o = output { do { try data.write(to: URL(fileURLWithPath: o)) } catch { return ("", "curl: (23) " + error.localizedDescription + "\n", 23) }; return (top, "", 0) }
-        return (top + (String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)), "", 0)
+        if let o = output { do { try data.write(to: URL(fileURLWithPath: o)) } catch { return ("", "curl: (23) " + error.localizedDescription + "\n", 23) }; return (top + written(), "", 0) }
+        return (top + (String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)) + written(), "", 0)
     }
 }
 
