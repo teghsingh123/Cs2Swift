@@ -345,7 +345,7 @@ class CSDatePicker: CSControl {
 }
 
 //## CSTimer
-class CSTimer {
+class CSTimer: CSDynamic {
     var tick = [EventHandler]()
     var interval = 100 { didSet { if enabled { stop(); start() } } }
     private var timer: Timer?
@@ -370,6 +370,37 @@ class CSTimer {
         running = false
         onMain { self.timer?.invalidate(); self.timer = nil }
     }
+
+    // By name, for PowerShell: $timer.Add_Tick({ ... }), $timer.Interval, $timer.Start().
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "interval": return .some(interval)
+        case "enabled", "isenabled": return .some(enabled)
+        default: return nil
+        }
+    }
+    func csSet(_ n: String, _ v: Any?) throws -> Bool {
+        switch n {
+        // A WinForms timer has milliseconds, a WPF DispatcherTimer a TimeSpan.
+        case "interval": if let t = v as? TimeSpan { interval = Int(t.totalMilliseconds) } else { interval = try CSReflect.int(v) }; return true
+        case "enabled", "isenabled": enabled = (CS.plain(v) as? Bool) ?? false; return true
+        default: return false
+        }
+    }
+    func csCall(_ n: String, _ a: [Any?]) throws -> Any?? {
+        switch n {
+        case "add_tick":
+            guard let h = (a.first ?? nil) as? EventHandler else { throw InvalidCastException("The handler of Tick must be a script block or a function.") }
+            tick.append(h)
+            return .some(nil)
+        case "remove_tick": tick = []; return .some(nil)
+        case "start": start(); return .some(nil)
+        case "stop": stop(); return .some(nil)
+        case "dispose": stop(); tick = []; return .some(nil)
+        default: return nil
+        }
+    }
+    var csNames: [String] { return ["Interval", "Enabled"] }
 }
 
 //## DialogResult

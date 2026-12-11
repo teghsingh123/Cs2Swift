@@ -57,14 +57,17 @@ enum CSMediaDownload {
         var output = ""
         var lines = [String]()
         let lock = NSLock()
-        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock() }
+        /// Each line as it is written, for a program that reads the output while the download runs.
+        var onLine: ((String) -> Void)?
+        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock(); onLine?(s) }
     }
 
     // ---- the command lines ----
 
     /// yt-dlp [options] URL: -o, -N, --concurrent-fragments, --add-header, --user-agent, --referer, --retries.
-    static func ytDlp(_ args: [String]) -> (out: String, err: String, code: Int) {
+    static func ytDlp(_ args: [String], onLine: ((String) -> Void)? = nil) -> (out: String, err: String, code: Int) {
         let o = Options()
+        o.onLine = onLine
         var input: String? = nil, i = 0, afterDashes = false
         let valued: Set<String> = ["--merge-output-format", "--remux-video", "--downloader", "--fragment-retries", "--retry-sleep", "--format", "-f",
                                    "--limit-rate", "-r", "--http-chunk-size", "--external-downloader", "--external-downloader-args", "--ffmpeg-location",
@@ -96,8 +99,9 @@ enum CSMediaDownload {
     }
 
     /// ffmpeg -i input [options] output, for copying a stream into a file (-c copy).
-    static func ffmpeg(_ args: [String]) -> (out: String, err: String, code: Int) {
+    static func ffmpeg(_ args: [String], onLine: ((String) -> Void)? = nil) -> (out: String, err: String, code: Int) {
         let o = Options()
+        o.onLine = onLine
         var input: String? = nil, i = 0, last: String? = nil
         let valued: Set<String> = ["-loglevel", "-v", "-threads", "-protocol_whitelist", "-thread_queue_size", "-probesize", "-analyzeduration", "-f", "-c", "-c:v",
                                    "-c:a", "-codec", "-map", "-bsf:a", "-bsf:v", "-movflags", "-t", "-ss", "-to", "-rw_timeout", "-timeout", "-reconnect",
