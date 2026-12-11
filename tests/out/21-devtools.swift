@@ -1699,7 +1699,7 @@ class NameValueCollection: CustomStringConvertible, CSDynamic {
         func text(_ i: Int) -> String { return i < a.count ? CS.str(a[i]) : "" }
         switch (n, a.count) {
         case ("get_item", 1): return .some(self[text(0)])
-        case ("set_item", 2): self[text(0)] = a[1] == nil ? nil : text(1); return .some(nil)
+        case ("set_item", 2): self[text(0)] = CS.plain(a[1]) == nil ? nil : text(1); return .some(nil)
         case ("add", 2): add(text(0), text(1)); return .some(nil)
         case ("set", 2): self[text(0)] = text(1); return .some(nil)
         case ("get", 1): return .some(self[text(0)])
@@ -2042,8 +2042,10 @@ enum CSMediaDownload {
         var head = ""
         if ["m3u8", "m3u", "mpd", ""].contains(ext) || u.isFileURL { head = (try? text(u, o)) ?? "" }
         let work = outURL.deletingLastPathComponent().appendingPathComponent(".part-" + UUID().uuidString)
+        clean([outURL.deletingLastPathComponent()])
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: work) }
+        using(work, true)
+        defer { try? FileManager.default.removeItem(at: work); using(work, false) }
         if head.hasPrefix("#EXTM3U") { try hls(head, u, o, work, outURL) }
         else if head.contains("<MPD") { try dash(head, u, o, work, outURL) }
         else {
@@ -2309,8 +2311,48 @@ enum CSMediaDownload {
     // ---- into one MP4 ----
 
     /// The tracks into one MP4 without re-encoding; one track that is already MP4 is moved as it is if that fails.
+    // ---- room on the phone ----
+
+    /// The working folders of downloads running now.
+    private static var working = Set<String>()
+    private static let workingLock = NSLock()
+    private static func using(_ folder: URL, _ on: Bool) {
+        workingLock.lock(); if on { working.insert(folder.path) } else { working.remove(folder.path) }; workingLock.unlock()
+    }
+    /// Removes the working folders (.part-...) that a download stopped by iOS, a crash or a full phone left behind:
+    /// each can hold a whole movie.
+    static func clean(_ extra: [URL]) {
+        var folders = extra
+        if let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { folders.append(d) }
+        folders.append(URL(fileURLWithPath: NSTemporaryDirectory()))
+        workingLock.lock(); let busy = working; workingLock.unlock()
+        for folder in Set(folders.map { $0.standardizedFileURL }) {
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(".part-") {
+                let item = folder.appendingPathComponent(name)
+                if !busy.contains(item.path) { try? FileManager.default.removeItem(at: item) }
+            }
+        }
+    }
+    /// The bytes free for the app on the phone.
+    static func free(_ at: URL) -> Int64? {
+        #if os(iOS)
+        if let v = try? at.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage { return v }
+        #endif
+        if let v = try? at.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity { return Int64(v) }
+        return nil
+    }
+    static func size(_ u: URL) -> Int64 { return Int64((try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+    static func megabytes(_ n: Int64) -> String { return String(max(1, n / 1_000_000)) + " MB" }
+
     static func finish(_ tracks: [URL], _ o: Options, _ work: URL, _ out: URL) throws {
         o.log("[Merger] Merging formats into \"" + out.path + "\"")
+        // Putting video and audio together writes a new file as big as both: check there is room first.
+        if tracks.count > 1 {
+            let needed = tracks.reduce(Int64(0)) { $0 + size($1) } + 50_000_000
+            if let have = free(out.deletingLastPathComponent()), have < needed {
+                throw Failure("The phone is too full to save the video: it needs about " + megabytes(needed - have) + " more free space. Free some space (Settings, General, iPhone Storage) and try again.")
+            }
+        }
         try? FileManager.default.removeItem(at: out)
         do { try merge(tracks, out) }
         catch {
@@ -2319,6 +2361,7 @@ enum CSMediaDownload {
         }
     }
     static func merge(_ tracks: [URL], _ out: URL) throws {
+        let total = tracks.reduce(Int64(0)) { $0 + size($1) }
         let mix = AVMutableComposition()
         for t in tracks {
             // A fragmented MP4 needs the .mp4 name for AVFoundation to read it.
@@ -2346,6 +2389,9 @@ enum CSMediaDownload {
             done.wait()
             if export.status == .completed { return }
             let e = export.error as NSError?
+            if e?.domain == AVFoundationErrorDomain && e?.code == -11807 {  // AVError.diskFull
+                throw Failure("The phone is too full to save the video (it needs about " + megabytes(total) + " free while saving). Free some space (Settings, General, iPhone Storage) and try again.")
+            }
             let interrupted = e?.domain == AVFoundationErrorDomain && e?.code == -11847  // AVError.operationInterrupted (iOS only by name)
             if !interrupted || attempt == 5 { throw Failure("The video could not be saved as MP4: " + (e?.localizedDescription ?? "unknown error")) }
             waitUntilActive()

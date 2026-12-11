@@ -243,7 +243,7 @@ class NameValueCollection: CustomStringConvertible, CSDynamic {
         func text(_ i: Int) -> String { return i < a.count ? CS.str(a[i]) : "" }
         switch (n, a.count) {
         case ("get_item", 1): return .some(self[text(0)])
-        case ("set_item", 2): self[text(0)] = a[1] == nil ? nil : text(1); return .some(nil)
+        case ("set_item", 2): self[text(0)] = CS.plain(a[1]) == nil ? nil : text(1); return .some(nil)
         case ("add", 2): add(text(0), text(1)); return .some(nil)
         case ("set", 2): self[text(0)] = text(1); return .some(nil)
         case ("get", 1): return .some(self[text(0)])

@@ -1018,7 +1018,7 @@ namespace Cs2Swift
         {
             var kind = b.Kind();
             if (kind == SyntaxKind.CoalesceExpression) return CoalesceOf(b);
-            if (kind == SyntaxKind.AsExpression) { var l = Unwrap(Expr(b.Left)); return new E(l.In(Casting) + " as? " + TypeName(NotNull(Model(b).GetTypeInfo(b.Right).Type)), Casting) { Opt = true }.Plus(l); }
+            if (kind == SyntaxKind.AsExpression) { var l = Expr(b.Left); /* as? takes an optional as it is: null gives null, as in C# */ return new E(l.In(Casting) + " as? " + TypeName(NotNull(Model(b).GetTypeInfo(b.Right).Type)), Casting) { Opt = true }.Plus(l); }
             if (kind == SyntaxKind.IsExpression)
             {
                 var l = Expr(b.Left);
