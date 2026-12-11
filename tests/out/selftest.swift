@@ -10577,15 +10577,35 @@ class StreamReader {
     private var rest: Substring
     init(_ path: String) throws { rest = Substring(try CS.readText(path)) }
     init(text: String) { rest = Substring(text) }
-    var endOfStream: Bool { return rest.isEmpty }
+    // A pipe from a program still running: reading waits for more text, as it does from a real process.
+    private var open = false
+    private let more = NSCondition()
+    init(pipe: ()) { rest = ""; open = true }
+    /// More text from the program.
+    func feed(_ text: String) { more.lock(); rest += text; more.broadcast(); more.unlock() }
+    /// The program has ended: nothing more comes.
+    func finish() { more.lock(); open = false; more.broadcast(); more.unlock() }
+    private static func isEnd(_ c: Character) -> Bool { return c == "\n" || c == "\r\n" || c == "\r" }
+    var endOfStream: Bool {
+        more.lock(); defer { more.unlock() }
+        while open && rest.isEmpty { more.wait() }
+        return rest.isEmpty
+    }
     func readLine() -> String? {
+        more.lock(); defer { more.unlock() }
+        while open && !rest.contains(where: StreamReader.isEnd) { more.wait() }
         if rest.isEmpty { return nil }
-        guard let end = rest.firstIndex(where: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }) else { defer { rest = "" }; return String(rest) }
+        guard let end = rest.firstIndex(where: StreamReader.isEnd) else { defer { rest = "" }; return String(rest) }
         defer { rest = rest[rest.index(after: end)...] }
         return String(rest[..<end])
     }
-    func readToEnd() -> String { defer { rest = "" }; return String(rest) }
-    func close() { rest = "" }
+    func readToEnd() -> String {
+        more.lock(); defer { more.unlock() }
+        while open { more.wait() }
+        defer { rest = "" }
+        return String(rest)
+    }
+    func close() { more.lock(); rest = ""; more.unlock() }
 }
 
 struct FileAttributes: OptionSet, ExpressibleByIntegerLiteral {
@@ -10919,7 +10939,7 @@ class CSScreen: ObservableObject {
     }
 }
 
-class CSTimer {
+class CSTimer: CSDynamic {
     var tick = [EventHandler]()
     var interval = 100 { didSet { if enabled { stop(); start() } } }
     private var timer: Timer?
@@ -10944,6 +10964,37 @@ class CSTimer {
         running = false
         onMain { self.timer?.invalidate(); self.timer = nil }
     }
+
+    // By name, for PowerShell: $timer.Add_Tick({ ... }), $timer.Interval, $timer.Start().
+    func csGet(_ n: String) -> Any?? {
+        switch n {
+        case "interval": return .some(interval)
+        case "enabled", "isenabled": return .some(enabled)
+        default: return nil
+        }
+    }
+    func csSet(_ n: String, _ v: Any?) throws -> Bool {
+        switch n {
+        // A WinForms timer has milliseconds, a WPF DispatcherTimer a TimeSpan.
+        case "interval": if let t = v as? TimeSpan { interval = Int(t.totalMilliseconds) } else { interval = try CSReflect.int(v) }; return true
+        case "enabled", "isenabled": enabled = (CS.plain(v) as? Bool) ?? false; return true
+        default: return false
+        }
+    }
+    func csCall(_ n: String, _ a: [Any?]) throws -> Any?? {
+        switch n {
+        case "add_tick":
+            guard let h = (a.first ?? nil) as? EventHandler else { throw InvalidCastException("The handler of Tick must be a script block or a function.") }
+            tick.append(h)
+            return .some(nil)
+        case "remove_tick": tick = []; return .some(nil)
+        case "start": start(); return .some(nil)
+        case "stop": stop(); return .some(nil)
+        case "dispose": stop(); tick = []; return .some(nil)
+        default: return nil
+        }
+    }
+    var csNames: [String] { return ["Interval", "Enabled"] }
 }
 
 typealias EventHandler = (Any?, EventArgs) throws -> Void
@@ -12051,6 +12102,29 @@ final class CSProcess: CSDynamic {
             return true
         }
         if startInfo.redirectStandardInput && input == "" { }
+        // yt-dlp and ffmpeg with their output read: they run beside the app, and each line can be read as it comes,
+        // so a progress bar moves while they download.
+        if startInfo.redirectStandardOutput && CSPrograms.isLong(startInfo.fileName) {
+            let o = StreamReader(pipe: ()), e = StreamReader(pipe: ())
+            standardOutput = o
+            standardError = startInfo.redirectStandardError ? e : StreamReader(text: "")
+            hasExited = false
+            let file = startInfo.fileName, given = input, showErrors = startInfo.redirectStandardError, done = DispatchSemaphore(value: 0)
+            ended = done
+            Thread.detachNewThread { [self] in
+                var r: (out: String, err: String, code: Int)
+                do { r = try CSPrograms.run(file, args, given, onLine: { o.feed($0 + "\n") }) }
+                catch { r = ("", CS.exception(error).message + "\n", 1) }
+                self.out = r.out; self.err = r.err
+                if showErrors { e.feed(r.err) } else if r.err != "" { print(r.err, terminator: "") }
+                self.exitCode = r.code
+                self.hasExited = true
+                o.finish(); e.finish()
+                done.signal()
+                for h in self.exited { try? h(self, EventArgs()) }
+            }
+            return true
+        }
         let r = try CSPrograms.run(startInfo.fileName, args, input)
         (out, err, exitCode) = r
         if !startInfo.redirectStandardOutput { if r.out != "" { print(r.out, terminator: "") } }
@@ -12062,16 +12136,31 @@ final class CSProcess: CSDynamic {
         return true
     }
     private func lines(_ text: String) -> [String] { var l = text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }; if l.last == "" { l.removeLast() }; return l }
+    /// Set while yt-dlp or ffmpeg runs beside the app: signalled when it ends.
+    private var ended: DispatchSemaphore?
     func beginOutputReadLine() throws {
+        if ended != nil { read(standardOutput, outputDataReceived); return }
         for l in lines(out) { for h in outputDataReceived { try h(self, DataReceivedEventArgs(l)) } }
         for h in outputDataReceived { try h(self, DataReceivedEventArgs(nil)) }
     }
     func beginErrorReadLine() throws {
+        if ended != nil { read(standardError, errorDataReceived); return }
         for l in lines(err) { for h in errorDataReceived { try h(self, DataReceivedEventArgs(l)) } }
         for h in errorDataReceived { try h(self, DataReceivedEventArgs(nil)) }
     }
-    func waitForExit() { }
-    func waitForExit(_ milliseconds: Int) -> Bool { return true }
+    /// Raises the event for each line while the program runs, then once with null at the end.
+    private func read(_ from: StreamReader, _ handlers: [(Any?, DataReceivedEventArgs) throws -> Void]) {
+        Thread.detachNewThread { [self] in
+            while let l = from.readLine() { for h in handlers { try? h(self, DataReceivedEventArgs(l)) } }
+            for h in handlers { try? h(self, DataReceivedEventArgs(nil)) }
+        }
+    }
+    func waitForExit() { if let d = ended { d.wait(); d.signal() } }
+    func waitForExit(_ milliseconds: Int) -> Bool {
+        guard let d = ended else { return true }
+        if d.wait(timeout: .now() + .milliseconds(max(0, milliseconds))) == .timedOut { return false }
+        d.signal(); return true
+    }
     func kill() throws {
         if self === CSProcess.current { throw InvalidOperationException("An iPhone app cannot end itself.") }
         #if canImport(WebKit)
@@ -12867,6 +12956,454 @@ struct CSMessage {
     let text: String, title: String
 }
 
+/// Finding properties and methods by name while the app runs, which .NET does with reflection.
+/// Objects of the app's own classes are read with Mirror; helper classes answer through CSDynamic.
+enum CSReflect {
+    /// Is the value of this type? Works for classes, structs, enums and protocols.
+    static func isInstance(_ v: Any, _ t: Any.Type) -> Bool {
+        func check<T>(_: T.Type) -> Bool { return v is T }
+        return _openExistential(t, do: check)
+    }
+    /// Can a value of type a be used where type b is asked for?
+    static func isAssignable(_ a: Any.Type, to b: Any.Type) -> Bool {
+        func outer<B>(_: B.Type) -> Bool {
+            func inner<A>(_: A.Type) -> Bool { return A.self is B.Type }
+            return _openExistential(a, do: inner)
+        }
+        return a == b || _openExistential(b, do: outer)
+    }
+    /// The common types by their name in PowerShell or .NET, in lower case.
+    static func builtIn(_ name: String) -> Any.Type? {
+        let n = name.hasPrefix("system.") ? String(name.dropFirst(7)) : name
+        switch n {
+        case "int", "int32", "long", "int64": return Int.self
+        case "string": return String.self
+        case "double", "single", "float": return Double.self
+        case "decimal": return Decimal.self
+        case "bool", "boolean": return Bool.self
+        case "datetime": return Date.self
+        case "timespan": return TimeSpan.self
+        case "char": return Unicode.Scalar.self
+        case "byte": return UInt8.self
+        case "hashtable", "collections.hashtable": return Hashtable.self
+        case "collections.arraylist", "arraylist": return ArrayList.self
+        case "object", "psobject", "pscustomobject": return PSObj.self
+        case "uri": return URL.self
+        case "math": return CSMath.self
+        case "type": return Any.Type.self
+        default: return nil
+        }
+    }
+    static func wrapped(_ t: Any.Type) -> Any.Type? { return (t as? CSOptionalType.Type)?.csWrapped }
+    static func element(_ t: Any.Type) -> Any.Type? { return (t as? CSArrayType.Type)?.csElement }
+    static func name(_ t: Any.Type) -> String { return String(reflecting: t) }
+
+    /// A whole number from any value; text such as "3.7" is rounded, as PowerShell does.
+    static func int(_ v: Any?) throws -> Int {
+        if let s = CS.plain(v) as? String {
+            let t = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "")
+            if t == "" { return 0 }
+            if let i = Int(t) { return i }
+            if t.lowercased().hasPrefix("0x"), let i = Int(t.dropFirst(2), radix: 16) { return i }
+            if let d = Double(t) { return try CS.wholeNumber(d) }
+        }
+        return try CS.wholeNumber(v)
+    }
+    static func double(_ v: Any?) throws -> Double {
+        if let s = CS.plain(v) as? String { let t = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ""); if t == "" { return 0 }; if let d = Double(t) { return d } }
+        return try CS.realNumber(v)
+    }
+    /// The items of a list, or the value alone.
+    static func items(_ v: Any?) -> [Any?] {
+        guard let x = CS.plain(v) else { return [] }
+        if x is String { return [x] }
+        return (x as? CSItems)?.csItems ?? [x]
+    }
+
+    /// A value of type t made from any number or text: nil when t is not a number type.
+    static func number(_ v: Any, _ t: Any.Type) throws -> Any? {
+        let kinds: [Any.Type] = [Int.self, Int32.self, Int64.self, Int16.self, Int8.self, UInt8.self, UInt16.self, UInt32.self, UInt64.self, UInt.self, Double.self, Float.self, Decimal.self]
+        guard kinds.contains(where: { $0 == t }) else { return nil }
+        if t == Decimal.self, let s = v as? String {
+            guard let d = Decimal(string: s.replacingOccurrences(of: ",", with: "").trimmingCharacters(in: .whitespaces), locale: Locale(identifier: "en_US_POSIX")) else { throw FormatException("Input string was not in a correct format.") }
+            return d
+        }
+        if t == Double.self { return try double(v) }
+        if t == Float.self { return Float(try double(v)) }
+        if t == Decimal.self { return try CS.exactNumber(v) }
+        let i = try int(v)
+        func fit<I: FixedWidthInteger>(_: I.Type) throws -> I {
+            guard let x = I(exactly: i) else { throw OverflowException("Value was either too large or too small for " + String(describing: I.self) + ".") }
+            return x
+        }
+        switch t {
+        case is Int32.Type: return try fit(Int32.self)
+        case is Int64.Type: return try fit(Int64.self)
+        case is Int16.Type: return try fit(Int16.self)
+        case is Int8.Type: return try fit(Int8.self)
+        case is UInt8.Type: return try fit(UInt8.self)
+        case is UInt16.Type: return try fit(UInt16.self)
+        case is UInt32.Type: return try fit(UInt32.self)
+        case is UInt64.Type: return try fit(UInt64.self)
+        case is UInt.Type: return try fit(UInt.self)
+        default: return i
+        }
+    }
+
+    /// The value a type has when nothing is given: 0, false, "" or an empty date.
+    static func zero(_ t: Any.Type) -> Any? {
+        switch t {
+        case is Int.Type: return 0
+        case is Int32.Type: return Int32(0)
+        case is Int64.Type: return Int64(0)
+        case is UInt8.Type: return UInt8(0)
+        case is UInt32.Type: return UInt32(0)
+        case is Double.Type: return 0.0
+        case is Float.Type: return Float(0)
+        case is Decimal.Type: return Decimal(0)
+        case is Bool.Type: return false
+        case is Date.Type: return Date.distantPast
+        case is TimeSpan.Type: return TimeSpan(0)
+        default: return nil
+        }
+    }
+
+    /// Mirror labels without what Swift adds for lazy and wrapped properties.
+    private static func label(_ l: String) -> String {
+        var s = l
+        if s.hasPrefix("$__lazy_storage_$_") { s = String(s.dropFirst(18)) }
+        if s.hasPrefix("_") { s = String(s.dropFirst()) }
+        return s
+    }
+    private static func unwrap(_ v: Any) -> Any? {
+        let m = Mirror(reflecting: v)
+        if m.displayStyle == .optional { return m.children.first.map { $0.value } }
+        return v
+    }
+
+    /// A property by name (in lower case): nil when there is none.
+    static func get(_ o: Any, _ n: String) -> Any?? {
+        if let d = o as? CSDynamic, let v = d.csGet(n) { return v }
+        switch o {
+        case let s as String:
+            if n == "length" || n == "count" { return .some(CS.length(s)) }
+        case let f as FileSystemInfo:
+            switch n {
+            case "name": return .some(f.name)
+            case "fullname", "pspath": return .some(f.fullName)
+            case "extension": return .some(f.suffix)
+            case "exists": return .some(f.exists)
+            case "lastwritetime": return .some(f.lastWriteTime)
+            case "creationtime": return .some(f.creationTime)
+            case "length": if let file = f as? FileInfo { return .some(try? file.length()) }
+            case "directoryname": if let file = f as? FileInfo { return .some(file.directoryName) }
+            case "psiscontainer": return .some(f is DirectoryInfo)
+            default: break
+            }
+        case let d as Date:
+            let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond, .weekday], from: d)
+            switch n {
+            case "year": return .some(c.year ?? 0)
+            case "month": return .some(c.month ?? 0)
+            case "day": return .some(c.day ?? 0)
+            case "hour": return .some(c.hour ?? 0)
+            case "minute": return .some(c.minute ?? 0)
+            case "second": return .some(c.second ?? 0)
+            case "millisecond": return .some((c.nanosecond ?? 0) / 1_000_000)
+            case "dayofweek": return .some(Calendar(identifier: .gregorian).weekdaySymbols[(c.weekday ?? 1) - 1])
+            case "dayofyear": return .some(Calendar.current.ordinality(of: .day, in: .year, for: d) ?? 0)
+            case "date": return .some(Calendar.current.startOfDay(for: d))
+            case "timeofday": return .some(TimeSpan(d.timeIntervalSince(Calendar.current.startOfDay(for: d))))
+            case "ticks": return .some(Int((d.timeIntervalSince1970 + 62_135_596_800) * 10_000_000))
+            default: break
+            }
+        case let t as TimeSpan:
+            let all = t.totalSeconds
+            switch n {
+            case "totaldays": return .some(all / 86400)
+            case "totalhours": return .some(all / 3600)
+            case "totalminutes": return .some(all / 60)
+            case "totalseconds": return .some(all)
+            case "totalmilliseconds": return .some(all * 1000)
+            case "days": return .some(Int(all / 86400))
+            case "hours": return .some(Int(all / 3600) % 24)
+            case "minutes": return .some(Int(all / 60) % 60)
+            case "seconds": return .some(Int(all) % 60)
+            case "milliseconds": return .some(Int(all * 1000) % 1000)
+            case "ticks": return .some(Int(all * 10_000_000))
+            default: break
+            }
+        case let e as Exception:
+            switch n {
+            case "message": return .some(e.message)
+            case "innerexception": return .some(e.innerException)
+            case "stacktrace": return .some("")
+            default: break
+            }
+        case let e as DictionaryEntry:
+            switch n {
+            case "key", "name": return .some(e.key)
+            case "value": return .some(e.value)
+            default: break
+            }
+        case let t as CSWaitable:
+            switch n {
+            case "result": return .some(try? t.csResult())
+            case "iscompleted": return .some((try? t.csWait(0)) ?? true)
+            default: break
+            }
+        case let u as URL:
+            switch n {
+            case "absoluteuri", "originalstring": return .some(u.absoluteString)
+            case "host": return .some(u.host ?? "")
+            case "scheme": return .some(u.scheme ?? "")
+            case "port": return .some(u.port ?? (u.scheme == "https" ? 443 : 80))
+            case "absolutepath", "localpath": return .some(u.path)
+            case "query": return .some(u.query.map { "?" + $0 } ?? "")
+            default: break
+            }
+        case let m as CSMap:
+            switch n {
+            case "count": return .some(m.csCount)
+            case "keys": return .some(m.csKeys)
+            case "values": return .some(m.csValues.map { $0 as Any })
+            default: break
+            }
+        case let c as CSCollection:
+            if n == "count" || n == "length" { return .some(c.csCount) }
+        default: break
+        }
+        var mirror: Mirror? = Mirror(reflecting: o)
+        while let m = mirror {
+            for child in m.children { if let l = child.label, label(l).lowercased() == n { return .some(unwrap(child.value)) } }
+            mirror = m.superclassMirror
+        }
+        return nil
+    }
+
+    /// Changes a property by name (in lower case): false when there is none that can be changed.
+    static func set(_ o: Any, _ n: String, _ value: Any?) throws -> Bool {
+        if let d = o as? CSDynamic { return try d.csSet(n, value) }
+        return false
+    }
+
+    /// The names of the properties worth showing.
+    static func names(_ o: Any) -> [String] {
+        if let d = o as? CSDynamic, !d.csNames.isEmpty { return d.csNames }
+        var all = [String]()
+        var mirror: Mirror? = Mirror(reflecting: o)
+        var chain = [Mirror]()
+        while let m = mirror { chain.insert(m, at: 0); mirror = m.superclassMirror }
+        for m in chain { for child in m.children { if let l = child.label { let s = label(l); let up = s.prefix(1).uppercased() + s.dropFirst(); if !all.contains(up) { all.append(up) } } } }
+        return all
+    }
+
+    /// Calls a method by name (in lower case): nil when there is none.
+    static func call(_ o: Any, _ n: String, _ a: [Any?]) throws -> Any?? {
+        if let d = o as? CSDynamic, let r = try d.csCall(n, a) { return r }
+        let s0 = a.count > 0 ? CS.str(a[0]) : "", c = a.count
+        switch o {
+        case let s as String:
+            switch (n, c) {
+            case ("tostring", _), ("clone", 0), ("normalize", _): return .some(s)
+            case ("toupper", _), ("toupperinvariant", _): return .some(s.uppercased())
+            case ("tolower", _), ("tolowerinvariant", _): return .some(s.lowercased())
+            case ("trim", 0): return .some(s.trimmingCharacters(in: .whitespacesAndNewlines))
+            case ("trimstart", 0): return .some(CS.trim(s, nil, end: false))
+            case ("trimend", 0): return .some(CS.trim(s, nil, start: false))
+            case ("trim", _), ("trimstart", _), ("trimend", _):
+                let chars = a.flatMap { x -> [Unicode.Scalar] in (x as? [Unicode.Scalar]) ?? Array(CS.str(x).unicodeScalars) }
+                return .some(CS.trim(s, chars, start: n != "trimend", end: n != "trimstart"))
+            case ("substring", 1): return .some(CS.substring(s, try int(a[0])))
+            case ("substring", 2): return .some(CS.substring(s, try int(a[0]), try int(a[1])))
+            case ("startswith", _): return .some(CS.startsWith(s, s0, c > 1 && CS.str(a[1]).lowercased().contains("ignorecase") ? .ordinalIgnoreCase : .ordinal))
+            case ("endswith", _): return .some(CS.endsWith(s, s0, c > 1 && CS.str(a[1]).lowercased().contains("ignorecase") ? .ordinalIgnoreCase : .ordinal))
+            case ("contains", 1): return .some(CS.contains(s, s0))
+            case ("indexof", 1): return .some(CS.indexOf(s, s0))
+            case ("indexof", 2): return .some(CS.indexOf(s, s0, from: try int(a[1])))
+            case ("lastindexof", 1): return .some(CS.lastIndexOf(s, s0))
+            case ("replace", 2): return .some(s.replacingOccurrences(of: s0, with: CS.str(a[1])))
+            case ("padleft", _), ("padright", _):
+                let w = try int(a[0]), fill = c > 1 ? CS.str(a[1]) : " ", extra = String(repeating: fill, count: Swift.max(0, w - CS.length(s)))
+                return .some(n == "padleft" ? extra + s : s + extra)
+            case ("split", _):
+                if c == 0 { return .some(CS.split(s, [" "])) }
+                let chars = a[0] as? [Unicode.Scalar] ?? Array(s0.unicodeScalars)
+                return .some(CS.split(s, chars))
+            case ("tochararray", 0): return .some(Array(s.unicodeScalars))
+            case ("insert", 2): return .some(CS.substring(s, 0, try int(a[0])) + CS.str(a[1]) + CS.substring(s, try int(a[0])))
+            case ("remove", 1): return .some(CS.substring(s, 0, try int(a[0])))
+            case ("remove", 2): let i = try int(a[0]); return .some(CS.substring(s, 0, i) + CS.substring(s, i + (try int(a[1]))))
+            case ("equals", 1): return .some(s == s0)
+            case ("compareto", 1): return .some(CS.compare(s, s0, .ordinal))
+            case ("gethashcode", 0): return .some(s.hashValue)
+            default: break
+            }
+        case let d as Date:
+            switch (n, c) {
+            case ("tostring", 0): return .some(CS.str(d))
+            case ("tostring", _): return .some(CS.format(d, s0))
+            case ("adddays", 1): return .some(d.addingTimeInterval(try double(a[0]) * 86400))
+            case ("addhours", 1): return .some(d.addingTimeInterval(try double(a[0]) * 3600))
+            case ("addminutes", 1): return .some(d.addingTimeInterval(try double(a[0]) * 60))
+            case ("addseconds", 1): return .some(d.addingTimeInterval(try double(a[0])))
+            case ("addmilliseconds", 1): return .some(d.addingTimeInterval(try double(a[0]) / 1000))
+            case ("addmonths", 1): return .some(Calendar.current.date(byAdding: .month, value: try int(a[0]), to: d) ?? d)
+            case ("addyears", 1): return .some(Calendar.current.date(byAdding: .year, value: try int(a[0]), to: d) ?? d)
+            case ("add", 1): return .some(d.addingTimeInterval((a[0] as? TimeSpan)?.totalSeconds ?? 0))
+            case ("subtract", 1):
+                if let o = a[0] as? Date { return .some(TimeSpan(d.timeIntervalSince(o))) }
+                return .some(d.addingTimeInterval(-((a[0] as? TimeSpan)?.totalSeconds ?? 0)))
+            case ("tolocaltime", 0), ("touniversaltime", 0): return .some(d)
+            default: break
+            }
+        case let t as TimeSpan:
+            switch (n, c) {
+            case ("tostring", 0): return .some(t.description)
+            case ("tostring", _): return .some(CS.format(t, s0))
+            case ("add", 1): return .some(TimeSpan(t.totalSeconds + ((a[0] as? TimeSpan)?.totalSeconds ?? 0)))
+            case ("subtract", 1): return .some(TimeSpan(t.totalSeconds - ((a[0] as? TimeSpan)?.totalSeconds ?? 0)))
+            default: break
+            }
+        case let l as ArrayList:
+            switch (n, c) {
+            case ("add", 1): return .some(l.addItem(a[0]))
+            case ("addrange", 1): l.addRange(items(a[0])); return .some(nil)
+            case ("remove", 1): l.remove(a[0]); return .some(nil)
+            case ("removeat", 1): try l.removeItem(try int(a[0])); return .some(nil)
+            case ("insert", 2): try l.insertItem(try int(a[0]), a[1]); return .some(nil)
+            case ("clear", 0): l.clearItems(); return .some(nil)
+            case ("contains", 1): return .some(l.place(a[0]) >= 0)
+            case ("indexof", 1): return .some(l.place(a[0]))
+            case ("toarray", _): return .some(l.items.map { $0 as Any })
+            case ("reverse", 0): l.reverse(); return .some(nil)
+            case ("sort", 0): try l.sort(); return .some(nil)
+            default: break
+            }
+        case let t as CSWaitable:
+            switch (n, c) {
+            case ("wait", 0): try t.csWait(nil); return .some(true)
+            case ("wait", 1): return .some(try t.csWait(try int(a[0])))
+            case ("getawaiter", 0): return .some(t)
+            case ("getresult", 0), ("result", 0): return .some(try t.csResult())
+            default: break
+            }
+        case let m as CSMap:
+            switch (n, c) {
+            case ("add", 2): try m.addNew(a[0], a[1]); return .some(nil)
+            case ("remove", 1): try m.drop(a[0]); return .some(nil)
+            case ("clear", 0): try m.dropAll(); return .some(nil)
+            case ("containskey", 1), ("contains", 1): return .some(m.has(a[0]))
+            case ("containsvalue", 1): return .some(m.csValues.contains { CS.same($0, a[0]) })
+            case ("clone", 0): return .some((m as? Hashtable)?.copy() ?? m)
+            case ("getenumerator", 0): return .some(m.csItems)
+            default: break
+            }
+        case let list as CSItems:
+            let items = list.csItems
+            switch (n, c) {
+            case ("contains", 1): return .some(items.contains { CS.same($0, a[0]) })
+            case ("indexof", 1): return .some(items.firstIndex { CS.same($0, a[0]) } ?? -1)
+            case ("getvalue", 1): let i = try int(a[0]); return .some(items.indices.contains(i) ? items[i] : nil)
+            case ("tostring", 0): return .some(String(reflecting: type(of: o)))
+            case ("getenumerator", 0): return .some(items)
+            case ("add", _), ("remove", _), ("clear", _), ("insert", _), ("removeat", _):
+                throw NotSupportedException("Collection was of a fixed size. Use an ArrayList or a List to add and remove items.")
+            default: break
+            }
+        default: break
+        }
+        switch (n, c) {
+        case ("tostring", 0): return .some(CS.str(o))
+        case ("tostring", _): return .some(CS.formatted(o, s0))
+        case ("equals", 1): return .some(CS.same(o, a[0]))
+        case ("gethashcode", 0): return .some((o as? AnyHashable)?.hashValue ?? 0)
+        case ("gettype", 0): return .some(type(of: o))
+        case ("compareto", 1): return .some(try CS.orderOf(o, a[0]))
+        case ("dispose", 0), ("close", 0): return .some(nil)
+        default: return nil
+        }
+    }
+
+    /// Calls a static method by name (in lower case), of Math, String, the number types or a type of the app.
+    static func callStatic(_ t: Any.Type, _ n: String, _ a: [Any?]) throws -> Any?? {
+        if let s = t as? CSStatic.Type, let r = try s.csCallStatic(n, a) { return r }
+        let c = a.count
+        switch t {
+        case is CSMath.Type:
+            func d(_ i: Int) throws -> Double { return try double(a[i]) }
+            let whole = a.allSatisfy { x in x is Int || x is Int32 || x is Int64 }
+            switch (n, c) {
+            case ("max", 2): return .some(whole ? Swift.max(try int(a[0]), try int(a[1])) as Any : Swift.max(try d(0), try d(1)) as Any)
+            case ("min", 2): return .some(whole ? Swift.min(try int(a[0]), try int(a[1])) as Any : Swift.min(try d(0), try d(1)) as Any)
+            case ("abs", 1): return .some(whole ? abs(try int(a[0])) as Any : abs(try d(0)) as Any)
+            case ("sign", 1): let v = try d(0); return .some(v > 0 ? 1 : v < 0 ? -1 : 0)
+            case ("round", 1): return .some((try d(0)).rounded(.toNearestOrEven))
+            case ("round", 2): let p = pow(10, try d(1)); return .some(((try d(0)) * p).rounded(.toNearestOrEven) / p)
+            case ("floor", 1): return .some((try d(0)).rounded(.down))
+            case ("ceiling", 1): return .some((try d(0)).rounded(.up))
+            case ("truncate", 1): return .some((try d(0)).rounded(.towardZero))
+            case ("pow", 2): return .some(pow(try d(0), try d(1)))
+            case ("sqrt", 1): return .some((try d(0)).squareRoot())
+            case ("log", 1): return .some(log(try d(0)))
+            case ("log10", 1): return .some(log10(try d(0)))
+            case ("exp", 1): return .some(exp(try d(0)))
+            case ("sin", 1): return .some(sin(try d(0)))
+            case ("cos", 1): return .some(cos(try d(0)))
+            case ("tan", 1): return .some(tan(try d(0)))
+            case ("atan2", 2): return .some(atan2(try d(0), try d(1)))
+            case ("clamp", 3): return .some(Swift.min(Swift.max(try d(0), try d(1)), try d(2)))
+            default: break
+            }
+        case is String.Type:
+            switch (n, c) {
+            case ("join", _): return .some((c == 2 ? items(a[1]) : Array(a.dropFirst())).map { CS.str($0) }.joined(separator: CS.str(a.first ?? "")))
+            case ("concat", _): return .some(a.map { CS.str($0) }.joined())
+            case ("isnullorempty", 1): return .some(CS.str(a[0]).isEmpty)
+            case ("isnullorwhitespace", 1): return .some(CS.str(a[0]).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            case ("equals", 2): return .some(CS.str(a[0]) == CS.str(a[1]))
+            case ("compare", 2): return .some(CS.compare(CS.str(a[0]), CS.str(a[1]), .ordinal))
+            default: break
+            }
+        default:
+            if n == "parse" && c >= 1, let v = try number(CS.str(a[0]), t) { return .some(v) }
+        }
+        return nil
+    }
+
+    /// Makes an object of a type that is only known while the app runs.
+    static func make(_ t: Any.Type, _ a: [Any?]) throws -> Any? {
+        if let m = t as? CSMakeable.Type, let r = try m.csMake(a) { return r }
+        if a.isEmpty, let z = zero(t) { return z }
+        switch t {
+        case is String.Type: return a.isEmpty ? "" : CS.str(a[0])
+        case is Hashtable.Type: return Hashtable(ignoreCase: true)
+        case is ArrayList.Type: return ArrayList()
+        case is Date.Type where a.count >= 3:
+            return CSReflect.date(try int(a[0]), try int(a[1]), try int(a[2]), a.count > 3 ? try int(a[3]) : 0, a.count > 4 ? try int(a[4]) : 0, a.count > 5 ? try int(a[5]) : 0)
+        case is TimeSpan.Type where a.count == 3: return TimeSpan(Double(try int(a[0]) * 3600 + int(a[1]) * 60 + int(a[2])))
+        case is TimeSpan.Type where a.count == 4: return TimeSpan(Double(try int(a[0]) * 86400 + int(a[1]) * 3600 + int(a[2]) * 60 + int(a[3])))
+        case is URL.Type where a.count == 1: if let u = URL(string: CS.str(a[0])) { return u }; throw FormatException("Invalid URI: " + CS.str(a[0]))
+        default: break
+        }
+        if let s = t as? CSStatic.Type, let r = try s.csCallStatic("new", a) { return r }
+        throw CSOtherException("The app cannot make a " + String(describing: t) + " from " + String(a.count) + " values here. Use the type in the code instead of New-Object with a type name.")
+    }
+    static func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ mi: Int, _ s: Int) -> Date {
+        return Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: mi, second: s)) ?? Date()
+    }
+
+    /// A value for a parameter of a method of the app that is called by name.
+    static func cast<T>(_ v: Any?) throws -> T {
+        if let x = v as? T { return x }
+        if let x = CS.plain(v) as? T { return x }
+        if let x = try? number(CS.plain(v) ?? 0, T.self) as? T { return x }
+        if T.self == String.self, let x = CS.str(v) as? T { return x }
+        if CS.plain(v) == nil, let none = Optional<Any>.none as? T { return none }
+        throw InvalidCastException("Cannot convert \"" + CS.str(v) + "\" to " + String(describing: T.self) + ".")
+    }
+}
+
 /// An array with two dimensions: new int[3, 4].
 struct CSGrid<T> {
     private(set) var items: [T]
@@ -13008,8 +13545,12 @@ enum CSPrograms {
     }
 
     /// Runs a program and gives its output, its errors and its exit code.
-    static func run(_ file: String, _ args: [String], _ input: String) throws -> (out: String, err: String, code: Int) {
-        let r = try inside(file, args, input)
+    /// yt-dlp and ffmpeg run a long time, and write their progress line by line while they do.
+    static func isLong(_ file: String) -> Bool {
+        return ["yt-dlp", "yt-dlp_x86", "ffmpeg"].contains(((file.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased())
+    }
+    static func run(_ file: String, _ args: [String], _ input: String, onLine: ((String) -> Void)? = nil) throws -> (out: String, err: String, code: Int) {
+        let r = try inside(file, args, input, onLine)
         if r.code != 0 { failed(file, args, r) }
         return r
     }
@@ -13021,14 +13562,14 @@ enum CSPrograms {
         if !FileManager.default.fileExists(atPath: log.path) { FileManager.default.createFile(atPath: log.path, contents: nil) }
         if let h = try? FileHandle(forWritingTo: log) { h.seekToEndOfFile(); h.write(Data(text.utf8)); try? h.close() }
     }
-    private static func inside(_ file: String, _ args: [String], _ input: String) throws -> (out: String, err: String, code: Int) {
+    private static func inside(_ file: String, _ args: [String], _ input: String, _ onLine: ((String) -> Void)?) throws -> (out: String, err: String, code: Int) {
         let n = ((file as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
         if isAddress(file) { open(file); return ("", "", 0) }
         switch n {
         case "curl": return try curl(args)
         // Downloads a stream and saves it as MP4, inside the app (see CSMediaDownload).
-        case "yt-dlp", "yt-dlp_x86": return CSMediaDownload.ytDlp(args)
-        case "ffmpeg": return CSMediaDownload.ffmpeg(args)
+        case "yt-dlp", "yt-dlp_x86": return CSMediaDownload.ytDlp(args, onLine: onLine)
+        case "ffmpeg": return CSMediaDownload.ffmpeg(args, onLine: onLine)
         case "hostname": return (ProcessInfo.processInfo.hostName + "\n", "", 0)
         case "whoami": return (NSUserName() + "\n", "", 0)
         case "where": return ("", "INFO: Could not find files for the given pattern(s).\n", 1)
@@ -13530,6 +14071,37 @@ struct CSFormView: View {
     }
 }
 
+/// The Math class as a value, for code that calls its methods by name.
+enum CSMath { }
+
+/// A Swift Task that code can wait for by name: $task.Wait(1000), $task.Result.
+protocol CSWaitable {
+    @discardableResult func csWait(_ milliseconds: Int?) throws -> Bool
+    func csResult() throws -> Any?
+}
+extension Task: CSWaitable where Failure == Error {
+    @discardableResult func csWait(_ milliseconds: Int?) throws -> Bool {
+        if let ms = milliseconds { return try CS.wait(self, ms) }
+        _ = try CS.wait(self)
+        return true
+    }
+    func csResult() throws -> Any? { return try CS.wait(self) }
+}
+
+/// A type whose static methods can be called by name.
+protocol CSStatic {
+    static func csCallStatic(_ name: String, _ args: [Any?]) throws -> Any??
+    static func csGetStatic(_ name: String) -> Any??
+}
+extension CSStatic {
+    static func csGetStatic(_ name: String) -> Any?? { return nil }
+}
+
+// ---- the registry ----
+
+/// A type that PowerShell code can make from values: [xml]$text, or New-Object System.Drawing.Font "Segoe UI", 9.
+protocol CSMakeable { static func csMake(_ args: [Any?]) throws -> Any? }
+
 /// http://127.0.0.1:port/json/list and /json/version of the in-app browser, answered without the network.
 final class CSDevToolsHTTP: URLProtocol {
     private static let once: Void = { _ = URLProtocol.registerClass(CSDevToolsHTTP.self) }()
@@ -13615,14 +14187,17 @@ enum CSMediaDownload {
         var output = ""
         var lines = [String]()
         let lock = NSLock()
-        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock() }
+        /// Each line as it is written, for a program that reads the output while the download runs.
+        var onLine: ((String) -> Void)?
+        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock(); onLine?(s) }
     }
 
     // ---- the command lines ----
 
     /// yt-dlp [options] URL: -o, -N, --concurrent-fragments, --add-header, --user-agent, --referer, --retries.
-    static func ytDlp(_ args: [String]) -> (out: String, err: String, code: Int) {
+    static func ytDlp(_ args: [String], onLine: ((String) -> Void)? = nil) -> (out: String, err: String, code: Int) {
         let o = Options()
+        o.onLine = onLine
         var input: String? = nil, i = 0, afterDashes = false
         let valued: Set<String> = ["--merge-output-format", "--remux-video", "--downloader", "--fragment-retries", "--retry-sleep", "--format", "-f",
                                    "--limit-rate", "-r", "--http-chunk-size", "--external-downloader", "--external-downloader-args", "--ffmpeg-location",
@@ -13654,8 +14229,9 @@ enum CSMediaDownload {
     }
 
     /// ffmpeg -i input [options] output, for copying a stream into a file (-c copy).
-    static func ffmpeg(_ args: [String]) -> (out: String, err: String, code: Int) {
+    static func ffmpeg(_ args: [String], onLine: ((String) -> Void)? = nil) -> (out: String, err: String, code: Int) {
         let o = Options()
+        o.onLine = onLine
         var input: String? = nil, i = 0, last: String? = nil
         let valued: Set<String> = ["-loglevel", "-v", "-threads", "-protocol_whitelist", "-thread_queue_size", "-probesize", "-analyzeduration", "-f", "-c", "-c:v",
                                    "-c:a", "-codec", "-map", "-bsf:a", "-bsf:v", "-movflags", "-t", "-ss", "-to", "-rw_timeout", "-timeout", "-reconnect",

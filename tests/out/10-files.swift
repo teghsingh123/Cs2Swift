@@ -469,15 +469,35 @@ class StreamReader {
     private var rest: Substring
     init(_ path: String) throws { rest = Substring(try CS.readText(path)) }
     init(text: String) { rest = Substring(text) }
-    var endOfStream: Bool { return rest.isEmpty }
+    // A pipe from a program still running: reading waits for more text, as it does from a real process.
+    private var open = false
+    private let more = NSCondition()
+    init(pipe: ()) { rest = ""; open = true }
+    /// More text from the program.
+    func feed(_ text: String) { more.lock(); rest += text; more.broadcast(); more.unlock() }
+    /// The program has ended: nothing more comes.
+    func finish() { more.lock(); open = false; more.broadcast(); more.unlock() }
+    private static func isEnd(_ c: Character) -> Bool { return c == "\n" || c == "\r\n" || c == "\r" }
+    var endOfStream: Bool {
+        more.lock(); defer { more.unlock() }
+        while open && rest.isEmpty { more.wait() }
+        return rest.isEmpty
+    }
     func readLine() -> String? {
+        more.lock(); defer { more.unlock() }
+        while open && !rest.contains(where: StreamReader.isEnd) { more.wait() }
         if rest.isEmpty { return nil }
-        guard let end = rest.firstIndex(where: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }) else { defer { rest = "" }; return String(rest) }
+        guard let end = rest.firstIndex(where: StreamReader.isEnd) else { defer { rest = "" }; return String(rest) }
         defer { rest = rest[rest.index(after: end)...] }
         return String(rest[..<end])
     }
-    func readToEnd() -> String { defer { rest = "" }; return String(rest) }
-    func close() { rest = "" }
+    func readToEnd() -> String {
+        more.lock(); defer { more.unlock() }
+        while open { more.wait() }
+        defer { rest = "" }
+        return String(rest)
+    }
+    func close() { more.lock(); rest = ""; more.unlock() }
 }
 
 class FileNotFoundException: IOException, @unchecked Sendable {

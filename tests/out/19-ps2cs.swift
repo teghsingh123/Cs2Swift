@@ -3430,6 +3430,29 @@ final class CSProcess: CSDynamic {
             return true
         }
         if startInfo.redirectStandardInput && input == "" { }
+        // yt-dlp and ffmpeg with their output read: they run beside the app, and each line can be read as it comes,
+        // so a progress bar moves while they download.
+        if startInfo.redirectStandardOutput && CSPrograms.isLong(startInfo.fileName) {
+            let o = StreamReader(pipe: ()), e = StreamReader(pipe: ())
+            standardOutput = o
+            standardError = startInfo.redirectStandardError ? e : StreamReader(text: "")
+            hasExited = false
+            let file = startInfo.fileName, given = input, showErrors = startInfo.redirectStandardError, done = DispatchSemaphore(value: 0)
+            ended = done
+            Thread.detachNewThread { [self] in
+                var r: (out: String, err: String, code: Int)
+                do { r = try CSPrograms.run(file, args, given, onLine: { o.feed($0 + "\n") }) }
+                catch { r = ("", CS.exception(error).message + "\n", 1) }
+                self.out = r.out; self.err = r.err
+                if showErrors { e.feed(r.err) } else if r.err != "" { print(r.err, terminator: "") }
+                self.exitCode = r.code
+                self.hasExited = true
+                o.finish(); e.finish()
+                done.signal()
+                for h in self.exited { try? h(self, EventArgs()) }
+            }
+            return true
+        }
         let r = try CSPrograms.run(startInfo.fileName, args, input)
         (out, err, exitCode) = r
         if !startInfo.redirectStandardOutput { if r.out != "" { print(r.out, terminator: "") } }
@@ -3441,16 +3464,31 @@ final class CSProcess: CSDynamic {
         return true
     }
     private func lines(_ text: String) -> [String] { var l = text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }; if l.last == "" { l.removeLast() }; return l }
+    /// Set while yt-dlp or ffmpeg runs beside the app: signalled when it ends.
+    private var ended: DispatchSemaphore?
     func beginOutputReadLine() throws {
+        if ended != nil { read(standardOutput, outputDataReceived); return }
         for l in lines(out) { for h in outputDataReceived { try h(self, DataReceivedEventArgs(l)) } }
         for h in outputDataReceived { try h(self, DataReceivedEventArgs(nil)) }
     }
     func beginErrorReadLine() throws {
+        if ended != nil { read(standardError, errorDataReceived); return }
         for l in lines(err) { for h in errorDataReceived { try h(self, DataReceivedEventArgs(l)) } }
         for h in errorDataReceived { try h(self, DataReceivedEventArgs(nil)) }
     }
-    func waitForExit() { }
-    func waitForExit(_ milliseconds: Int) -> Bool { return true }
+    /// Raises the event for each line while the program runs, then once with null at the end.
+    private func read(_ from: StreamReader, _ handlers: [(Any?, DataReceivedEventArgs) throws -> Void]) {
+        Thread.detachNewThread { [self] in
+            while let l = from.readLine() { for h in handlers { try? h(self, DataReceivedEventArgs(l)) } }
+            for h in handlers { try? h(self, DataReceivedEventArgs(nil)) }
+        }
+    }
+    func waitForExit() { if let d = ended { d.wait(); d.signal() } }
+    func waitForExit(_ milliseconds: Int) -> Bool {
+        guard let d = ended else { return true }
+        if d.wait(timeout: .now() + .milliseconds(max(0, milliseconds))) == .timedOut { return false }
+        d.signal(); return true
+    }
     func kill() throws {
         if self === CSProcess.current { throw InvalidOperationException("An iPhone app cannot end itself.") }
         #if canImport(WebKit)
@@ -4752,8 +4790,12 @@ enum CSPrograms {
     }
 
     /// Runs a program and gives its output, its errors and its exit code.
-    static func run(_ file: String, _ args: [String], _ input: String) throws -> (out: String, err: String, code: Int) {
-        let r = try inside(file, args, input)
+    /// yt-dlp and ffmpeg run a long time, and write their progress line by line while they do.
+    static func isLong(_ file: String) -> Bool {
+        return ["yt-dlp", "yt-dlp_x86", "ffmpeg"].contains(((file.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased())
+    }
+    static func run(_ file: String, _ args: [String], _ input: String, onLine: ((String) -> Void)? = nil) throws -> (out: String, err: String, code: Int) {
+        let r = try inside(file, args, input, onLine)
         if r.code != 0 { failed(file, args, r) }
         return r
     }
@@ -4765,14 +4807,14 @@ enum CSPrograms {
         if !FileManager.default.fileExists(atPath: log.path) { FileManager.default.createFile(atPath: log.path, contents: nil) }
         if let h = try? FileHandle(forWritingTo: log) { h.seekToEndOfFile(); h.write(Data(text.utf8)); try? h.close() }
     }
-    private static func inside(_ file: String, _ args: [String], _ input: String) throws -> (out: String, err: String, code: Int) {
+    private static func inside(_ file: String, _ args: [String], _ input: String, _ onLine: ((String) -> Void)?) throws -> (out: String, err: String, code: Int) {
         let n = ((file as NSString).lastPathComponent as NSString).deletingPathExtension.lowercased()
         if isAddress(file) { open(file); return ("", "", 0) }
         switch n {
         case "curl": return try curl(args)
         // Downloads a stream and saves it as MP4, inside the app (see CSMediaDownload).
-        case "yt-dlp", "yt-dlp_x86": return CSMediaDownload.ytDlp(args)
-        case "ffmpeg": return CSMediaDownload.ffmpeg(args)
+        case "yt-dlp", "yt-dlp_x86": return CSMediaDownload.ytDlp(args, onLine: onLine)
+        case "ffmpeg": return CSMediaDownload.ffmpeg(args, onLine: onLine)
         case "hostname": return (ProcessInfo.processInfo.hostName + "\n", "", 0)
         case "whoami": return (NSUserName() + "\n", "", 0)
         case "where": return ("", "INFO: Could not find files for the given pattern(s).\n", 1)
@@ -4983,15 +5025,35 @@ class StreamReader {
     private var rest: Substring
     init(_ path: String) throws { rest = Substring(try CS.readText(path)) }
     init(text: String) { rest = Substring(text) }
-    var endOfStream: Bool { return rest.isEmpty }
+    // A pipe from a program still running: reading waits for more text, as it does from a real process.
+    private var open = false
+    private let more = NSCondition()
+    init(pipe: ()) { rest = ""; open = true }
+    /// More text from the program.
+    func feed(_ text: String) { more.lock(); rest += text; more.broadcast(); more.unlock() }
+    /// The program has ended: nothing more comes.
+    func finish() { more.lock(); open = false; more.broadcast(); more.unlock() }
+    private static func isEnd(_ c: Character) -> Bool { return c == "\n" || c == "\r\n" || c == "\r" }
+    var endOfStream: Bool {
+        more.lock(); defer { more.unlock() }
+        while open && rest.isEmpty { more.wait() }
+        return rest.isEmpty
+    }
     func readLine() -> String? {
+        more.lock(); defer { more.unlock() }
+        while open && !rest.contains(where: StreamReader.isEnd) { more.wait() }
         if rest.isEmpty { return nil }
-        guard let end = rest.firstIndex(where: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }) else { defer { rest = "" }; return String(rest) }
+        guard let end = rest.firstIndex(where: StreamReader.isEnd) else { defer { rest = "" }; return String(rest) }
         defer { rest = rest[rest.index(after: end)...] }
         return String(rest[..<end])
     }
-    func readToEnd() -> String { defer { rest = "" }; return String(rest) }
-    func close() { rest = "" }
+    func readToEnd() -> String {
+        more.lock(); defer { more.unlock() }
+        while open { more.wait() }
+        defer { rest = "" }
+        return String(rest)
+    }
+    func close() { more.lock(); rest = ""; more.unlock() }
 }
 
 class StreamWriter {
@@ -5854,14 +5916,17 @@ enum CSMediaDownload {
         var output = ""
         var lines = [String]()
         let lock = NSLock()
-        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock() }
+        /// Each line as it is written, for a program that reads the output while the download runs.
+        var onLine: ((String) -> Void)?
+        func log(_ s: String) { lock.lock(); lines.append(s); lock.unlock(); onLine?(s) }
     }
 
     // ---- the command lines ----
 
     /// yt-dlp [options] URL: -o, -N, --concurrent-fragments, --add-header, --user-agent, --referer, --retries.
-    static func ytDlp(_ args: [String]) -> (out: String, err: String, code: Int) {
+    static func ytDlp(_ args: [String], onLine: ((String) -> Void)? = nil) -> (out: String, err: String, code: Int) {
         let o = Options()
+        o.onLine = onLine
         var input: String? = nil, i = 0, afterDashes = false
         let valued: Set<String> = ["--merge-output-format", "--remux-video", "--downloader", "--fragment-retries", "--retry-sleep", "--format", "-f",
                                    "--limit-rate", "-r", "--http-chunk-size", "--external-downloader", "--external-downloader-args", "--ffmpeg-location",
@@ -5893,8 +5958,9 @@ enum CSMediaDownload {
     }
 
     /// ffmpeg -i input [options] output, for copying a stream into a file (-c copy).
-    static func ffmpeg(_ args: [String]) -> (out: String, err: String, code: Int) {
+    static func ffmpeg(_ args: [String], onLine: ((String) -> Void)? = nil) -> (out: String, err: String, code: Int) {
         let o = Options()
+        o.onLine = onLine
         var input: String? = nil, i = 0, last: String? = nil
         let valued: Set<String> = ["-loglevel", "-v", "-threads", "-protocol_whitelist", "-thread_queue_size", "-probesize", "-analyzeduration", "-f", "-c", "-c:v",
                                    "-c:a", "-codec", "-map", "-bsf:a", "-bsf:v", "-movflags", "-t", "-ss", "-to", "-rw_timeout", "-timeout", "-reconnect",
