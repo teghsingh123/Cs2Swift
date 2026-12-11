@@ -5805,8 +5805,46 @@ final class PropertyData {
 #if canImport(CommonCrypto)
 import CommonCrypto
 #endif
+#if canImport(UIKit)
+import UIKit
+#endif
 enum CSMediaDownload {
     struct Failure: Error { let message: String; init(_ m: String) { message = m } }
+
+    #if canImport(UIKit)
+    /// While a download runs, the screen stays on (a locked phone stops the app), and iOS gives a little more time
+    /// if the app is put away. Nested downloads count.
+    private static var busy = 0
+    private static var task = UIBackgroundTaskIdentifier.invalid
+    private static func awake(_ on: Bool) {
+        let work = {
+            busy += on ? 1 : -1
+            if on && busy == 1 {
+                UIApplication.shared.isIdleTimerDisabled = true
+                task = UIApplication.shared.beginBackgroundTask(withName: "Download") {
+                    UIApplication.shared.endBackgroundTask(task); task = .invalid
+                }
+            }
+            if !on && busy == 0 {
+                UIApplication.shared.isIdleTimerDisabled = false
+                if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+            }
+        }
+        if Thread.isMainThread { work() } else { DispatchQueue.main.sync(execute: work) }
+    }
+    /// Waits until the app is on the screen again (up to an hour).
+    private static func waitUntilActive() {
+        for _ in 0..<3600 {
+            var active = false
+            DispatchQueue.main.sync { active = UIApplication.shared.applicationState == .active }
+            if active { return }
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+    #else
+    private static func awake(_ on: Bool) { }
+    private static func waitUntilActive() { }
+    #endif
     final class Options {
         // As yt-dlp does, a browser's user agent unless one is given: some servers turn away the app's own.
         var headers = ["User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"]
@@ -5959,6 +5997,8 @@ enum CSMediaDownload {
     }
 
     static func download(_ source: String, _ o: Options) throws {
+        awake(true)
+        defer { awake(false) }
         let u = url(source)
         let outURL = URL(fileURLWithPath: o.output.replacingOccurrences(of: "\\", with: "/"))
         try? FileManager.default.createDirectory(at: outURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -6258,14 +6298,23 @@ enum CSMediaDownload {
             }
         }
         if mix.tracks.isEmpty { throw Failure("The downloaded stream has no video or audio that this phone can read.") }
-        guard let export = AVAssetExportSession(asset: mix, presetName: AVAssetExportPresetPassthrough) else { throw Failure("The video could not be saved as MP4.") }
-        export.outputURL = out
-        export.outputFileType = .mp4
-        export.shouldOptimizeForNetworkUse = true
-        let done = DispatchSemaphore(value: 0)
-        export.exportAsynchronously { done.signal() }
-        done.wait()
-        if export.status != .completed { throw Failure("The video could not be saved as MP4: " + (export.error?.localizedDescription ?? "unknown error")) }
+        // iOS stops an export when the app goes to the background ("Operation Interrupted"): then it waits until
+        // the app is back and tries again, so the download is not lost.
+        for attempt in 1...5 {
+            try? FileManager.default.removeItem(at: out)
+            guard let export = AVAssetExportSession(asset: mix, presetName: AVAssetExportPresetPassthrough) else { throw Failure("The video could not be saved as MP4.") }
+            export.outputURL = out
+            export.outputFileType = .mp4
+            export.shouldOptimizeForNetworkUse = true
+            let done = DispatchSemaphore(value: 0)
+            export.exportAsynchronously { done.signal() }
+            done.wait()
+            if export.status == .completed { return }
+            let e = export.error as NSError?
+            let interrupted = e?.domain == AVFoundationErrorDomain && e?.code == AVError.Code.operationInterrupted.rawValue
+            if !interrupted || attempt == 5 { throw Failure("The video could not be saved as MP4: " + (e?.localizedDescription ?? "unknown error")) }
+            waitUntilActive()
+        }
     }
 }
 
