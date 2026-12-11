@@ -14072,7 +14072,7 @@ enum CSMediaDownload {
             done.wait()
             if export.status == .completed { return }
             let e = export.error as NSError?
-            let interrupted = e?.domain == AVFoundationErrorDomain && e?.code == AVError.Code.operationInterrupted.rawValue
+            let interrupted = e?.domain == AVFoundationErrorDomain && e?.code == -11847  // AVError.operationInterrupted (iOS only by name)
             if !interrupted || attempt == 5 { throw Failure("The video could not be saved as MP4: " + (e?.localizedDescription ?? "unknown error")) }
             waitUntilActive()
         }
