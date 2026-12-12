@@ -6461,6 +6461,12 @@ enum CSMediaDownload {
         let video = try hlsTrack(playlist, at, o, work, "video", "video")
         var tracks = [video]
         if let a = audio { tracks.append(try hlsTrack(try self.text(a, o), a, o, work, "audio", "audio")) }
+        // One stream that was repacked is a whole MP4 file already: no second copy is needed.
+        if tracks.count == 1, video.pathExtension == "mp4" {
+            try? FileManager.default.removeItem(at: out)
+            try FileManager.default.moveItem(at: video, to: out)
+            return
+        }
         try finish(tracks, o, work, out)
     }
 
@@ -6509,11 +6515,12 @@ enum CSMediaDownload {
         var first = Data()
         if let iu = initURL { first = try fetch(iu, o, range: initRange) }
         let probe = try decrypt(try fetch(list[0].0, o, range: list[0].1), 0)
-        let isTS = initURL == nil && probe.first == 0x47
+        let isTS = initURL == nil && CSTSRemux.start([UInt8](probe.prefix(65536))) != nil
         if isTS {
             let file = work.appendingPathComponent(name + ".mp4")
             let remux = try CSTSRemux(file)
             try pieces(list, o, label) { k, d in try remux.add(try decrypt(d, k)) }
+            if !remux.otherSound.isEmpty { o.log("WARNING: The sound of this stream is not AAC, so the video is saved without it.") }
             try remux.finish()
             return file
         }
@@ -6755,7 +6762,11 @@ enum CSMediaDownload {
                 throw Failure("The phone is too full to save the video (it needs about " + megabytes(total) + " free while saving). Free some space (Settings, General, iPhone Storage) and try again.")
             }
             let interrupted = e?.domain == AVFoundationErrorDomain && e?.code == -11847  // AVError.operationInterrupted (iOS only by name)
-            if !interrupted || attempt == 5 { throw Failure("The video could not be saved as MP4: " + (e?.localizedDescription ?? "unknown error")) }
+            if !interrupted || attempt == 5 {
+                var why = "unknown error"
+                if let e = e { why = "\(e.localizedDescription) (\(e.domain) \(e.code))" }
+                throw Failure("The video could not be saved as MP4: " + why)
+            }
             waitUntilActive()
         }
     }
@@ -7143,21 +7154,29 @@ enum MidpointRounding { case toEven, awayFromZero, toZero, toNegativeInfinity, t
 enum SeekOrigin { case begin, current, end }
 
 /// MPEG-TS (H.264 or HEVC video, AAC audio) into an MP4 file without re-encoding, a piece at a time.
+/// It reads the stream itself and leaves the file to CSMp4Writer, so it does not depend on AVAssetWriter, which
+/// gives up on a whole movie ("The operation could not be completed") when one time in the stream is not after the last.
 final class CSTSRemux {
-    private let writer: AVAssetWriter
-    private var video: AVAssetWriterInput?, audio: AVAssetWriterInput?
-    private var videoFormat: CMFormatDescription?, audioFormat: CMFormatDescription?
-    private var started = false
+    private let out: CSMp4Writer
     private var pmt = -1, videoPid = -1, audioPid = -1, hevc = false
     private var pes = [Int: [UInt8]]()
-    private var waiting = [(isVideo: Bool, data: [UInt8], pts: Int64, dts: Int64, key: Bool)]()
-    private var parameterSets = [Int: [UInt8]]()
-    private var audioConfig: (objectType: Int, rateIndex: Int, channels: Int)?
-    private var firstTime: Int64?
+    private var sets = [[UInt8]]()
+    private var seenKey = false
+    private var cut = [UInt8]()
+    private var skip = 0
+    /// Kinds of sound in the stream that are not AAC, and so are not in the file.
+    private(set) var otherSound = [Int]()
 
-    init(_ file: URL) throws {
-        try? FileManager.default.removeItem(at: file)
-        writer = try AVAssetWriter(outputURL: file, fileType: .mp4)
+    init(_ file: URL) throws { out = try CSMp4Writer(file) }
+
+    /// Where the packets begin: each is 188 bytes and starts with 0x47. Some servers put other bytes before them.
+    static func start(_ b: [UInt8], _ from: Int = 0) -> Int? {
+        var i = from
+        while i + 188 <= b.count {
+            if b[i] == 0x47 && (i + 188 >= b.count || b[i + 188] == 0x47) && (i + 376 >= b.count || b[i + 376] == 0x47) { return i }
+            i += 1
+        }
+        return nil
     }
 
     /// One piece of the stream.
@@ -7165,58 +7184,60 @@ final class CSTSRemux {
         let b = [UInt8](d)
         var i = 0
         while i + 188 <= b.count {
-            if b[i] != 0x47 { i += 1; continue }
-            packet(Array(b[i..<i + 188]))
+            if b[i] != 0x47 { guard let next = CSTSRemux.start(b, i) else { break }; i = next }
+            packet(b, i)
             i += 188
         }
-        try flush(false)
+        try out.flush()
     }
     func finish() throws {
         for pid in Array(pes.keys) { if let p = pes[pid], !p.isEmpty { complete(pid, p) } }
         pes = [:]
-        try flush(true)
-        guard started else { throw CSMediaDownload.Failure("The stream has no H.264, HEVC or AAC that can be saved as MP4.") }
-        video?.markAsFinished(); audio?.markAsFinished()
-        let done = DispatchSemaphore(value: 0)
-        writer.finishWriting { done.signal() }
-        done.wait()
-        if writer.status != .completed { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "unknown error")) }
+        try out.flush()
+        guard out.hasSamples else { throw CSMediaDownload.Failure("The stream has no H.264, HEVC or AAC that can be saved as MP4.") }
+        if videoPid >= 0 && !seenKey { throw CSMediaDownload.Failure("The video in the stream has no picture to start from.") }
+        try out.finish()
     }
 
-    private func packet(_ p: [UInt8]) {
-        let start = p[1] & 0x40 != 0
-        let pid = Int(p[1] & 0x1F) << 8 | Int(p[2])
-        let field = (p[3] >> 4) & 3
-        var at = 4
-        if field == 2 || field == 3 { at += 1 + Int(p[4]) }
-        if field == 1 || field == 3, at < 188 {} else { return }
-        let payload = Array(p[at...])
-        if pid == 0 {
+    private func packet(_ b: [UInt8], _ from: Int) {
+        let end = from + 188
+        let start = b[from + 1] & 0x40 != 0
+        let pid = Int(b[from + 1] & 0x1F) << 8 | Int(b[from + 2])
+        let field = (b[from + 3] >> 4) & 3
+        var at = from + 4
+        if field == 2 || field == 3 { at += 1 + Int(b[from + 4]) }
+        guard field == 1 || field == 3, at < end else { return }
+        if pid == 0 || pid == pmt {
+            guard start else { return }
+            let s = at + 1 + Int(b[at])
+            guard s + 12 <= end else { return }
             // Program Association Table: where the Program Map Table is.
-            let s = start ? 1 + Int(payload[0]) : 0
-            if s + 12 <= payload.count { pmt = Int(payload[s + 10] & 0x1F) << 8 | Int(payload[s + 11]) }
-            return
-        }
-        if pid == pmt {
-            let s = start ? 1 + Int(payload[0]) : 0
-            guard s + 12 <= payload.count else { return }
-            let length = Int(payload[s + 1] & 0x0F) << 8 | Int(payload[s + 2])
-            let info = Int(payload[s + 10] & 0x0F) << 8 | Int(payload[s + 11])
-            var k = s + 12 + info
-            let end = min(payload.count, s + 3 + length - 4)
-            while k + 5 <= end {
-                let type = payload[k], epid = Int(payload[k + 1] & 0x1F) << 8 | Int(payload[k + 2])
-                let es = Int(payload[k + 3] & 0x0F) << 8 | Int(payload[k + 4])
-                if (type == 0x1B || type == 0x24) && videoPid < 0 { videoPid = epid; hevc = type == 0x24 }
-                if type == 0x0F && audioPid < 0 { audioPid = epid }
-                k += 5 + es
+            if pid == 0 { if b[s] == 0 { pmt = Int(b[s + 10] & 0x1F) << 8 | Int(b[s + 11]) }; return }
+            guard b[s] == 2 else { return }
+            let length = Int(b[s + 1] & 0x0F) << 8 | Int(b[s + 2])
+            var k = s + 12 + (Int(b[s + 10] & 0x0F) << 8 | Int(b[s + 11]))
+            let stop = min(end, s + 3 + length - 4)
+            var video = -1, audio = -1, isHevc = false, other = [Int]()
+            while k + 5 <= stop {
+                let type = Int(b[k]), epid = Int(b[k + 1] & 0x1F) << 8 | Int(b[k + 2])
+                if (type == 0x1B || type == 0x24) && video < 0 { video = epid; isHevc = type == 0x24 }
+                else if type == 0x0F { if audio < 0 { audio = epid } }
+                else if [0x03, 0x04, 0x11, 0x81, 0x87].contains(type) { other.append(type) }
+                k += 5 + (Int(b[k + 3] & 0x0F) << 8 | Int(b[k + 4]))
             }
+            // After a join the same video can go on under another number.
+            if video >= 0 && video != videoPid && (videoPid < 0 || isHevc == hevc) { move(videoPid); videoPid = video; hevc = isHevc }
+            if audio >= 0 && audio != audioPid { move(audioPid); audioPid = audio }
+            if audioPid < 0 { otherSound = other }
             return
         }
         guard pid == videoPid || pid == audioPid else { return }
-        if start, let old = pes[pid], !old.isEmpty { complete(pid, old); pes[pid] = [] }
-        if start || pes[pid] != nil { pes[pid, default: []] += payload }
+        if start {
+            if let old = pes[pid], !old.isEmpty { complete(pid, old) }
+            pes[pid] = Array(b[at..<end])
+        } else if pes[pid] != nil { pes[pid]!.append(contentsOf: b[at..<end]) }
     }
+    private func move(_ pid: Int) { if let old = pes.removeValue(forKey: pid), !old.isEmpty { complete(pid, old) } }
 
     private static func time(_ b: [UInt8], _ i: Int) -> Int64 {
         return Int64(b[i] & 0x0E) << 29 | Int64(b[i + 1]) << 22 | Int64(b[i + 2] & 0xFE) << 14 | Int64(b[i + 3]) << 7 | Int64(b[i + 4]) >> 1
@@ -7225,129 +7246,389 @@ final class CSTSRemux {
     /// A whole PES packet: one picture, or several AAC frames.
     private func complete(_ pid: Int, _ b: [UInt8]) {
         guard b.count > 9, b[0] == 0, b[1] == 0, b[2] == 1 else { return }
-        let flags = b[7], headerLength = Int(b[8])
-        guard flags & 0x80 != 0, 9 + headerLength <= b.count else { return }
+        let flags = b[7], body = 9 + Int(b[8])
+        guard body <= b.count else { return }
+        let hasTime = flags & 0x80 != 0 && body >= 14
+        // A length that is given is kept to: what follows it is padding.
+        let length = Int(b[4]) << 8 | Int(b[5])
+        let stop = length > 0 ? min(b.count, 6 + length) : b.count
+        guard body < stop else { return }
+        if pid == audioPid { frames(Array(b[body..<stop]), hasTime ? CSTSRemux.time(b, 9) : nil); return }
+        guard hasTime else { return }
         let pts = CSTSRemux.time(b, 9)
-        let dts = flags & 0x40 != 0 ? CSTSRemux.time(b, 14) : pts
-        let body = Array(b[(9 + headerLength)...])
-        if pid == videoPid { picture(body, pts, dts) } else { frames(body, pts) }
+        picture(b, body, stop, pts, flags & 0x40 != 0 && body >= 19 ? CSTSRemux.time(b, 14) : pts)
     }
 
-    private func picture(_ body: [UInt8], _ pts: Int64, _ dts: Int64) {
-        // Annex B start codes into 4-byte lengths; parameter sets go to the format.
-        var units = [[UInt8]](), i = 0, begin = -1
-        while i + 3 <= body.count {
-            if body[i] == 0 && body[i + 1] == 0 && (body[i + 2] == 1 || (i + 3 < body.count && body[i + 2] == 0 && body[i + 3] == 1)) {
-                if begin >= 0 { var u = Array(body[begin..<i]); while u.last == 0 { u.removeLast() }; units.append(u) }
-                i += body[i + 2] == 1 ? 3 : 4
-                begin = i
-            } else { i += 1 }
+    private func picture(_ b: [UInt8], _ from: Int, _ to: Int, _ pts: Int64, _ dts: Int64) {
+        // Annex B start codes into 4-byte lengths; what the decoder must know first goes to the header of the file.
+        var units = [Range<Int>](), i = from, begin = -1
+        func close(_ at: Int) { var e = at; while e > begin && b[e - 1] == 0 { e -= 1 }; if begin >= 0 && e > begin { units.append(begin..<e) } }
+        while i + 3 <= to {
+            if b[i + 2] > 1 { i += 3; continue }
+            if b[i] == 0 && b[i + 1] == 0 && b[i + 2] == 1 { close(i); i += 3; begin = i } else { i += 1 }
         }
-        if begin >= 0 && begin < body.count { units.append(Array(body[begin...])) }
-        var sample = [UInt8](), key = false
-        for u in units where !u.isEmpty {
-            let type = hevc ? Int(u[0] >> 1) & 0x3F : Int(u[0] & 0x1F)
-            if hevc {
-                if type == 32 || type == 33 || type == 34 { if parameterSets[type] == nil { parameterSets[type] = u }; continue }
-                if type == 35 { continue }
-                if (16...21).contains(type) { key = true }
-            } else {
-                if type == 7 || type == 8 { if parameterSets[type] == nil { parameterSets[type] = u }; continue }
-                if type == 9 { continue }
-                if type == 5 { key = true }
-            }
-            var n = UInt32(u.count).bigEndian
-            withUnsafeBytes(of: &n) { sample += $0 }
-            sample += u
+        close(to)
+        var sample = [UInt8](), key = false, pictures = false
+        sample.reserveCapacity(to - from + 16)
+        for u in units {
+            let type = hevc ? Int(b[u.lowerBound] >> 1) & 0x3F : Int(b[u.lowerBound] & 0x1F)
+            if type == (hevc ? 35 : 9) { continue }
+            if hevc ? (32...34).contains(type) : (type == 7 || type == 8) {
+                let set = Array(b[u])
+                if sets.contains(set) { continue }
+                // Before the first picture they go to the header; a new one later stays with its picture.
+                if !seenKey { sets.append(set); continue }
+            } else if hevc ? type < 32 : (1...5).contains(type) { pictures = true }
+            if hevc ? (16...21).contains(type) : type == 5 { key = true }
+            // Open groups: an I picture with its settings before it is also a place to start.
+            if !hevc && type == 6 && !key && CSTSRemux.recovery(b, u) { key = true }
+            let n = u.count
+            sample += [UInt8(n >> 24 & 255), UInt8(n >> 16 & 255), UInt8(n >> 8 & 255), UInt8(n & 255)]
+            sample += b[u]
         }
-        if !sample.isEmpty { waiting.append((true, sample, pts, dts, key)) }
+        guard pictures else { return }
+        if !seenKey {
+            guard key, out.setVideo(hevc: hevc, sets: sets) else { return }
+            seenKey = true
+        }
+        out.video(sample, pts: pts, dts: dts, key: key)
+    }
+    /// An SEI message that says the picture can be started from.
+    private static func recovery(_ b: [UInt8], _ u: Range<Int>) -> Bool {
+        var i = u.lowerBound + 1
+        while i + 2 < u.upperBound {
+            var type = 0, size = 0
+            while i < u.upperBound && b[i] == 255 { type += 255; i += 1 }
+            if i >= u.upperBound { return false }
+            type += Int(b[i]); i += 1
+            while i < u.upperBound && b[i] == 255 { size += 255; i += 1 }
+            if i >= u.upperBound { return false }
+            size += Int(b[i]); i += 1
+            if type == 6 { return i < u.upperBound && b[i] & 0x80 != 0 }
+            i += size
+        }
+        return false
     }
 
-    private func frames(_ body: [UInt8], _ pts: Int64) {
-        var i = 0, t = pts
+    private func frames(_ new: [UInt8], _ pts: Int64?) {
+        // The last frame can go on in the next packet.
+        let old = cut.count, body = cut + new
+        cut = []
+        var i = 0, time = pts
         while i + 7 <= body.count {
-            guard body[i] == 0xFF && body[i + 1] & 0xF0 == 0xF0 else { i += 1; continue }
-            let protectionAbsent = body[i + 1] & 1 == 1
-            let objectType = Int(body[i + 2] >> 6) + 1, rateIndex = Int(body[i + 2] >> 2) & 0x0F
-            let channels = Int(body[i + 2] & 1) << 2 | Int(body[i + 3] >> 6)
+            let rate = Int(body[i + 2] >> 2) & 0x0F
             let length = Int(body[i + 3] & 3) << 11 | Int(body[i + 4]) << 3 | Int(body[i + 5] >> 5)
-            let header = protectionAbsent ? 7 : 9
-            guard length > header, i + length <= body.count else { break }
-            if audioConfig == nil { audioConfig = (objectType, rateIndex, channels) }
-            waiting.append((false, Array(body[(i + header)..<(i + length)]), t, t, true))
-            let rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
-            t += Int64(1024 * 90000 / rates[min(rateIndex, rates.count - 1)])
+            let header = body[i + 1] & 1 == 1 ? 7 : 9
+            guard body[i] == 0xFF, body[i + 1] & 0xF6 == 0xF0, rate < 13, length > header else { i += 1; continue }
+            // The next frame must begin where this one ends; if not, these bytes only look like a beginning.
+            if i + length + 1 < body.count && !(body[i + length] == 0xFF && body[i + length + 1] & 0xF6 == 0xF0) { i += 1; continue }
+            if i + length > body.count { break }
+            out.setAudio(objectType: Int(body[i + 2] >> 6) + 1, rate: rate, channels: Int(body[i + 2] & 1) << 2 | Int(body[i + 3] >> 6))
+            if i >= old, let t = time { skip = out.audioTime(t); time = nil }
+            if skip > 0 { skip -= 1 } else { out.audio(body[(i + header)..<(i + length)]) }
             i += length
         }
+        if i < body.count { cut = Array(body[i...]); if cut.count > 8192 { cut = [] } }
+    }
+}
+
+/// Writes one video and one AAC track into an MP4 file. The samples go to the file as they come; the header comes last.
+final class CSMp4Writer {
+    private final class Track {
+        var sizes = [UInt32](), steps = [UInt32](), shifts = [Int32](), keys = [UInt32]()
+        var chunks = [(at: UInt64, count: UInt32)]()
+        /// The time of the first and the last sample, in the time of the stream (1/90000 s) without its jumps.
+        var first: Int64 = 0, last: Int64 = 0
+        /// The latest time at which a picture is shown.
+        var latest: Int64 = 0
+        var offset: Int64?
+        var seen = false
+    }
+    private static let rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
+    private let handle: FileHandle
+    private var at: UInt64 = 0, dataStart: UInt64 = 0
+    private var buffer = Data()
+    private var lastTrack: Track?
+    private let v = Track(), a = Track()
+    private var offset: Int64 = 0
+    private var videoEntry = [UInt8](), width = 0, height = 0
+    private var sound: (objectType: Int, rate: Int, channels: Int)?
+    private var ticks: Int64 = 0
+
+    init(_ file: URL) throws {
+        try? FileManager.default.removeItem(at: file)
+        guard FileManager.default.createFile(atPath: file.path, contents: nil) else { throw CSMediaDownload.Failure("The video could not be saved: " + file.path + " cannot be made.") }
+        handle = try FileHandle(forWritingTo: file)
+        let head = CSMp4Writer.box("ftyp", Array("isom".utf8) + CSMp4Writer.n32(0x200) + Array("isomiso2mp41".utf8))
+        dataStart = UInt64(head.count)
+        // mdat with a 64-bit size, filled in at the end.
+        buffer.append(contentsOf: head + CSMp4Writer.n32(1) + Array("mdat".utf8) + [UInt8](repeating: 0, count: 8))
+        at = UInt64(buffer.count)
+    }
+    deinit { try? handle.close() }
+    var hasSamples: Bool { return !v.sizes.isEmpty || !a.sizes.isEmpty }
+
+    private func write(_ d: Data) throws {
+        do { try handle.write(contentsOf: d) }
+        catch {
+            let e = error as NSError
+            let under = (e.userInfo[NSUnderlyingErrorKey] as? NSError) ?? e
+            if e.code == 640 || under.code == 28 { throw CSMediaDownload.Failure("The phone is too full to save the video. Free some space (Settings, General, iPhone Storage) and try again.") }
+            throw CSMediaDownload.Failure("The video could not be saved: " + e.localizedDescription + " (" + e.domain + " " + String(e.code) + ")")
+        }
+    }
+    func flush() throws {
+        if !buffer.isEmpty { try write(buffer); buffer = Data() }
+        lastTrack = nil
+    }
+    private func put(_ t: Track, _ d: ArraySlice<UInt8>) {
+        if t === lastTrack { t.chunks[t.chunks.count - 1].count += 1 } else { t.chunks.append((at, 1)); lastTrack = t }
+        buffer.append(contentsOf: d)
+        at += UInt64(d.count)
+        t.sizes.append(UInt32(d.count))
     }
 
-    private func formats() throws -> Bool {
-        if videoPid >= 0 && videoFormat == nil {
-            let sets = hevc ? [parameterSets[32], parameterSets[33], parameterSets[34]] : [parameterSets[7], parameterSets[8]]
-            if sets.allSatisfy({ $0 != nil }) {
-                let all = sets.map { $0! }
-                var f: CMFormatDescription?
-                let pointers = all.map { a -> UnsafePointer<UInt8> in let p = UnsafeMutablePointer<UInt8>.allocate(capacity: a.count); p.initialize(from: a, count: a.count); return UnsafePointer(p) }
-                defer { for p in pointers { UnsafeMutablePointer(mutating: p).deallocate() } }
-                let sizes = all.map { $0.count }
-                let status = hevc
-                    ? CMVideoFormatDescriptionCreateFromHEVCParameterSets(allocator: kCFAllocatorDefault, parameterSetCount: all.count, parameterSetPointers: pointers, parameterSetSizes: sizes, nalUnitHeaderLength: 4, extensions: nil, formatDescriptionOut: &f)
-                    : CMVideoFormatDescriptionCreateFromH264ParameterSets(allocator: kCFAllocatorDefault, parameterSetCount: all.count, parameterSetPointers: pointers, parameterSetSizes: sizes, nalUnitHeaderLength: 4, formatDescriptionOut: &f)
-                if status == noErr { videoFormat = f }
-            }
+    /// The time of the stream without its jumps: after an advertisement or a join it can begin again anywhere, and it
+    /// starts at 0 again after 26 hours. Both tracks jump, but not at the same moment, so each changes over by itself.
+    private func steady(_ raw: Int64, _ t: Track) -> Int64 {
+        guard t.seen else { t.seen = true; t.offset = offset; return raw + offset }
+        func near(_ o: Int64) -> Bool { let d = raw + o - t.last; return d > -90_000 && d < 900_000 }
+        if let o = t.offset, near(o) { return raw + o }
+        if !near(offset) { offset = t.last + 3000 - raw }
+        t.offset = offset
+        return raw + offset
+    }
+
+    func video(_ sample: [UInt8], pts: Int64, dts: Int64, key: Bool) {
+        var shift = pts - dts
+        if shift < -(1 << 32) { shift += 1 << 33 } else if shift > 1 << 32 { shift -= 1 << 33 }
+        let start = !v.seen
+        let wanted = steady(dts, v)
+        // Each picture comes after the one before it, whatever the stream says; it is still shown at its own time.
+        let time = start ? wanted : max(wanted, v.last + 1)
+        if start { v.first = time } else { v.steps.append(UInt32(time - v.last)) }
+        v.last = time
+        v.shifts.append(Int32(clamping: shift + wanted - time))
+        v.latest = start ? wanted + shift : max(v.latest, wanted + shift)
+        if key { v.keys.append(UInt32(v.sizes.count + 1)) }
+        put(v, sample[...])
+    }
+
+    /// The time of the next AAC frame. AAC frames follow each other without a gap, so it only matters when the stream
+    /// left something out (then the last frame is made longer) or repeats something: gives back how many frames to skip.
+    func audioTime(_ raw: Int64) -> Int {
+        guard let s = sound else { return 0 }
+        let start = !a.seen
+        if !start { a.last = a.first + ticks * 90_000 / Int64(s.rate) }
+        let time = steady(raw, a)
+        if start { a.first = time; a.last = time; return 0 }
+        let off = time - a.last
+        if off > 4500, !a.steps.isEmpty { let n = off * Int64(s.rate) / 90_000; a.steps[a.steps.count - 1] += UInt32(n); ticks += n }
+        return off < -4500 ? Int(-off * Int64(s.rate) / 90_000 / 1024) : 0
+    }
+    func audio(_ frame: ArraySlice<UInt8>) {
+        guard a.seen else { return }
+        a.steps.append(1024)
+        ticks += 1024
+        put(a, frame)
+    }
+    func setAudio(objectType: Int, rate: Int, channels: Int) { if sound == nil { sound = (objectType, CSMp4Writer.rates[rate], channels) } }
+
+    // ---- the header ----
+
+    private static func n16(_ n: Int) -> [UInt8] { return [UInt8(n >> 8 & 255), UInt8(n & 255)] }
+    private static func n32(_ n: Int) -> [UInt8] { return [UInt8(n >> 24 & 255), UInt8(n >> 16 & 255), UInt8(n >> 8 & 255), UInt8(n & 255)] }
+    private static func n64(_ n: UInt64) -> [UInt8] { return (0..<8).map { UInt8(n >> UInt64(56 - 8 * $0) & 255) } }
+    private static func box(_ name: String, _ parts: [UInt8]...) -> [UInt8] {
+        var r = n32(8 + parts.reduce(0) { $0 + $1.count }) + Array(name.utf8)
+        for p in parts { r += p }
+        return r
+    }
+    private static let matrix: [UInt8] = n32(0x10000) + n32(0) + n32(0) + n32(0) + n32(0x10000) + n32(0) + n32(0) + n32(0) + n32(0x40000000)
+
+    func finish() throws {
+        try flush()
+        let end = at
+        // The last picture stays as long as pictures do here.
+        let usual = v.sizes.count > 1 ? max(1, (v.last - v.first) / Int64(v.sizes.count - 1)) : 3000
+        if !v.sizes.isEmpty { v.steps.append(UInt32(usual)) }
+        var tracks = [[UInt8]](), longest = 0
+        // Both tracks begin at the first thing seen or heard.
+        let videoStart = v.sizes.isEmpty ? Int64.max : v.first + Int64(v.shifts[0]), audioStart = a.sizes.isEmpty ? Int64.max : a.first
+        let zero = min(videoStart, audioStart)
+        if !v.sizes.isEmpty {
+            let length = Int(v.last - v.first + usual), shown = max(1, Int(v.latest - videoStart + usual))
+            tracks.append(trak(v, 1, scale: 90_000, length: length, shown: shown, wait: Int(videoStart - zero), from: max(0, Int(v.shifts[0])), entry: videoEntry, isVideo: true))
+            longest = max(longest, shown + Int(videoStart - zero))
         }
-        if audioPid >= 0 && audioFormat == nil, let c = audioConfig {
-            let rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350]
-            var asbd = AudioStreamBasicDescription(mSampleRate: Float64(rates[min(c.rateIndex, rates.count - 1)]), mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: UInt32(c.objectType),
-                                                   mBytesPerPacket: 0, mFramesPerPacket: 1024, mBytesPerFrame: 0, mChannelsPerFrame: UInt32(max(1, c.channels)), mBitsPerChannel: 0, mReserved: 0)
-            let config: [UInt8] = [UInt8(c.objectType << 3 | c.rateIndex >> 1), UInt8((c.rateIndex & 1) << 7 | c.channels << 3)]
-            var f: CMAudioFormatDescription?
-            let status = config.withUnsafeBytes { CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: config.count, magicCookie: $0.baseAddress, extensions: nil, formatDescriptionOut: &f) }
-            if status == noErr { audioFormat = f }
+        if !a.sizes.isEmpty, let s = sound {
+            let shown = Int(ticks * 90_000 / Int64(s.rate))
+            tracks.append(trak(a, 2, scale: s.rate, length: Int(ticks), shown: shown, wait: Int(audioStart - zero), from: 0, entry: audioEntry(s), isVideo: false))
+            longest = max(longest, shown + Int(audioStart - zero))
         }
-        let needVideo = videoPid >= 0, needAudio = audioPid >= 0
-        if (needVideo && videoFormat == nil) || (needAudio && audioFormat == nil) { return false }
-        if let f = videoFormat { let v = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: f); v.expectsMediaDataInRealTime = false; if writer.canAdd(v) { writer.add(v); video = v } }
-        if let f = audioFormat { let a = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: f); a.expectsMediaDataInRealTime = false; if writer.canAdd(a) { writer.add(a); audio = a } }
-        guard writer.startWriting() else { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "")) }
-        firstTime = waiting.map { $0.dts }.min() ?? 0
-        writer.startSession(atSourceTime: .zero)
-        started = true
+        let mvhd = CSMp4Writer.box("mvhd", CSMp4Writer.n32(0) + CSMp4Writer.n32(0) + CSMp4Writer.n32(0) + CSMp4Writer.n32(90_000) + CSMp4Writer.n32(longest),
+                                   CSMp4Writer.n32(0x10000) + CSMp4Writer.n16(0x100) + [UInt8](repeating: 0, count: 10) + CSMp4Writer.matrix, [UInt8](repeating: 0, count: 24) + CSMp4Writer.n32(3))
+        try write(Data(CSMp4Writer.box("moov", mvhd, tracks.flatMap { $0 })))
+        do {
+            try handle.seek(toOffset: dataStart + 8)
+            try handle.write(contentsOf: Data(CSMp4Writer.n64(end - dataStart)))
+            try handle.close()
+        } catch { throw CSMediaDownload.Failure("The video could not be saved: " + error.localizedDescription) }
+    }
+
+    private func trak(_ t: Track, _ id: Int, scale: Int, length: Int, shown: Int, wait: Int, from: Int, entry: [UInt8], isVideo: Bool) -> [UInt8] {
+        let n32 = CSMp4Writer.n32, n16 = CSMp4Writer.n16
+        func box(_ name: String, _ d: [UInt8]) -> [UInt8] { return CSMp4Writer.box(name, d) }
+        let tkhd = box("tkhd", n32(3) + n32(0) + n32(0) + n32(id) + n32(0) + n32(wait + shown) + n32(0) + n32(0) + n32(0) + n16(isVideo ? 0 : 0x100) + n16(0)
+                       + CSMp4Writer.matrix + n32(isVideo ? width << 16 : 0) + n32(isVideo ? height << 16 : 0))
+        var edits = [[UInt8]]()
+        if wait > 0 { edits.append(n32(wait) + n32(0xFFFF_FFFF) + n32(0x10000)) }
+        edits.append(n32(shown) + n32(from) + n32(0x10000))
+        let edts = box("edts", box("elst", n32(0) + n32(edits.count) + edits.flatMap { $0 }))
+        let mdhd = box("mdhd", n32(0) + n32(0) + n32(0) + n32(scale) + n32(length) + n16(0x55C4) + n16(0))
+        let hdlr = box("hdlr", n32(0) + n32(0) + Array((isVideo ? "vide" : "soun").utf8) + [UInt8](repeating: 0, count: 12) + Array((isVideo ? "Video" : "Sound").utf8) + [0])
+        let media = isVideo ? box("vmhd", n32(1) + n32(0) + n32(0)) : box("smhd", n32(0) + n32(0))
+        let dinf = box("dinf", box("dref", n32(0) + n32(1) + box("url ", n32(1))))
+        var stbl = box("stsd", n32(0) + n32(1) + entry)
+        // Runs of the same value.
+        func runs<T: Equatable>(_ all: [T], _ bytes: (T) -> [UInt8]) -> [UInt8] {
+            var r = [UInt8](), count = 0, i = 0
+            while i < all.count { var j = i; while j < all.count && all[j] == all[i] { j += 1 }; r += n32(j - i) + bytes(all[i]); count += 1; i = j }
+            return n32(count) + r
+        }
+        stbl += box("stts", n32(0) + runs(t.steps) { n32(Int($0)) })
+        if isVideo {
+            // Version 1 also has times before the decoding time, which only a stream with broken times needs.
+            if t.shifts.contains(where: { $0 != 0 }) { stbl += box("ctts", n32(t.shifts.contains { $0 < 0 } ? 0x0100_0000 : 0) + runs(t.shifts) { n32(Int($0)) }) }
+            if t.keys.count < t.sizes.count { stbl += box("stss", n32(0) + n32(t.keys.count) + t.keys.flatMap { n32(Int($0)) }) }
+        }
+        var groups = [UInt8](), count = 0, before: UInt32 = 0
+        for (i, c) in t.chunks.enumerated() where c.count != before { groups += n32(i + 1) + n32(Int(c.count)) + n32(1); count += 1; before = c.count }
+        stbl += box("stsc", n32(0) + n32(count) + groups)
+        stbl += box("stsz", n32(0) + n32(0) + n32(t.sizes.count) + t.sizes.flatMap { n32(Int($0)) })
+        stbl += box("co64", n32(0) + n32(t.chunks.count) + t.chunks.flatMap { CSMp4Writer.n64($0.at) })
+        return box("trak", tkhd + edts + box("mdia", mdhd + hdlr + box("minf", media + dinf + box("stbl", stbl))))
+    }
+
+    private func audioEntry(_ s: (objectType: Int, rate: Int, channels: Int)) -> [UInt8] {
+        let n32 = CSMp4Writer.n32, n16 = CSMp4Writer.n16
+        let index = CSMp4Writer.rates.firstIndex(of: s.rate) ?? 4
+        let config: [UInt8] = [UInt8(s.objectType << 3 | index >> 1), UInt8((index & 1) << 7 | s.channels << 3)]
+        let total = a.sizes.reduce(0) { $0 + Int($1) }, rate = Int(Int64(total) * 8 * Int64(s.rate) / max(1, ticks))
+        let decoder: [UInt8] = [0x04, UInt8(13 + 2 + config.count), 0x40, 0x15, 0, 0, 0] + n32(rate) + n32(rate) + [0x05, UInt8(config.count)] + config
+        let es: [UInt8] = [0x03, UInt8(3 + decoder.count + 3)] + n16(2) + [0] + decoder + [0x06, 1, 2]
+        return CSMp4Writer.box("mp4a", [UInt8](repeating: 0, count: 6) + n16(1) + n32(0) + n32(0) + n16(s.channels == 0 ? 2 : s.channels == 7 ? 8 : s.channels) + n16(16) + n32(0) + n32(s.rate < 65536 ? s.rate << 16 : 0),
+                               CSMp4Writer.box("esds", n32(0) + es))
+    }
+
+    /// The description of the video from its parameter sets; false when they are not all there yet.
+    func setVideo(hevc: Bool, sets: [[UInt8]]) -> Bool {
+        func of(_ type: Int) -> [[UInt8]] { return sets.filter { hevc ? Int($0[0] >> 1) & 0x3F == type : Int($0[0] & 0x1F) == type } }
+        let n16 = CSMp4Writer.n16
+        func list(_ l: [[UInt8]]) -> [UInt8] { return l.flatMap { n16($0.count) + $0 } }
+        var config: [UInt8], shape = [UInt8]()
+        if hevc {
+            let vps = of(32), sps = of(33), pps = of(34)
+            guard !vps.isEmpty, !pps.isEmpty, let s = sps.first, let p = Bits.hevc(s) else { return false }
+            (width, height) = (p.width, p.height)
+            config = [1] + p.profile + [0xF0, 0, 0xFC, UInt8(0xFC | p.chroma), UInt8(0xF8 | p.luma), UInt8(0xF8 | p.colour), 0, 0, UInt8(p.layers << 3 | p.nested << 2 | 3), 3]
+            for (type, l) in [(32, vps), (33, sps), (34, pps)] { config += [UInt8(0x80 | type)] + n16(l.count) + list(l) }
+        } else {
+            let sps = of(7), pps = of(8)
+            guard !pps.isEmpty, let s = sps.first, s.count > 4, let p = Bits.h264(s) else { return false }
+            (width, height) = (p.width, p.height)
+            config = [1, s[1], s[2], s[3], 0xFF, UInt8(0xE0 | min(31, sps.count))] + list(sps) + [UInt8(min(255, pps.count))] + list(pps)
+            if [100, 110, 122, 144, 244].contains(s[1]) { config += [UInt8(0xFC | p.chroma), UInt8(0xF8 | p.luma), UInt8(0xF8 | p.colour), 0] }
+            if p.across != p.down { shape = CSMp4Writer.box("pasp", CSMp4Writer.n32(p.across) + CSMp4Writer.n32(p.down)) }
+        }
+        videoEntry = CSMp4Writer.box(hevc ? "hvc1" : "avc1", [UInt8](repeating: 0, count: 6) + n16(1) + [UInt8](repeating: 0, count: 16) + n16(width) + n16(height),
+                                     CSMp4Writer.n32(0x480000) + CSMp4Writer.n32(0x480000) + CSMp4Writer.n32(0) + n16(1) + [UInt8](repeating: 0, count: 32) + n16(24) + n16(0xFFFF),
+                                     CSMp4Writer.box(hevc ? "hvcC" : "avcC", config), shape)
         return true
     }
 
-    /// Hands the waiting samples to the writer, in the order of the stream.
-    private func flush(_ last: Bool) throws {
-        if !started {
-            // The formats need the first parameter sets; with no video or audio at the end, start with what there is.
-            if !(try formats()) {
-                if !last { return }
-                if videoFormat == nil { videoPid = -1 }; if audioFormat == nil { audioPid = -1 }
-                if videoPid < 0 && audioPid < 0 { return }
-                _ = try formats()
-            }
+    /// Reads a parameter set bit by bit.
+    private struct Bits {
+        private let b: [UInt8]
+        private var i = 0
+        /// Without the 3 that keeps a start code from appearing inside (0 0 3).
+        private init(_ unit: [UInt8]) {
+            var r = [UInt8](), zeros = 0
+            for x in unit { if zeros >= 2 && x == 3 { zeros = 0; continue }; zeros = x == 0 ? zeros + 1 : 0; r.append(x) }
+            b = r
         }
-        let zero = firstTime ?? 0
-        for s in waiting {
-            guard let input = s.isVideo ? video : audio, let format = s.isVideo ? videoFormat : audioFormat else { continue }
-            var block: CMBlockBuffer?
-            guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: s.data.count, blockAllocator: kCFAllocatorDefault,
-                                                     customBlockSource: nil, offsetToData: 0, dataLength: s.data.count, flags: 0, blockBufferOut: &block) == noErr, let bb = block else { continue }
-            s.data.withUnsafeBytes { _ = CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: bb, offsetIntoDestination: 0, dataLength: s.data.count) }
-            var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: CMTime(value: max(0, s.pts - zero), timescale: 90000),
-                                            decodeTimeStamp: s.isVideo ? CMTime(value: max(0, s.dts - zero), timescale: 90000) : .invalid)
-            var size = s.data.count
-            var sample: CMSampleBuffer?
-            guard CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: bb, formatDescription: format, sampleCount: 1, sampleTimingEntryCount: 1,
-                                            sampleTimingArray: &timing, sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sample) == noErr, let sb = sample else { continue }
-            if s.isVideo && !s.key, let list = CMSampleBufferGetSampleAttachmentsArray(sb, createIfNecessary: true), CFArrayGetCount(list) > 0 {
-                let d = unsafeBitCast(CFArrayGetValueAtIndex(list, 0), to: CFMutableDictionary.self)
-                CFDictionarySetValue(d, Unmanaged.passUnretained(kCMSampleAttachmentKey_NotSync).toOpaque(), Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
-            }
-            var tries = 0
-            while !input.isReadyForMoreMediaData && tries < 2000 { Thread.sleep(forTimeInterval: 0.005); tries += 1 }
-            if !input.append(sb) { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "")) }
+        private var over: Bool { return i > b.count * 8 }
+        private mutating func u(_ n: Int) -> Int {
+            var r = 0
+            for _ in 0..<n { let bit = i >> 3 < b.count ? Int(b[i >> 3] >> UInt8(7 - i & 7)) & 1 : 0; r = r << 1 | bit; i += 1 }
+            return r
         }
-        waiting.removeAll()
+        private mutating func ue() -> Int { var z = 0; while u(1) == 0 && z < 32 && !over { z += 1 }; return (1 << z) - 1 + u(z) }
+        private mutating func se() -> Int { let k = ue(); return k & 1 == 1 ? (k + 1) / 2 : -(k / 2) }
+
+        static func h264(_ unit: [UInt8]) -> (width: Int, height: Int, chroma: Int, luma: Int, colour: Int, across: Int, down: Int)? {
+            var r = Bits(unit), chroma = 1, luma = 0, colour = 0, planes = 0
+            _ = r.u(8)
+            let profile = r.u(8)
+            _ = r.u(16); _ = r.ue()
+            if [100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].contains(profile) {
+                chroma = r.ue()
+                if chroma == 3 { planes = r.u(1) }
+                luma = r.ue(); colour = r.ue(); _ = r.u(1)
+                if r.u(1) == 1 {
+                    for k in 0..<(chroma == 3 ? 12 : 8) where r.u(1) == 1 {
+                        var last = 8, next = 8
+                        for _ in 0..<(k < 6 ? 16 : 64) { if next != 0 { next = (last + r.se() + 256) % 256 }; if next != 0 { last = next } }
+                    }
+                }
+            }
+            _ = r.ue()
+            let order = r.ue()
+            if order == 0 { _ = r.ue() } else if order == 1 { _ = r.u(1); _ = r.se(); _ = r.se(); let n = r.ue(); if n > 255 { return nil }; for _ in 0..<n { _ = r.se() } }
+            _ = r.ue(); _ = r.u(1)
+            let w = r.ue() + 1, h = r.ue() + 1, frames = r.u(1)
+            if frames == 0 { _ = r.u(1) }
+            _ = r.u(1)
+            var crop = [0, 0, 0, 0]
+            if r.u(1) == 1 { crop = [r.ue(), r.ue(), r.ue(), r.ue()] }
+            let kind = planes == 1 ? 0 : chroma
+            let x = kind == 1 || kind == 2 ? 2 : 1, y = (kind == 1 ? 2 : 1) * (2 - frames)
+            let width = w * 16 - x * (crop[0] + crop[1]), height = h * 16 * (2 - frames) - y * (crop[2] + crop[3])
+            var across = 1, down = 1
+            if r.u(1) == 1 && r.u(1) == 1 {
+                let known = [(1, 1), (1, 1), (12, 11), (10, 11), (16, 11), (40, 33), (24, 11), (20, 11), (32, 11), (80, 33), (18, 11), (15, 11), (64, 33), (160, 99), (4, 3), (3, 2), (2, 1)]
+                let k = r.u(8)
+                if k == 255 { across = r.u(16); down = r.u(16) } else if k < known.count { (across, down) = known[k] }
+                if across == 0 || down == 0 { across = 1; down = 1 }
+            }
+            guard !r.over, width > 0, height > 0, width < 65536, height < 65536, chroma < 4, luma < 8, colour < 8 else { return nil }
+            return (width, height, chroma, luma, colour, across, down)
+        }
+
+        static func hevc(_ unit: [UInt8]) -> (width: Int, height: Int, profile: [UInt8], chroma: Int, luma: Int, colour: Int, layers: Int, nested: Int)? {
+            var r = Bits(unit)
+            guard r.b.count > 16 else { return nil }
+            _ = r.u(20)
+            let sub = r.u(3), nested = r.u(1), profile = Array(r.b[3..<15])
+            _ = r.u(96)
+            if sub > 0 {
+                var has = [(Int, Int)]()
+                for _ in 0..<sub { has.append((r.u(1), r.u(1))) }
+                for _ in sub..<8 { _ = r.u(2) }
+                for (p, l) in has { if p == 1 { _ = r.u(88) }; if l == 1 { _ = r.u(8) } }
+            }
+            _ = r.ue()
+            let chroma = r.ue()
+            var planes = 0
+            if chroma == 3 { planes = r.u(1) }
+            var width = r.ue(), height = r.ue()
+            if r.u(1) == 1 {
+                let c = [r.ue(), r.ue(), r.ue(), r.ue()], kind = planes == 1 ? 0 : chroma
+                width -= (kind == 1 || kind == 2 ? 2 : 1) * (c[0] + c[1]); height -= (kind == 1 ? 2 : 1) * (c[2] + c[3])
+            }
+            let luma = r.ue(), colour = r.ue()
+            guard !r.over, width > 0, height > 0, width < 65536, height < 65536, chroma < 4, luma < 8, colour < 8 else { return nil }
+            return (width, height, profile, chroma, luma, colour, sub + 1, nested)
+        }
     }
 }
