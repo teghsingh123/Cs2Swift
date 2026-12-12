@@ -189,6 +189,11 @@ enum CS {
     static func readLines(_ path: String) throws -> [String] { return CS.lines(try CS.readText(path)) }
 
     static func url(_ text: String) throws -> URL {
+        // A full file path is a file:// address, as new Uri("C:\\...") or new Uri("/...") gives in .NET.
+        if text.hasPrefix("/") || text.hasPrefix("\\\\") { return URL(fileURLWithPath: text.replacingOccurrences(of: "\\", with: "/")) }
+        if text.count > 2, text.dropFirst().hasPrefix(":"), text.first!.isLetter, ["\\", "/"].contains(text[text.index(text.startIndex, offsetBy: 2)]) {
+            return URL(fileURLWithPath: text.replacingOccurrences(of: "\\", with: "/"))
+        }
         guard let u = URL(string: text), u.scheme != nil else { throw FormatException("Invalid URI: The format of the URI could not be determined.") }
         return u
     }

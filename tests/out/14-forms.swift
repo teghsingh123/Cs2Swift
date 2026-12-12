@@ -453,6 +453,16 @@ enum CS {
         return try go(c)
     }
 
+    static func url(_ text: String) throws -> URL {
+        // A full file path is a file:// address, as new Uri("C:\\...") or new Uri("/...") gives in .NET.
+        if text.hasPrefix("/") || text.hasPrefix("\\\\") { return URL(fileURLWithPath: text.replacingOccurrences(of: "\\", with: "/")) }
+        if text.count > 2, text.dropFirst().hasPrefix(":"), text.first!.isLetter, ["\\", "/"].contains(text[text.index(text.startIndex, offsetBy: 2)]) {
+            return URL(fileURLWithPath: text.replacingOccurrences(of: "\\", with: "/"))
+        }
+        guard let u = URL(string: text), u.scheme != nil else { throw FormatException("Invalid URI: The format of the URI could not be determined.") }
+        return u
+    }
+
     /// 1.5e-10 as 0.00000000015
     static func unpowered(_ text: String) -> String {
         let parts = text.lowercased().components(separatedBy: "e")
@@ -789,10 +799,16 @@ struct CSSize: Hashable {
     var width: Int, height: Int
     init(_ width: Int, _ height: Int) { self.width = width; self.height = height }
 }
+extension CSSize: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? { return a.count == 2 ? CSSize(try CSReflect.int(a[0]), try CSReflect.int(a[1])) : nil }
+}
 
 struct CSPoint: Hashable {
     var x: Int, y: Int
     init(_ x: Int, _ y: Int) { self.x = x; self.y = y }
+}
+extension CSPoint: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? { return a.count == 2 ? CSPoint(try CSReflect.int(a[0]), try CSReflect.int(a[1])) : nil }
 }
 
 struct CSColor: Hashable {
@@ -808,6 +824,14 @@ class CSFont {
     var font: Font {
         let f = Font.system(size: CGFloat(size) * 17 / 9, weight: style.contains(.bold) ? .bold : .regular)
         return style.contains(.italic) ? f.italic() : f
+    }
+}
+/// New-Object System.Drawing.Font "Segoe UI", 9.5 [, style]
+extension CSFont: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? {
+        guard a.count >= 2 else { return nil }
+        let style = a.count > 2 ? ((CS.plain(a[2]) as? FontStyle) ?? []) : []
+        return CSFont(CS.str(a[0]), Float(try CSReflect.double(a[1])), style)
     }
 }
 
@@ -1548,7 +1572,7 @@ enum CSReflect {
             return CSReflect.date(try int(a[0]), try int(a[1]), try int(a[2]), a.count > 3 ? try int(a[3]) : 0, a.count > 4 ? try int(a[4]) : 0, a.count > 5 ? try int(a[5]) : 0)
         case is TimeSpan.Type where a.count == 3: return TimeSpan(Double(try int(a[0]) * 3600 + int(a[1]) * 60 + int(a[2])))
         case is TimeSpan.Type where a.count == 4: return TimeSpan(Double(try int(a[0]) * 86400 + int(a[1]) * 3600 + int(a[2]) * 60 + int(a[3])))
-        case is URL.Type where a.count == 1: if let u = URL(string: CS.str(a[0])) { return u }; throw FormatException("Invalid URI: " + CS.str(a[0]))
+        case is URL.Type where a.count == 1: return try CS.url(CS.str(a[0]))
         default: break
         }
         if let s = t as? CSStatic.Type, let r = try s.csCallStatic("new", a) { return r }
@@ -1572,6 +1596,9 @@ enum CSReflect {
 class InvalidCastException: Exception, @unchecked Sendable {
     override var standardMessage: String { return "Specified cast is not valid." }
 }
+
+/// A type that PowerShell code can make from values: [xml]$text, or New-Object System.Drawing.Font "Segoe UI", 9.
+protocol CSMakeable { static func csMake(_ args: [Any?]) throws -> Any? }
 
 protocol CSEnum: CaseIterable, CustomStringConvertible, Codable, Hashable, RawRepresentable, CSEnumValue where RawValue == Int { }
 extension CSEnum {
@@ -1897,9 +1924,6 @@ extension CSStatic {
 }
 
 // ---- the registry ----
-
-/// A type that PowerShell code can make from values: [xml]$text, or New-Object System.Drawing.Font "Segoe UI", 9.
-protocol CSMakeable { static func csMake(_ args: [Any?]) throws -> Any? }
 
 /// For exceptions that only belong to Windows.
 class CSOtherException: Exception, @unchecked Sendable { }

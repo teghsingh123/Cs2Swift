@@ -417,11 +417,17 @@ struct CSPoint: Hashable {
     var x: Int, y: Int
     init(_ x: Int, _ y: Int) { self.x = x; self.y = y }
 }
+extension CSPoint: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? { return a.count == 2 ? CSPoint(try CSReflect.int(a[0]), try CSReflect.int(a[1])) : nil }
+}
 
 //## CSSize
 struct CSSize: Hashable {
     var width: Int, height: Int
     init(_ width: Int, _ height: Int) { self.width = width; self.height = height }
+}
+extension CSSize: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? { return a.count == 2 ? CSSize(try CSReflect.int(a[0]), try CSReflect.int(a[1])) : nil }
 }
 
 //## CSColor imports=SwiftUI
@@ -449,6 +455,14 @@ class CSFont {
     var font: Font {
         let f = Font.system(size: CGFloat(size) * 17 / 9, weight: style.contains(.bold) ? .bold : .regular)
         return style.contains(.italic) ? f.italic() : f
+    }
+}
+/// New-Object System.Drawing.Font "Segoe UI", 9.5 [, style]
+extension CSFont: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? {
+        guard a.count >= 2 else { return nil }
+        let style = a.count > 2 ? ((CS.plain(a[2]) as? FontStyle) ?? []) : []
+        return CSFont(CS.str(a[0]), Float(try CSReflect.double(a[1])), style)
     }
 }
 

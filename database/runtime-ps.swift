@@ -456,7 +456,7 @@ enum CSReflect {
             return CSReflect.date(try int(a[0]), try int(a[1]), try int(a[2]), a.count > 3 ? try int(a[3]) : 0, a.count > 4 ? try int(a[4]) : 0, a.count > 5 ? try int(a[5]) : 0)
         case is TimeSpan.Type where a.count == 3: return TimeSpan(Double(try int(a[0]) * 3600 + int(a[1]) * 60 + int(a[2])))
         case is TimeSpan.Type where a.count == 4: return TimeSpan(Double(try int(a[0]) * 86400 + int(a[1]) * 3600 + int(a[2]) * 60 + int(a[3])))
-        case is URL.Type where a.count == 1: if let u = URL(string: CS.str(a[0])) { return u }; throw FormatException("Invalid URI: " + CS.str(a[0]))
+        case is URL.Type where a.count == 1: return try CS.url(CS.str(a[0]))
         default: break
         }
         if let s = t as? CSStatic.Type, let r = try s.csCallStatic("new", a) { return r }
@@ -538,7 +538,16 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
         let space = runspace as? PSRunspace
         let done = CSAsyncResult()
         let t = Thread {
-            do { _ = try self.script?.run(space?.variables, []) } catch { self.error = CS.exception(error) }
+            do { _ = try self.script?.run(space?.variables, []) }
+            catch {
+                self.error = CS.exception(error)
+                // PowerShell keeps a background script's error to itself; on a phone it is also written to programs.txt in Documents.
+                if let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                    let log = folder.appendingPathComponent("programs.txt")
+                    if !FileManager.default.fileExists(atPath: log.path) { FileManager.default.createFile(atPath: log.path, contents: nil) }
+                    if let h = try? FileHandle(forWritingTo: log) { h.seekToEndOfFile(); h.write(Data(("--- " + ISO8601DateFormatter().string(from: Date()) + "  background script\n" + CS.exception(error).message + "\n").utf8)); try? h.close() }
+                }
+            }
             done.finish()
         }
         t.start()

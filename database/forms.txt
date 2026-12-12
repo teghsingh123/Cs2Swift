@@ -129,9 +129,9 @@ note: Not needed on an iPhone. It does nothing.
 unsupported: An iPhone app must not close itself.
 instead: Show another form.
 [Application.StartupPath]
-swift: Bundle.main.bundlePath
+swift: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
 import: Foundation
-note: The folder of the app can be read but not written.
+note: The folder of the app itself cannot be written on an iPhone, so the program's folder is Documents.
 [MessageBox.Show(string)]
 swift: CSScreen.message({0})
 flags: exits

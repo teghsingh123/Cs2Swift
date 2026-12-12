@@ -229,12 +229,12 @@ note: An iPhone app has its own Documents, Library and Caches folder. Desktop an
 [Environment.CurrentDirectory]
 swift: FileManager.default.currentDirectoryPath
 import: Foundation
-note: On an iPhone this is "/", where nothing can be written. Use Documents.
+note: The app starts in its Documents folder.
 [AppDomain.BaseDirectory]
 [AppContext.BaseDirectory]
-swift: Bundle.main.bundlePath
+swift: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
 import: Foundation
-note: The folder of the app can be read but not written.
+note: The folder of the app itself cannot be written on an iPhone, so the program's folder is Documents: files it keeps next to itself are saved, and files put there with File Sharing are found.
 [AppDomain.CurrentDomain]
 swift: ()
 [type AppDomain]

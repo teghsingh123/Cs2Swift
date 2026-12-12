@@ -3934,11 +3934,11 @@ enum Calls {
     }
 
     static func call1006(_ me: Void) {
-        let r: String = Bundle.main.bundlePath
+        let r: String = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
     }
 
     static func call1007() {
-        let r: String = Bundle.main.bundlePath
+        let r: String = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
     }
 
     static func call1008() {
@@ -4114,7 +4114,7 @@ enum Calls {
     }
 
     static func call1059() {
-        let r: String = Bundle.main.bundlePath
+        let r: String = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
     }
 
     static func call1060(_ a0: String) {
@@ -9112,6 +9112,11 @@ enum CS {
     }
 
     static func url(_ text: String) throws -> URL {
+        // A full file path is a file:// address, as new Uri("C:\\...") or new Uri("/...") gives in .NET.
+        if text.hasPrefix("/") || text.hasPrefix("\\\\") { return URL(fileURLWithPath: text.replacingOccurrences(of: "\\", with: "/")) }
+        if text.count > 2, text.dropFirst().hasPrefix(":"), text.first!.isLetter, ["\\", "/"].contains(text[text.index(text.startIndex, offsetBy: 2)]) {
+            return URL(fileURLWithPath: text.replacingOccurrences(of: "\\", with: "/"))
+        }
         guard let u = URL(string: text), u.scheme != nil else { throw FormatException("Invalid URI: The format of the URI could not be determined.") }
         return u
     }
@@ -11469,10 +11474,16 @@ struct CSPoint: Hashable {
     var x: Int, y: Int
     init(_ x: Int, _ y: Int) { self.x = x; self.y = y }
 }
+extension CSPoint: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? { return a.count == 2 ? CSPoint(try CSReflect.int(a[0]), try CSReflect.int(a[1])) : nil }
+}
 
 struct CSSize: Hashable {
     var width: Int, height: Int
     init(_ width: Int, _ height: Int) { self.width = width; self.height = height }
+}
+extension CSSize: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? { return a.count == 2 ? CSSize(try CSReflect.int(a[0]), try CSReflect.int(a[1])) : nil }
 }
 
 struct CSColor: Hashable {
@@ -11488,6 +11499,14 @@ class CSFont {
     var font: Font {
         let f = Font.system(size: CGFloat(size) * 17 / 9, weight: style.contains(.bold) ? .bold : .regular)
         return style.contains(.italic) ? f.italic() : f
+    }
+}
+/// New-Object System.Drawing.Font "Segoe UI", 9.5 [, style]
+extension CSFont: CSMakeable {
+    static func csMake(_ a: [Any?]) throws -> Any? {
+        guard a.count >= 2 else { return nil }
+        let style = a.count > 2 ? ((CS.plain(a[2]) as? FontStyle) ?? []) : []
+        return CSFont(CS.str(a[0]), Float(try CSReflect.double(a[1])), style)
     }
 }
 
@@ -13383,7 +13402,7 @@ enum CSReflect {
             return CSReflect.date(try int(a[0]), try int(a[1]), try int(a[2]), a.count > 3 ? try int(a[3]) : 0, a.count > 4 ? try int(a[4]) : 0, a.count > 5 ? try int(a[5]) : 0)
         case is TimeSpan.Type where a.count == 3: return TimeSpan(Double(try int(a[0]) * 3600 + int(a[1]) * 60 + int(a[2])))
         case is TimeSpan.Type where a.count == 4: return TimeSpan(Double(try int(a[0]) * 86400 + int(a[1]) * 3600 + int(a[2]) * 60 + int(a[3])))
-        case is URL.Type where a.count == 1: if let u = URL(string: CS.str(a[0])) { return u }; throw FormatException("Invalid URI: " + CS.str(a[0]))
+        case is URL.Type where a.count == 1: return try CS.url(CS.str(a[0]))
         default: break
         }
         if let s = t as? CSStatic.Type, let r = try s.csCallStatic("new", a) { return r }
@@ -13434,6 +13453,9 @@ extension CSEnum {
     }
     var csNumber: Int { return rawValue }
 }
+
+/// A type that PowerShell code can make from values: [xml]$text, or New-Object System.Drawing.Font "Segoe UI", 9.
+protocol CSMakeable { static func csMake(_ args: [Any?]) throws -> Any? }
 
 /// One WebSocket to the in-app browser: what the program sends goes to the browser, its answers wait here.
 final class CSDevToolsSession: @unchecked Sendable {
@@ -14098,9 +14120,6 @@ extension CSStatic {
 }
 
 // ---- the registry ----
-
-/// A type that PowerShell code can make from values: [xml]$text, or New-Object System.Drawing.Font "Segoe UI", 9.
-protocol CSMakeable { static func csMake(_ args: [Any?]) throws -> Any? }
 
 /// http://127.0.0.1:port/json/list and /json/version of the in-app browser, answered without the network.
 final class CSDevToolsHTTP: URLProtocol {
