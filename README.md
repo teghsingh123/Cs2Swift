@@ -30,6 +30,7 @@ Windows cannot compile iPhone apps, so **Make iPhone project...** replaces "Buil
 1. Convert the C#, then click **Make iPhone project...**. It writes a folder with everything an app needs.
 2. Say **Yes** to "Send it to GitHub". The first time, make an empty **private** repository on github.com and paste its address; after that the folder remembers it. This does git init, add, commit and push for you, and starts the build if the GitHub command line (`gh`) is installed and signed in.
 3. In the **Actions** tab, wait for **Build iPhone app** and download the `.ipa`. GitHub builds it on one of its Macs. (Without `gh`, start it there with Run workflow.)
+   When GitHub's free Mac minutes are used up (about 200 a month), build on Codemagic instead: the folder also has `codemagic.yaml`, so connect the same repository on codemagic.io (500 free Mac minutes a month) and click Start new build. The folder's README.md has the steps.
 4. Install the `.ipa` from your PC with Sideloadly or AltStore. They sign it with your own Apple ID.
 
 The README.md in the folder has every step. Two limits to know:

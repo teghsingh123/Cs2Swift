@@ -13,6 +13,17 @@ A red cross means that the Swift has an error. Open the run to see the file and 
 
 A private repository has a limited number of free build minutes each month, and a Mac uses them up about ten times as fast as other machines. That is why a build only starts when you start it. GitHub shows what is left under Settings, Billing.
 
+### Or let Codemagic build it
+
+GitHub's free minutes give about 200 Mac minutes a month. Codemagic gives 500, from the same repository, so it is the place to build once GitHub says the minutes are used up.
+
+1. On codemagic.io choose **Sign up** and sign in with GitHub, as a personal account (not a team). Let it see your repository.
+2. Choose **Add application**, pick the repository, and as the project type choose **Other**. It finds `codemagic.yaml` in the repository.
+3. Click **Start new build**, choose the workflow **Build iPhone app** and the branch `main`, and start it.
+4. When it is done, download `App15realistic.ipa` from the build's **Artifacts**.
+
+Like on GitHub, it only builds when you start it.
+
 ## 2. Put it on the iPhone
 
 Use Sideloadly (sideloadly.io) or AltStore (altstore.io). Both sign the app with your own Apple ID. With Sideloadly:

@@ -146,6 +146,7 @@ namespace Cs2Swift
                 }
                 log.Add(started ? "Started the build. When it is done, the .ipa is on: https://github.com/" + repo + "/actions"
                                 : "Start the build yourself: https://github.com/" + repo + "/actions (Build iPhone app, Run workflow).");
+                log.Add("If GitHub's Mac minutes are used up, build it on Codemagic instead: https://codemagic.io/apps (Start new build). The project's README.md has the steps.");
             }
             return log;
         }
