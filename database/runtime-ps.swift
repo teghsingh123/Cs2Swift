@@ -173,6 +173,9 @@ enum CSReflect {
             case "psiscontainer": return .some(f is DirectoryInfo)
             default: break
             }
+        case let p as CGPoint:
+            if n == "x" { return .some(Double(p.x)) }
+            if n == "y" { return .some(Double(p.y)) }
         case let d as Date:
             let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond, .weekday], from: d)
             switch n {

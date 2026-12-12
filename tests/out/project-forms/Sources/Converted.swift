@@ -1045,8 +1045,30 @@ class CSScreen: ObservableObject {
     @discardableResult static func message(_ text: String, _ title: String = "") -> DialogResult {
         // Also in the printed text, so it is still there after OK.
         print(title.isEmpty ? text : title + ": " + text)
-        onMain { shared.messages.append(CSMessage(text: text, title: title)) }
+        onMain { put(CSMessage(text: text, title: title)) }
         return .ok
+    }
+    private static func put(_ m: CSMessage) {
+        #if canImport(UIKit)
+        // While a XAML window covers the screen, the message goes on top of it. It waits a moment first, as code
+        // often closes the window right after the message; then it shows in the normal way.
+        func top() -> UIViewController? {
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return nil }
+            var t = (scene.windows.first { $0.isKeyWindow } ?? scene.windows.first)?.rootViewController
+            while let p = t?.presentedViewController, !p.isBeingDismissed { t = p }
+            return t
+        }
+        if let t = top(), t.presentingViewController != nil, !(t is UIAlertController) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let t = top(), t.presentingViewController != nil, !(t is UIAlertController) else { shared.messages.append(m); return }
+                let box = UIAlertController(title: m.title, message: m.text, preferredStyle: .alert)
+                box.addAction(UIAlertAction(title: "OK", style: .default))
+                t.present(box, animated: true)
+            }
+            return
+        }
+        #endif
+        shared.messages.append(m)
     }
     @discardableResult static func message(_ text: String, _ title: String, _ buttons: MessageBoxButtons) throws -> DialogResult {
         if buttons != .ok { throw NotSupportedException("A question with several buttons cannot wait for the answer: " + text) }
@@ -1289,6 +1311,9 @@ enum CSReflect {
             case "psiscontainer": return .some(f is DirectoryInfo)
             default: break
             }
+        case let p as CGPoint:
+            if n == "x" { return .some(Double(p.x)) }
+            if n == "y" { return .some(Double(p.y)) }
         case let d as Date:
             let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second, .nanosecond, .weekday], from: d)
             switch n {

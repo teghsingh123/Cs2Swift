@@ -2259,7 +2259,13 @@ enum CSMediaDownload {
                 let t = (s.attributes["contentType"] ?? s.attributes["mimeType"] ?? s.all("Representation").first?.attributes["mimeType"] ?? "").lowercased()
                 return t.hasPrefix(kind)
             }
-            let reps = sets.flatMap { s in s.all("Representation") }
+            let all = sets.flatMap { s in s.all("Representation") }
+            // VP9, AV1 and Opus do not play on every iPhone: taken only when there is nothing else.
+            let plays = all.filter { r in
+                let codec = (r.attributes["codecs"] ?? r.parent?.attributes["codecs"] ?? "").lowercased()
+                return !["vp8", "vp9", "vp08", "vp09", "av01", "opus", "vorbis"].contains { codec.hasPrefix($0) }
+            }
+            let reps = plays.isEmpty ? all : plays
             guard let rep = reps.max(by: { (Int($0.attributes["bandwidth"] ?? "0") ?? 0) < (Int($1.attributes["bandwidth"] ?? "0") ?? 0) }) else { continue }
             if rep.inherited("ContentProtection") != nil || rep.parent?.first("ContentProtection") != nil { throw Failure("This stream is protected with DRM, which cannot be saved.") }
             let id = rep.attributes["id"] ?? "", bw = rep.attributes["bandwidth"] ?? "0"
@@ -2361,7 +2367,7 @@ enum CSMediaDownload {
         try? FileManager.default.removeItem(at: out)
         do { try merge(tracks, out) }
         catch {
-            if tracks.count == 1 { try FileManager.default.moveItem(at: tracks[0], to: out); return }
+            if tracks.count == 1, FileManager.default.fileExists(atPath: tracks[0].path) { try FileManager.default.moveItem(at: tracks[0], to: out); CSMp4Tag.fix(out); return }
             throw error
         }
     }
@@ -2372,6 +2378,7 @@ enum CSMediaDownload {
             // A fragmented MP4 needs the .mp4 name for AVFoundation to read it.
             var file = t
             if t.pathExtension != "mp4" { file = t.deletingPathExtension().appendingPathExtension("mp4"); try? FileManager.default.removeItem(at: file); try FileManager.default.moveItem(at: t, to: file) }
+            CSMp4Tag.fix(file)
             let asset = AVURLAsset(url: file)
             let range = CMTimeRange(start: .zero, duration: asset.duration)
             for source in asset.tracks where source.mediaType == .video || source.mediaType == .audio {
@@ -2651,6 +2658,66 @@ final class CSTSRemux {
             if !input.append(sb) { throw CSMediaDownload.Failure("The video could not be saved: " + (writer.error?.localizedDescription ?? "")) }
         }
         waiting.removeAll()
+    }
+}
+
+/// HEVC video in an MP4 is marked hev1 or hvc1. The video is the same, but Apple only plays hvc1.
+/// This changes the mark in the file (4 bytes), as ffmpeg does with -tag:v hvc1.
+enum CSMp4Tag {
+    /// Gives back how many marks were changed.
+    @discardableResult static func fix(_ file: URL) -> Int {
+        guard let h = try? FileHandle(forUpdating: file) else { return 0 }
+        defer { try? h.close() }
+        guard let end = try? h.seekToEnd() else { return 0 }
+        var at: UInt64 = 0, changed = 0
+        // The boxes of the file: only the header (moov) is read, never the video itself.
+        while at + 8 <= end {
+            guard (try? h.seek(toOffset: at)) != nil, let head = try? h.read(upToCount: 16), head.count >= 8 else { break }
+            let b = [UInt8](head)
+            var size = number(b, 0, 4)
+            if size == 1 { if b.count < 16 { break }; size = number(b, 8, 8) } else if size == 0 { size = end - at }
+            if size < 8 || size > end - at { break }
+            if name(b, 4) == "moov", size < 200_000_000 {
+                guard (try? h.seek(toOffset: at)) != nil, let d = try? h.read(upToCount: Int(size)) else { break }
+                for (place, tag) in marks([UInt8](d)) {
+                    if (try? h.seek(toOffset: at + UInt64(place))) != nil, (try? h.write(contentsOf: Data(tag.utf8))) != nil { changed += 1 }
+                }
+            }
+            at += size
+        }
+        return changed
+    }
+    private static func number(_ b: [UInt8], _ at: Int, _ count: Int) -> UInt64 { return b[at..<(at + count)].reduce(UInt64(0)) { ($0 & 0x00FF_FFFF_FFFF_FFFF) << 8 | UInt64($1) } }
+    private static func name(_ b: [UInt8], _ at: Int) -> String { return String(decoding: b[at..<(at + 4)], as: UTF8.self) }
+    /// Where the marks are in a moov box, and what they should be.
+    static func marks(_ b: [UInt8]) -> [(Int, String)] {
+        var found = [(Int, String)]()
+        func boxes(_ from: Int, _ to: Int, _ each: (String, Int, Int) -> Void) {
+            var i = from
+            while i + 8 <= to {
+                var size = Int(truncatingIfNeeded: number(b, i, 4)), header = 8
+                if size == 1, i + 16 <= to { size = Int(truncatingIfNeeded: number(b, i + 8, 8)); header = 16 } else if size == 0 { size = to - i }
+                if size < header || size > to - i { return }
+                each(name(b, i + 4), i, header)
+                i += size
+            }
+        }
+        func length(_ i: Int, _ to: Int) -> Int { let n = Int(truncatingIfNeeded: number(b, i, 4)); return n == 0 ? to : n == 1 ? i + Int(truncatingIfNeeded: number(b, i + 8, 8)) : i + n }
+        func inside(_ from: Int, _ to: Int) {
+            boxes(from, to) { kind, i, header in
+                let stop = Swift.min(to, length(i, to))
+                if ["moov", "trak", "mdia", "minf", "stbl"].contains(kind) { inside(i + header, stop) }
+                // stsd: 8 bytes, then the kinds of video or sound in the track.
+                if kind == "stsd" {
+                    boxes(i + header + 8, stop) { entry, e, _ in
+                        if entry == "hev1" { found.append((e + 4, "hvc1")) }
+                        if entry == "dvhe" { found.append((e + 4, "dvh1")) }
+                    }
+                }
+            }
+        }
+        inside(0, b.count)
+        return found
     }
 }
 
