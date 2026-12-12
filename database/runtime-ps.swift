@@ -60,7 +60,6 @@ enum CSReflect {
         case "byte": return UInt8.self
         case "hashtable", "collections.hashtable": return Hashtable.self
         case "collections.arraylist", "arraylist": return ArrayList.self
-        case "object", "psobject", "pscustomobject": return PSObj.self
         case "uri": return URL.self
         case "math": return CSMath.self
         case "type": return Any.Type.self
@@ -692,6 +691,8 @@ final class PSObj: CustomStringConvertible, CSDynamic, CSMakeable {
         if t == Any.Type.self, let s = v as? String {
             let key = s.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")).lowercased()
             if let found = CSOwnTypes.all[key] ?? CSReflect.builtIn(key) { return found }
+            // Here and not in CSReflect, which programs without PowerShell's objects use too.
+            if ["object", "system.object", "psobject", "pscustomobject"].contains(key) { return PSObj.self }
             throw InvalidCastException("Unable to find type [" + s + "].")
         }
         if let inner = CSReflect.wrapped(t) { if v == nil || (v as? String) == "" { return nil }; return try PS.to(v, inner) }

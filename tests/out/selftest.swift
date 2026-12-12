@@ -1,6 +1,7 @@
 // Converted from the self test by cs2swift. Swift 5, iOS 16 or later.
 
 import AVFoundation
+import Combine
 import CommonCrypto
 import CryptoKit
 import Foundation
@@ -4977,30 +4978,30 @@ enum Calls {
     }
 
     static func call1275(_ me: CSControl, _ h: @escaping EventHandler) {
+        me.doubleClick.append(h)
+    }
+
+    static func call1276(_ me: CSControl, _ h: @escaping EventHandler) {
         me.textChanged.append(h)
     }
 
-    static func call1276(_ me: CSCheckBox, _ h: @escaping EventHandler) {
+    static func call1277(_ me: CSCheckBox, _ h: @escaping EventHandler) {
         me.changed.append(h)
     }
 
-    static func call1277(_ me: CSRadioButton, _ h: @escaping EventHandler) {
+    static func call1278(_ me: CSRadioButton, _ h: @escaping EventHandler) {
         me.changed.append(h)
     }
 
-    static func call1278(_ me: CSComboBox, _ h: @escaping EventHandler) {
+    static func call1279(_ me: CSComboBox, _ h: @escaping EventHandler) {
         me.changed.append(h)
     }
 
-    static func call1279(_ me: CSListBox, _ h: @escaping EventHandler) {
+    static func call1280(_ me: CSListBox, _ h: @escaping EventHandler) {
         me.changed.append(h)
     }
 
-    static func call1280(_ me: CSNumeric, _ h: @escaping EventHandler) {
-        me.changed.append(h)
-    }
-
-    static func call1281(_ me: CSSlider, _ h: @escaping EventHandler) {
+    static func call1281(_ me: CSNumeric, _ h: @escaping EventHandler) {
         me.changed.append(h)
     }
 
@@ -5008,87 +5009,87 @@ enum Calls {
         me.changed.append(h)
     }
 
-    static func call1283(_ me: CSDatePicker, _ h: @escaping EventHandler) {
+    static func call1283(_ me: CSSlider, _ h: @escaping EventHandler) {
         me.changed.append(h)
     }
 
-    static func call1284(_ me: CSForm, _ h: @escaping EventHandler) {
-        me.load.append(h)
+    static func call1284(_ me: CSDatePicker, _ h: @escaping EventHandler) {
+        me.changed.append(h)
     }
 
     static func call1285(_ me: CSForm, _ h: @escaping EventHandler) {
         me.load.append(h)
     }
 
-    static func call1286(_ me: CSTimer, _ h: @escaping EventHandler) {
+    static func call1286(_ me: CSForm, _ h: @escaping EventHandler) {
+        me.load.append(h)
+    }
+
+    static func call1287(_ me: CSTimer, _ h: @escaping EventHandler) {
         me.tick.append(h)
     }
 
-    static func call1287(_ a0: String) {
+    static func call1288(_ a0: String) {
         UIPasteboard.general.string = a0
     }
 
-    static func call1288() {
+    static func call1289() {
         let r: String = UIPasteboard.general.string ?? ""
     }
 
-    static func call1289(_ a: CSColor) {
+    static func call1290(_ a: CSColor) {
     }
 
-    static func call1290(_ a0: Int, _ a1: Int, _ a2: Int) {
+    static func call1291(_ a0: Int, _ a1: Int, _ a2: Int) {
         let r: CSColor = CSColor(a0, a1, a2)
     }
 
-    static func call1291(_ a0: Int, _ a1: Int, _ a2: Int, _ a3: Int) {
+    static func call1292(_ a0: Int, _ a1: Int, _ a2: Int, _ a3: Int) {
         let r: CSColor = CSColor(a1, a2, a3, a0)
     }
 
-    static func call1292(_ me: CSColor) {
+    static func call1293(_ me: CSColor) {
         let r: UInt8 = UInt8(me.r)
     }
 
-    static func call1293(_ me: CSColor) {
+    static func call1294(_ me: CSColor) {
         let r: UInt8 = UInt8(me.g)
     }
 
-    static func call1294(_ me: CSColor) {
+    static func call1295(_ me: CSColor) {
         let r: UInt8 = UInt8(me.b)
     }
 
-    static func call1295(_ me: CSColor) {
+    static func call1296(_ me: CSColor) {
         let r: UInt8 = UInt8(me.a)
     }
 
-    static func call1296() {
+    static func call1297() {
         let r: CSColor = CSColor(0, 0, 0)
     }
 
-    static func call1297() {
+    static func call1298() {
         let r: CSColor = CSColor(255, 255, 255)
     }
 
-    static func call1298() {
+    static func call1299() {
         let r: CSColor = CSColor(255, 0, 0)
     }
 
-    static func call1299() {
+    static func call1300() {
         let r: CSColor = CSColor(0, 128, 0)
     }
 
-    static func call1300() {
+    static func call1301() {
         let r: CSColor = CSColor(0, 0, 255)
     }
 
-    static func call1301() {
+    static func call1302() {
         let r: CSColor = CSColor(255, 255, 0)
     }
 
-    static func call1302() {
-        let r: CSColor = CSColor(255, 165, 0)
-    }
-
     static func call1303() {
-        let r: CSColor = CSColor(128, 128, 128)
+        let r: CSColor = CSColor(255, 165, 0)
     }
 
     static func call1304() {
@@ -5096,216 +5097,217 @@ enum Calls {
     }
 
     static func call1305() {
-        let r: CSColor = CSColor(211, 211, 211)
+        let r: CSColor = CSColor(128, 128, 128)
     }
 
     static func call1306() {
-        let r: CSColor = CSColor(169, 169, 169)
+        let r: CSColor = CSColor(211, 211, 211)
     }
 
     static func call1307() {
-        let r: CSColor = CSColor(173, 216, 230)
+        let r: CSColor = CSColor(169, 169, 169)
     }
 
     static func call1308() {
-        let r: CSColor = CSColor(0, 0, 139)
+        let r: CSColor = CSColor(173, 216, 230)
     }
 
     static func call1309() {
-        let r: CSColor = CSColor(144, 238, 144)
+        let r: CSColor = CSColor(0, 0, 139)
     }
 
     static func call1310() {
-        let r: CSColor = CSColor(0, 100, 0)
+        let r: CSColor = CSColor(144, 238, 144)
     }
 
     static func call1311() {
-        let r: CSColor = CSColor(139, 0, 0)
+        let r: CSColor = CSColor(0, 100, 0)
     }
 
     static func call1312() {
-        let r: CSColor = CSColor(128, 0, 128)
+        let r: CSColor = CSColor(139, 0, 0)
     }
 
     static func call1313() {
-        let r: CSColor = CSColor(255, 192, 203)
+        let r: CSColor = CSColor(128, 0, 128)
     }
 
     static func call1314() {
-        let r: CSColor = CSColor(165, 42, 42)
+        let r: CSColor = CSColor(255, 192, 203)
     }
 
     static func call1315() {
+        let r: CSColor = CSColor(165, 42, 42)
+    }
+
+    static func call1316() {
         let r: CSColor = CSColor(255, 255, 255, 0)
     }
 
-    static func call1316(_ a: CSPoint) {
+    static func call1317(_ a: CSPoint) {
     }
 
-    static func call1317(_ a0: Int, _ a1: Int) {
+    static func call1318(_ a0: Int, _ a1: Int) {
         let r = CSPoint(a0, a1)
     }
 
-    static func call1318(_ me: CSPoint) {
+    static func call1319(_ me: CSPoint) {
         let r: Int = me.x
     }
 
-    static func call1319(_ me: CSPoint, _ v: Int) {
+    static func call1320(_ me: CSPoint, _ v: Int) {
         var me = me
         me.x = v
     }
 
-    static func call1320(_ me: CSPoint) {
+    static func call1321(_ me: CSPoint) {
         let r: Int = me.y
     }
 
-    static func call1321(_ me: CSPoint, _ v: Int) {
+    static func call1322(_ me: CSPoint, _ v: Int) {
         var me = me
         me.y = v
     }
 
-    static func call1322(_ a: CSSize) {
+    static func call1323(_ a: CSSize) {
     }
 
-    static func call1323(_ a0: Int, _ a1: Int) {
+    static func call1324(_ a0: Int, _ a1: Int) {
         let r = CSSize(a0, a1)
     }
 
-    static func call1324(_ me: CSSize) {
+    static func call1325(_ me: CSSize) {
         let r: Int = me.width
     }
 
-    static func call1325(_ me: CSSize, _ v: Int) {
+    static func call1326(_ me: CSSize, _ v: Int) {
         var me = me
         me.width = v
     }
 
-    static func call1326(_ me: CSSize) {
+    static func call1327(_ me: CSSize) {
         let r: Int = me.height
     }
 
-    static func call1327(_ me: CSSize, _ v: Int) {
+    static func call1328(_ me: CSSize, _ v: Int) {
         var me = me
         me.height = v
     }
 
-    static func call1328(_ a: CSFont) {
+    static func call1329(_ a: CSFont) {
     }
 
-    static func call1329(_ a0: String, _ a1: Float) {
+    static func call1330(_ a0: String, _ a1: Float) {
         let r = CSFont(a0, a1)
     }
 
-    static func call1330(_ a0: String, _ a1: Float, _ a2: FontStyle) {
+    static func call1331(_ a0: String, _ a1: Float, _ a2: FontStyle) {
         let r = CSFont(a0, a1, a2)
     }
 
-    static func call1331(_ a: FontStyle) {
+    static func call1332(_ a: FontStyle) {
     }
 
-    static func call1332(_ me: CSFont) {
+    static func call1333(_ me: CSFont) {
         let r: Float = me.size
     }
 
-    static func call1333(_ a: HttpClient) {
+    static func call1334(_ a: HttpClient) {
     }
 
-    static func call1334() {
+    static func call1335() {
         let r = HttpClient()
     }
 
-    static func call1335(_ me: HttpClient) {
+    static func call1336(_ me: HttpClient) {
         let r: TimeSpan = me.timeout
     }
 
-    static func call1336(_ me: HttpClient, _ v: TimeSpan) {
+    static func call1337(_ me: HttpClient, _ v: TimeSpan) {
         me.timeout = v
     }
 
-    static func call1337(_ me: HttpClient) {
+    static func call1338(_ me: HttpClient) {
         let r: URL? = me.baseAddress
     }
 
-    static func call1338(_ me: HttpClient, _ v: URL) {
+    static func call1339(_ me: HttpClient, _ v: URL) {
         me.baseAddress = v
     }
 
-    static func call1339(_ me: HttpClient) {
+    static func call1340(_ me: HttpClient) {
         let r: HttpHeaders = me.headers
     }
 
-    static func call1340(_ me: HttpClient, _ a0: String) async throws {
+    static func call1341(_ me: HttpClient, _ a0: String) async throws {
         let r: String = try await me.getString(a0)
     }
 
-    static func call1341(_ me: HttpClient, _ a0: URL) async throws {
+    static func call1342(_ me: HttpClient, _ a0: URL) async throws {
         let r: String = try await me.getString(a0.absoluteString)
     }
 
-    static func call1342(_ me: HttpClient, _ a0: String) async throws {
+    static func call1343(_ me: HttpClient, _ a0: String) async throws {
         let r: [UInt8] = try await me.getBytes(a0)
     }
 
-    static func call1343(_ me: HttpClient, _ a0: String) async throws {
+    static func call1344(_ me: HttpClient, _ a0: String) async throws {
         let r: HttpResponseMessage = try await me.send("GET", a0, nil)
     }
 
-    static func call1344(_ me: HttpClient, _ a0: URL) async throws {
+    static func call1345(_ me: HttpClient, _ a0: URL) async throws {
         let r: HttpResponseMessage = try await me.send("GET", a0.absoluteString, nil)
     }
 
-    static func call1345(_ me: HttpClient, _ a0: String, _ a1: HttpContent) async throws {
+    static func call1346(_ me: HttpClient, _ a0: String, _ a1: HttpContent) async throws {
         let r: HttpResponseMessage = try await me.send("POST", a0, a1)
     }
 
-    static func call1346(_ me: HttpClient, _ a0: String, _ a1: HttpContent) async throws {
+    static func call1347(_ me: HttpClient, _ a0: String, _ a1: HttpContent) async throws {
         let r: HttpResponseMessage = try await me.send("PUT", a0, a1)
     }
 
-    static func call1347(_ me: HttpClient, _ a0: String, _ a1: HttpContent) async throws {
+    static func call1348(_ me: HttpClient, _ a0: String, _ a1: HttpContent) async throws {
         let r: HttpResponseMessage = try await me.send("PATCH", a0, a1)
     }
 
-    static func call1348(_ me: HttpClient, _ a0: String) async throws {
+    static func call1349(_ me: HttpClient, _ a0: String) async throws {
         let r: HttpResponseMessage = try await me.send("DELETE", a0, nil)
     }
 
-    static func call1349(_ me: HttpClient, _ a0: HttpRequestMessage) async throws {
+    static func call1350(_ me: HttpClient, _ a0: HttpRequestMessage) async throws {
         let r: HttpResponseMessage = try await me.send(a0)
     }
 
-    static func call1350(_ me: HttpClient) {
+    static func call1351(_ me: HttpClient) {
         me.close()
     }
 
-    static func call1351(_ a: HttpResponseMessage) {
-    }
-
-    static func call1352(_ me: HttpResponseMessage) {
-        let r: Bool = me.isSuccessStatusCode
+    static func call1352(_ a: HttpResponseMessage) {
     }
 
     static func call1353(_ me: HttpResponseMessage) {
-        let r: HttpStatusCode = me.statusCode
+        let r: Bool = me.isSuccessStatusCode
     }
 
     static func call1354(_ me: HttpResponseMessage) {
-        let r: String = me.reasonPhrase
+        let r: HttpStatusCode = me.statusCode
     }
 
     static func call1355(_ me: HttpResponseMessage) {
-        let r: HttpContent = me.content
+        let r: String = me.reasonPhrase
     }
 
     static func call1356(_ me: HttpResponseMessage) {
+        let r: HttpContent = me.content
+    }
+
+    static func call1357(_ me: HttpResponseMessage) {
         let r: HttpHeaders = me.headers
     }
 
-    static func call1357(_ me: HttpResponseMessage) throws {
+    static func call1358(_ me: HttpResponseMessage) throws {
         try me.ensureSuccessStatusCode()
-    }
-
-    static func call1358(_ a: HttpContent) {
     }
 
     static func call1359(_ a: HttpContent) {
@@ -5317,77 +5319,77 @@ enum Calls {
     static func call1361(_ a: HttpContent) {
     }
 
-    static func call1362(_ a0: String) {
-        let r = HttpContent(a0)
+    static func call1362(_ a: HttpContent) {
     }
 
     static func call1363(_ a0: String) {
         let r = HttpContent(a0)
     }
 
-    static func call1364(_ a0: String, _ a2: String) {
+    static func call1364(_ a0: String) {
+        let r = HttpContent(a0)
+    }
+
+    static func call1365(_ a0: String, _ a2: String) {
         let r = HttpContent(a0, type: a2)
     }
 
-    static func call1365(_ a0: [UInt8]) {
+    static func call1366(_ a0: [UInt8]) {
         let r = HttpContent(bytes: a0)
     }
 
-    static func call1366(_ a0: [(key: String, value: String)]) {
+    static func call1367(_ a0: [(key: String, value: String)]) {
         let r = HttpContent(form: a0)
     }
 
-    static func call1367(_ me: HttpContent) async throws {
+    static func call1368(_ me: HttpContent) async throws {
         let r: String = try await me.readAsString()
     }
 
-    static func call1368(_ me: HttpContent) async throws {
+    static func call1369(_ me: HttpContent) async throws {
         let r: [UInt8] = try await me.readAsBytes()
     }
 
-    static func call1369(_ a: String) {
-    }
-
-    static func call1370() {
-        let r: String = "GET"
+    static func call1370(_ a: String) {
     }
 
     static func call1371() {
-        let r: String = "POST"
+        let r: String = "GET"
     }
 
     static func call1372() {
-        let r: String = "PUT"
+        let r: String = "POST"
     }
 
     static func call1373() {
-        let r: String = "DELETE"
+        let r: String = "PUT"
     }
 
     static func call1374() {
+        let r: String = "DELETE"
+    }
+
+    static func call1375() {
         let r: String = "HEAD"
     }
 
-    static func call1375(_ a: HttpRequestMessage) {
+    static func call1376(_ a: HttpRequestMessage) {
     }
 
-    static func call1376(_ a0: String, _ a1: String) {
+    static func call1377(_ a0: String, _ a1: String) {
         let r = HttpRequestMessage(a0, a1)
     }
 
-    static func call1377(_ me: HttpRequestMessage) {
+    static func call1378(_ me: HttpRequestMessage) {
         let r: HttpContent? = me.content
     }
 
-    static func call1378(_ me: HttpRequestMessage, _ v: HttpContent) {
+    static func call1379(_ me: HttpRequestMessage, _ v: HttpContent) {
         me.content = v
     }
 
-    static func call1379(_ me: HttpRequestMessage) {
+    static func call1380(_ me: HttpRequestMessage) {
         let r: HttpHeaders = me.headers
-    }
-
-    static func call1380(_ a: HttpHeaders) {
     }
 
     static func call1381(_ a: HttpHeaders) {
@@ -5399,116 +5401,115 @@ enum Calls {
     static func call1383(_ a: HttpHeaders) {
     }
 
-    static func call1384(_ me: HttpHeaders, _ a0: String, _ a1: String) {
-        me.add(a0, a1)
+    static func call1384(_ a: HttpHeaders) {
     }
 
     static func call1385(_ me: HttpHeaders, _ a0: String, _ a1: String) {
+        me.add(a0, a1)
+    }
+
+    static func call1386(_ me: HttpHeaders, _ a0: String, _ a1: String) {
         me.tryAdd(a0, a1)
     }
 
-    static func call1386(_ me: HttpHeaders, _ a0: String) {
+    static func call1387(_ me: HttpHeaders, _ a0: String) {
         let r: Bool = me.contains(a0)
     }
 
-    static func call1387(_ me: HttpHeaders, _ a0: String) {
+    static func call1388(_ me: HttpHeaders, _ a0: String) {
         me.remove(a0)
     }
 
-    static func call1388(_ me: HttpHeaders) {
+    static func call1389(_ me: HttpHeaders) {
         me.clear()
     }
 
-    static func call1389(_ me: HttpHeaders) {
+    static func call1390(_ me: HttpHeaders) {
         let r: AuthenticationHeaderValue? = me.authorization
     }
 
-    static func call1390(_ me: HttpHeaders, _ v: AuthenticationHeaderValue) {
+    static func call1391(_ me: HttpHeaders, _ v: AuthenticationHeaderValue) {
         me.authorization = v
     }
 
-    static func call1391(_ a: AuthenticationHeaderValue) {
+    static func call1392(_ a: AuthenticationHeaderValue) {
     }
 
-    static func call1392(_ a0: String, _ a1: String) {
+    static func call1393(_ a0: String, _ a1: String) {
         let r = AuthenticationHeaderValue(a0, a1)
     }
 
-    static func call1393(_ a: HttpStatusCode) {
-    }
-
-    static func call1394(_ a0: String) {
-        let r: String = CS.urlEncode(a0).replacingOccurrences(of: "%20", with: "+")
+    static func call1394(_ a: HttpStatusCode) {
     }
 
     static func call1395(_ a0: String) {
-        let r: String = CS.urlDecode(a0.replacingOccurrences(of: "+", with: " "))
+        let r: String = CS.urlEncode(a0).replacingOccurrences(of: "%20", with: "+")
     }
 
     static func call1396(_ a0: String) {
-        let r: String = CS.htmlEncode(a0)
+        let r: String = CS.urlDecode(a0.replacingOccurrences(of: "+", with: " "))
     }
 
-    static func call1397(_ a: NetworkCredential) {
+    static func call1397(_ a0: String) {
+        let r: String = CS.htmlEncode(a0)
     }
 
     static func call1398(_ a: NetworkCredential) {
     }
 
-    static func call1399(_ a0: String, _ a1: String) {
+    static func call1399(_ a: NetworkCredential) {
+    }
+
+    static func call1400(_ a0: String, _ a1: String) {
         let r = NetworkCredential(a0, a1)
     }
 
-    static func call1400(_ a0: String, _ a1: String, _ a2: String) {
+    static func call1401(_ a0: String, _ a1: String, _ a2: String) {
         let r = NetworkCredential(a0, a1, a2)
     }
 
-    static func call1401(_ me: NetworkCredential) {
+    static func call1402(_ me: NetworkCredential) {
         let r: String = me.userName
     }
 
-    static func call1402(_ me: NetworkCredential, _ v: String) {
+    static func call1403(_ me: NetworkCredential, _ v: String) {
         me.userName = v
     }
 
-    static func call1403(_ me: NetworkCredential) {
+    static func call1404(_ me: NetworkCredential) {
         let r: String = me.password
     }
 
-    static func call1404(_ me: NetworkCredential, _ v: String) {
+    static func call1405(_ me: NetworkCredential, _ v: String) {
         me.password = v
     }
 
-    static func call1405(_ me: NetworkCredential) {
+    static func call1406(_ me: NetworkCredential) {
         let r: String = me.domain
     }
 
-    static func call1406(_ me: NetworkCredential, _ v: String) {
+    static func call1407(_ me: NetworkCredential, _ v: String) {
         me.domain = v
     }
 
-    static func call1407(_ me: HttpWebRequest) {
+    static func call1408(_ me: HttpWebRequest) {
         let r: NetworkCredential? = me.credentials
     }
 
-    static func call1408(_ me: HttpWebRequest, _ v: NetworkCredential) {
+    static func call1409(_ me: HttpWebRequest, _ v: NetworkCredential) {
         me.credentials = v
     }
 
-    static func call1409(_ me: HttpWebRequest) {
+    static func call1410(_ me: HttpWebRequest) {
         let r: NetworkCredential? = me.credentials
     }
 
-    static func call1410(_ me: HttpWebRequest, _ v: NetworkCredential) {
+    static func call1411(_ me: HttpWebRequest, _ v: NetworkCredential) {
         me.credentials = v
     }
 
-    static func call1411(_ a0: String) throws {
+    static func call1412(_ a0: String) throws {
         let r = try CS.url(a0)
-    }
-
-    static func call1412(_ me: URL) {
-        let r: String = me.absoluteString
     }
 
     static func call1413(_ me: URL) {
@@ -5520,15 +5521,15 @@ enum Calls {
     }
 
     static func call1415(_ me: URL) {
-        let r: String = me.host ?? ""
+        let r: String = me.absoluteString
     }
 
     static func call1416(_ me: URL) {
-        let r: String = me.scheme ?? ""
+        let r: String = me.host ?? ""
     }
 
     static func call1417(_ me: URL) {
-        let r: String = me.path
+        let r: String = me.scheme ?? ""
     }
 
     static func call1418(_ me: URL) {
@@ -5536,104 +5537,104 @@ enum Calls {
     }
 
     static func call1419(_ me: URL) {
-        let r: Int = me.port ?? (me.scheme == "https" ? 443 : 80)
+        let r: String = me.path
     }
 
     static func call1420(_ me: URL) {
+        let r: Int = me.port ?? (me.scheme == "https" ? 443 : 80)
+    }
+
+    static func call1421(_ me: URL) {
         let r: String = CS.query(me)
     }
 
-    static func call1421(_ a0: String) {
+    static func call1422(_ a0: String) {
         let r: String = CS.urlEncode(a0)
     }
 
-    static func call1422(_ a0: String) {
+    static func call1423(_ a0: String) {
         let r: String = CS.urlDecode(a0)
     }
 
-    static func call1423(_ a0: String) {
+    static func call1424(_ a0: String) {
         let r: Bool = URL(string: a0) != nil
     }
 
-    static func call1424(_ a0: String, _ a1: JsonSerializerOptions) throws {
+    static func call1425(_ a0: String, _ a1: JsonSerializerOptions) throws {
         let r: String = try CS.toJson(a0, a1)
     }
 
-    static func call1425(_ a0: String, _ a1: JsonSerializerOptions) throws {
+    static func call1426(_ a0: String, _ a1: JsonSerializerOptions) throws {
         let r: String = try CS.fromJson(a0, String.self, a1)
     }
 
-    static func call1426(_ a: JsonSerializerOptions) {
+    static func call1427(_ a: JsonSerializerOptions) {
     }
 
-    static func call1427() {
+    static func call1428() {
         let r = JsonSerializerOptions()
     }
 
-    static func call1428(_ me: JsonSerializerOptions) {
+    static func call1429(_ me: JsonSerializerOptions) {
         let r: Bool = me.writeIndented
     }
 
-    static func call1429(_ me: JsonSerializerOptions, _ v: Bool) {
+    static func call1430(_ me: JsonSerializerOptions, _ v: Bool) {
         me.writeIndented = v
     }
 
-    static func call1430(_ me: JsonSerializerOptions) {
+    static func call1431(_ me: JsonSerializerOptions) {
         let r: Bool = me.propertyNameCaseInsensitive
     }
 
-    static func call1431(_ me: JsonSerializerOptions, _ v: Bool) {
+    static func call1432(_ me: JsonSerializerOptions, _ v: Bool) {
         me.propertyNameCaseInsensitive = v
     }
 
-    static func call1432(_ me: JsonSerializerOptions) {
+    static func call1433(_ me: JsonSerializerOptions) {
         let r: Bool = me.camelCase
     }
 
-    static func call1433(_ me: JsonSerializerOptions, _ v: Bool) {
+    static func call1434(_ me: JsonSerializerOptions, _ v: Bool) {
         me.camelCase = v
     }
 
-    static func call1434(_ a: Bool) {
+    static func call1435(_ a: Bool) {
     }
 
-    static func call1435() {
+    static func call1436() {
         let r: Bool = true
     }
 
-    static func call1436(_ a: CSJson) {
+    static func call1437(_ a: CSJson) {
     }
 
-    static func call1437(_ a0: String) throws {
+    static func call1438(_ a0: String) throws {
         let r: CSJson = try CSJson.parse(a0)
     }
 
-    static func call1438(_ me: CSJson) {
+    static func call1439(_ me: CSJson) {
         let r: CSJson = me
     }
 
-    static func call1439(_ me: CSJson) {
+    static func call1440(_ me: CSJson) {
         CS.unused(me)
     }
 
-    static func call1440(_ a: CSJson) {
+    static func call1441(_ a: CSJson) {
     }
 
-    static func call1441(_ me: CSJson, _ a0: String) throws {
+    static func call1442(_ me: CSJson, _ a0: String) throws {
         let r: CSJson = try me.getProperty(a0)
     }
 
-    static func call1442(_ me: CSJson, _ a0: String) {
+    static func call1443(_ me: CSJson, _ a0: String) {
         var a1: CSJson = CSJson.null
         let r: Bool = me.tryGetProperty(a0, &a1)
     }
 
-    static func call1443(_ me: CSJson) throws {
-        let r: String? = try me.getString()
-    }
-
     static func call1444(_ me: CSJson) throws {
-        let r: Int = try me.getInt()
+        let r: String? = try me.getString()
     }
 
     static func call1445(_ me: CSJson) throws {
@@ -5641,130 +5642,130 @@ enum Calls {
     }
 
     static func call1446(_ me: CSJson) throws {
-        let r: Double = try me.getDouble()
+        let r: Int = try me.getInt()
     }
 
     static func call1447(_ me: CSJson) throws {
-        let r: Decimal = try Decimal(me.getDouble())
+        let r: Double = try me.getDouble()
     }
 
     static func call1448(_ me: CSJson) throws {
-        let r: Bool = try me.getBoolean()
+        let r: Decimal = try Decimal(me.getDouble())
     }
 
     static func call1449(_ me: CSJson) throws {
-        let r: Int = try me.enumerateArray().count
+        let r: Bool = try me.getBoolean()
     }
 
     static func call1450(_ me: CSJson) throws {
-        let r: [CSJson] = try me.enumerateArray()
+        let r: Int = try me.enumerateArray().count
     }
 
     static func call1451(_ me: CSJson) throws {
+        let r: [CSJson] = try me.enumerateArray()
+    }
+
+    static func call1452(_ me: CSJson) throws {
         let r: [CSJsonProperty] = try me.enumerateObject()
     }
 
-    static func call1452(_ a: [CSJson]) {
+    static func call1453(_ a: [CSJson]) {
     }
 
-    static func call1453(_ a: [CSJsonProperty]) {
+    static func call1454(_ a: [CSJsonProperty]) {
     }
 
-    static func call1454(_ a: CSJsonProperty) {
-    }
-
-    static func call1455(_ me: CSJsonProperty) {
-        let r: String = me.name
+    static func call1455(_ a: CSJsonProperty) {
     }
 
     static func call1456(_ me: CSJsonProperty) {
+        let r: String = me.name
+    }
+
+    static func call1457(_ me: CSJsonProperty) {
         let r: CSJson = me.value
     }
 
-    static func call1457(_ me: CSJson, _ a0: Int) throws {
+    static func call1458(_ me: CSJson, _ a0: Int) throws {
         let r: CSJson = try me.enumerateArray()[a0]
     }
 
-    static func call1458(_ me: CSJson) {
+    static func call1459(_ me: CSJson) {
         let r: JsonValueKind = me.valueKind
     }
 
-    static func call1459(_ a: JsonValueKind) {
-    }
-
-    static func call1460(_ me: CSJson) {
-        let r: String = me.description
+    static func call1460(_ a: JsonValueKind) {
     }
 
     static func call1461(_ me: CSJson) {
         let r: String = me.description
     }
 
-    static func call1462(_ a0: String) throws {
+    static func call1462(_ me: CSJson) {
+        let r: String = me.description
+    }
+
+    static func call1463(_ a0: String) throws {
         let r: String = try CS.toJson(a0, nil)
     }
 
-    static func call1463(_ a0: String, _ a1: Bool) throws {
+    static func call1464(_ a0: String, _ a1: Bool) throws {
         let r: String = try CS.toJson(a0, CS.with(JsonSerializerOptions(), { $0.writeIndented = a1 }))
     }
 
-    static func call1464(_ a: Bool) {
-    }
-
-    static func call1465() {
-        let r: Bool = true
+    static func call1465(_ a: Bool) {
     }
 
     static func call1466() {
+        let r: Bool = true
+    }
+
+    static func call1467() {
         let r: Bool = false
     }
 
-    static func call1467(_ a0: String) throws {
+    static func call1468(_ a0: String) throws {
         let r: String = try CS.fromJson(a0, String.self, CS.with(JsonSerializerOptions(), { $0.propertyNameCaseInsensitive = true }))
     }
 
-    static func call1468(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1469(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: [String] = CS.filter(a0, a1)
     }
 
-    static func call1469(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1470(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: [Int] = CS.select(a0, a1)
     }
 
-    static func call1470(_ a0: [String], _ a1: @escaping (String) -> [Int]) {
+    static func call1471(_ a0: [String], _ a1: @escaping (String) -> [Int]) {
         let r: [Int] = a0.flatMap(a1)
     }
 
-    static func call1471(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1472(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: CSOrdered<String> = CS.orderBy(a0, a1)
     }
 
-    static func call1472(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1473(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: CSOrdered<String> = CS.orderBy(a0, a1, descending: true)
     }
 
-    static func call1473(_ a0: CSOrdered<String>, _ a1: @escaping (String) -> Int) {
+    static func call1474(_ a0: CSOrdered<String>, _ a1: @escaping (String) -> Int) {
         let r: CSOrdered<String> = a0.thenBy(a1)
     }
 
-    static func call1474(_ a0: CSOrdered<String>, _ a1: @escaping (String) -> Int) {
+    static func call1475(_ a0: CSOrdered<String>, _ a1: @escaping (String) -> Int) {
         let r: CSOrdered<String> = a0.thenBy(a1, descending: true)
     }
 
-    static func call1475(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1476(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: [CSGroup<Int, String>] = CS.groupBy(a0, a1)
     }
 
-    static func call1476(_ a0: [String], _ a1: @escaping (String) -> Int, _ a2: @escaping (String) -> String) {
+    static func call1477(_ a0: [String], _ a1: @escaping (String) -> Int, _ a2: @escaping (String) -> String) {
         let r: [CSGroup<Int, String>] = CS.groupBy(a0, a1, a2)
     }
 
-    static func call1477(_ me: CSGroup<Int, String>) {
+    static func call1478(_ me: CSGroup<Int, String>) {
         let r: Int = me.key
-    }
-
-    static func call1478(_ a0: [String]) {
-        let r: [String] = a0
     }
 
     static func call1479(_ a0: [String]) {
@@ -5776,281 +5777,281 @@ enum Calls {
     }
 
     static func call1481(_ a0: [String]) {
+        let r: [String] = a0
+    }
+
+    static func call1482(_ a0: [String]) {
         let r: Set<String> = Set(a0)
     }
 
-    static func call1482(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
+    static func call1483(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
         let r: [Int: String] = try CS.toDictionary(a0, a1, { x in x })
     }
 
-    static func call1483(_ a0: [String], _ a1: @escaping (String) -> Int, _ a2: @escaping (String) -> String) throws {
+    static func call1484(_ a0: [String], _ a1: @escaping (String) -> Int, _ a2: @escaping (String) -> String) throws {
         let r: [Int: String] = try CS.toDictionary(a0, a1, a2)
     }
 
-    static func call1484(_ a0: [String]) throws {
+    static func call1485(_ a0: [String]) throws {
         let r: String = try CS.first(a0)
     }
 
-    static func call1485(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
+    static func call1486(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
         let r: String = try CS.first(a0, a1)
     }
 
-    static func call1486(_ a0: [String]) {
+    static func call1487(_ a0: [String]) {
         let r: String? = a0.first
     }
 
-    static func call1487(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1488(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: String? = a0.first(where: a1)
     }
 
-    static func call1488(_ a0: [String]) throws {
+    static func call1489(_ a0: [String]) throws {
         let r: String = try CS.last(a0)
     }
 
-    static func call1489(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
+    static func call1490(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
         let r: String = try CS.last(a0, a1)
     }
 
-    static func call1490(_ a0: [String]) {
+    static func call1491(_ a0: [String]) {
         let r: String? = a0.last
     }
 
-    static func call1491(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1492(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: String? = a0.last(where: a1)
     }
 
-    static func call1492(_ a0: [String]) throws {
+    static func call1493(_ a0: [String]) throws {
         let r: String = try CS.single(a0)
     }
 
-    static func call1493(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
+    static func call1494(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
         let r: String = try CS.single(a0.filter(a1))
     }
 
-    static func call1494(_ a0: [String]) throws {
+    static func call1495(_ a0: [String]) throws {
         let r: String? = try CS.singleOrNil(a0)
     }
 
-    static func call1495(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
+    static func call1496(_ a0: [String], _ a1: @escaping (String) -> Bool) throws {
         let r: String? = try CS.singleOrNil(a0.filter(a1))
     }
 
-    static func call1496(_ a0: [String], _ a1: Int) {
+    static func call1497(_ a0: [String], _ a1: Int) {
         let r: String = a0[a1]
     }
 
-    static func call1497(_ a0: [String], _ a1: Int) {
+    static func call1498(_ a0: [String], _ a1: Int) {
         let r: String? = CS.itemOrNil(a0, a1)
     }
 
-    static func call1498(_ a0: [String]) {
+    static func call1499(_ a0: [String]) {
         let r: Bool = !a0.isEmpty
     }
 
-    static func call1499(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1500(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: Bool = a0.contains(where: a1)
     }
 
-    static func call1500(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1501(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: Bool = a0.allSatisfy(a1)
     }
 
-    static func call1501(_ a0: [String]) {
+    static func call1502(_ a0: [String]) {
         let r: Int = a0.count
     }
 
-    static func call1502(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1503(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: Int = a0.filter(a1).count
     }
 
-    static func call1503(_ a0: [String], _ a1: String, _ a2: StringComparison) {
+    static func call1504(_ a0: [String], _ a1: String, _ a2: StringComparison) {
         let r: Bool = a0.contains(where: { x in CS.compare(CS.str(x), CS.str(a1), a2) == 0 })
     }
 
-    static func call1504(_ a0: [String], _ a1: String) {
+    static func call1505(_ a0: [String], _ a1: String) {
         let r: Bool = a0.contains(a1)
     }
 
-    static func call1505(_ a0: [Int]) {
+    static func call1506(_ a0: [Int]) {
         let r: Int = a0.reduce(0, +)
     }
 
-    static func call1506(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1507(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: Int = CS.sum(a0, a1)
     }
 
-    static func call1507(_ a0: [Int]) throws {
+    static func call1508(_ a0: [Int]) throws {
         let r: Double = try CS.average(a0, { x in x })
     }
 
-    static func call1508(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
+    static func call1509(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
         let r: Double = try CS.average(a0, a1)
     }
 
-    static func call1509(_ a0: [Int]) throws {
+    static func call1510(_ a0: [Int]) throws {
         let r: Int = try CS.min(a0, { x in x })
     }
 
-    static func call1510(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
+    static func call1511(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
         let r: Int = try CS.min(a0, a1)
     }
 
-    static func call1511(_ a0: [Int]) throws {
+    static func call1512(_ a0: [Int]) throws {
         let r: Int = try CS.max(a0, { x in x })
     }
 
-    static func call1512(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
+    static func call1513(_ a0: [String], _ a1: @escaping (String) -> Int) throws {
         let r: Int = try CS.max(a0, a1)
     }
 
-    static func call1513(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1514(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: String? = CS.orderBy(a0, a1).items.first
     }
 
-    static func call1514(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1515(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: String? = CS.orderBy(a0, a1, descending: true).items.first
     }
 
-    static func call1515(_ a0: [String], _ a1: @escaping (String, String) -> String) throws {
+    static func call1516(_ a0: [String], _ a1: @escaping (String, String) -> String) throws {
         let r: String = try CS.aggregate(a0, a1)
     }
 
-    static func call1516(_ a0: [String], _ a1: String, _ a2: @escaping (String, String) -> String) {
+    static func call1517(_ a0: [String], _ a1: String, _ a2: @escaping (String, String) -> String) {
         let r: String = a0.reduce(a1, a2)
     }
 
-    static func call1517(_ a0: [String], _ a1: Int) {
+    static func call1518(_ a0: [String], _ a1: Int) {
         let r: [String] = Array(a0.prefix(Swift.max(0, a1)))
     }
 
-    static func call1518(_ a0: [String], _ a1: Int) {
+    static func call1519(_ a0: [String], _ a1: Int) {
         let r: [String] = Array(a0.dropFirst(Swift.max(0, a1)))
     }
 
-    static func call1519(_ a0: [String], _ a1: Int) {
+    static func call1520(_ a0: [String], _ a1: Int) {
         let r: [String] = Array(a0.suffix(Swift.max(0, a1)))
     }
 
-    static func call1520(_ a0: [String], _ a1: Int) {
+    static func call1521(_ a0: [String], _ a1: Int) {
         let r: [String] = Array(a0.dropLast(Swift.max(0, a1)))
     }
 
-    static func call1521(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1522(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: [String] = Array(a0.prefix(while: a1))
     }
 
-    static func call1522(_ a0: [String], _ a1: @escaping (String) -> Bool) {
+    static func call1523(_ a0: [String], _ a1: @escaping (String) -> Bool) {
         let r: [String] = Array(a0.drop(while: a1))
     }
 
-    static func call1523(_ a0: [String]) {
+    static func call1524(_ a0: [String]) {
         let r: [String] = CS.distinct(a0, { x in x })
     }
 
-    static func call1524(_ a0: [String], _ a1: @escaping (String) -> Int) {
+    static func call1525(_ a0: [String], _ a1: @escaping (String) -> Int) {
         let r: [String] = CS.distinct(a0, a1)
     }
 
-    static func call1525(_ a0: [String], _ a1: [String]) {
+    static func call1526(_ a0: [String], _ a1: [String]) {
         let r: [String] = CS.distinct(a0 + a1, { x in x })
     }
 
-    static func call1526(_ a0: [String], _ a1: [String]) {
+    static func call1527(_ a0: [String], _ a1: [String]) {
         let r: [String] = CS.intersect(a0, a1)
     }
 
-    static func call1527(_ a0: [String], _ a1: [String]) {
+    static func call1528(_ a0: [String], _ a1: [String]) {
         let r: [String] = CS.except(a0, a1)
     }
 
-    static func call1528(_ a0: [String], _ a1: [String]) {
+    static func call1529(_ a0: [String], _ a1: [String]) {
         let r: [String] = a0 + a1
     }
 
-    static func call1529(_ a0: [String], _ a1: String) {
+    static func call1530(_ a0: [String], _ a1: String) {
         let r: [String] = a0 + [a1]
     }
 
-    static func call1530(_ a0: [String], _ a1: String) {
+    static func call1531(_ a0: [String], _ a1: String) {
         let r: [String] = [a1] + a0
     }
 
-    static func call1531(_ a0: [String]) {
+    static func call1532(_ a0: [String]) {
         let r: [String] = Array(a0.reversed())
     }
 
-    static func call1532(_ a0: [String], _ a1: [String], _ a2: @escaping (String, String) -> Int) {
+    static func call1533(_ a0: [String], _ a1: [String], _ a2: @escaping (String, String) -> Int) {
         let r: [Int] = zip(a0, a1).map(a2)
     }
 
-    static func call1533(_ a0: [String], _ a1: [String]) {
+    static func call1534(_ a0: [String], _ a1: [String]) {
         let r: Bool = Array(a0) == Array(a1)
     }
 
-    static func call1534(_ a0: [String], _ a1: Int) {
+    static func call1535(_ a0: [String], _ a1: Int) {
         let r: [[String]] = CS.chunk(a0, a1)
     }
 
-    static func call1535(_ a0: [String], _ a1: [String], _ a2: @escaping (String) -> Int, _ a3: @escaping (String) -> Int, _ a4: @escaping (String, String) -> Int) {
+    static func call1536(_ a0: [String], _ a1: [String], _ a2: @escaping (String) -> Int, _ a3: @escaping (String) -> Int, _ a4: @escaping (String, String) -> Int) {
         let r: [Int] = CS.joinLists(a0, a1, a2, a3, a4)
     }
 
-    static func call1536(_ a0: [Any]) {
+    static func call1537(_ a0: [Any]) {
         let r: [Int] = CS.ofType(a0, Int.self)
     }
 
-    static func call1537(_ a0: [Any]) {
+    static func call1538(_ a0: [Any]) {
         let r: [Int] = CS.cast(a0, to: Int.self)
     }
 
-    static func call1538(_ a0: [String], _ a1: String) {
+    static func call1539(_ a0: [String], _ a1: String) {
         let r: [String] = CS.ifEmpty(a0, a1)
     }
 
-    static func call1539(_ a0: Int, _ a1: Int) {
+    static func call1540(_ a0: Int, _ a1: Int) {
         let r: [Int] = Array(a0..<(a0 + a1))
     }
 
-    static func call1540(_ a0: Int, _ a1: Int) {
+    static func call1541(_ a0: Int, _ a1: Int) {
         let r: [Int] = Array(repeating: a0, count: a1)
     }
 
-    static func call1541() {
+    static func call1542() {
         let r = [Int]()
-    }
-
-    static func call1542(_ a: ClientWebSocket) {
     }
 
     static func call1543(_ a: ClientWebSocket) {
     }
 
-    static func call1544() {
+    static func call1544(_ a: ClientWebSocket) {
+    }
+
+    static func call1545() {
         let r = ClientWebSocket()
     }
 
-    static func call1545(_ me: ClientWebSocket, _ a0: URL) async throws {
+    static func call1546(_ me: ClientWebSocket, _ a0: URL) async throws {
         try await me.connect(a0)
-    }
-
-    static func call1546(_ me: ClientWebSocket, _ a0: CSArraySegment<UInt8>) async throws {
-        let r: WebSocketReceiveResult = try await me.receive(a0)
     }
 
     static func call1547(_ me: ClientWebSocket, _ a0: CSArraySegment<UInt8>) async throws {
         let r: WebSocketReceiveResult = try await me.receive(a0)
     }
 
-    static func call1548(_ me: ClientWebSocket, _ a0: CSArraySegment<UInt8>, _ a1: WebSocketMessageType, _ a2: Bool) async throws {
-        try await me.send(a0, a1, a2)
+    static func call1548(_ me: ClientWebSocket, _ a0: CSArraySegment<UInt8>) async throws {
+        let r: WebSocketReceiveResult = try await me.receive(a0)
     }
 
     static func call1549(_ me: ClientWebSocket, _ a0: CSArraySegment<UInt8>, _ a1: WebSocketMessageType, _ a2: Bool) async throws {
         try await me.send(a0, a1, a2)
     }
 
-    static func call1550(_ me: ClientWebSocket) async throws {
-        try await me.close()
+    static func call1550(_ me: ClientWebSocket, _ a0: CSArraySegment<UInt8>, _ a1: WebSocketMessageType, _ a2: Bool) async throws {
+        try await me.send(a0, a1, a2)
     }
 
     static func call1551(_ me: ClientWebSocket) async throws {
@@ -6061,8 +6062,8 @@ enum Calls {
         try await me.close()
     }
 
-    static func call1553(_ me: ClientWebSocket) {
-        let r: WebSocketState = me.state
+    static func call1553(_ me: ClientWebSocket) async throws {
+        try await me.close()
     }
 
     static func call1554(_ me: ClientWebSocket) {
@@ -6070,7 +6071,7 @@ enum Calls {
     }
 
     static func call1555(_ me: ClientWebSocket) {
-        me.dispose()
+        let r: WebSocketState = me.state
     }
 
     static func call1556(_ me: ClientWebSocket) {
@@ -6081,284 +6082,284 @@ enum Calls {
         me.dispose()
     }
 
-    static func call1558(_ a: WebSocketState) {
+    static func call1558(_ me: ClientWebSocket) {
+        me.dispose()
     }
 
-    static func call1559(_ a: WebSocketMessageType) {
+    static func call1559(_ a: WebSocketState) {
     }
 
-    static func call1560(_ a: WebSocketReceiveResult) {
+    static func call1560(_ a: WebSocketMessageType) {
     }
 
-    static func call1561(_ me: WebSocketReceiveResult) {
-        let r: Int = me.count
+    static func call1561(_ a: WebSocketReceiveResult) {
     }
 
     static func call1562(_ me: WebSocketReceiveResult) {
-        let r: WebSocketMessageType = me.messageType
+        let r: Int = me.count
     }
 
     static func call1563(_ me: WebSocketReceiveResult) {
+        let r: WebSocketMessageType = me.messageType
+    }
+
+    static func call1564(_ me: WebSocketReceiveResult) {
         let r: Bool = me.endOfMessage
     }
 
-    static func call1564(_ a: WebSocketException) {
+    static func call1565(_ a: WebSocketException) {
     }
 
-    static func call1565(_ a: CSArraySegment<String>) {
+    static func call1566(_ a: CSArraySegment<String>) {
     }
 
-    static func call1566(_ a0: [String]) {
+    static func call1567(_ a0: [String]) {
         var a0 = a0
         let part = CSArraySegment(get: { a0 }, set: { v in a0 = v })
         let r = part
     }
 
-    static func call1567(_ a0: [String], _ a1: Int, _ a2: Int) {
+    static func call1568(_ a0: [String], _ a1: Int, _ a2: Int) {
         var a0 = a0
         let part = CSArraySegment(get: { a0 }, set: { v in a0 = v }, a1, a2)
         let r = part
     }
 
-    static func call1568(_ me: CSArraySegment<String>) {
+    static func call1569(_ me: CSArraySegment<String>) {
         let r: Int = me.count
     }
 
-    static func call1569(_ me: CSArraySegment<String>) {
+    static func call1570(_ me: CSArraySegment<String>) {
         let r: Int = me.offset
     }
 
-    static func call1570(_ me: CSArraySegment<String>) {
+    static func call1571(_ me: CSArraySegment<String>) {
         let r: [String] = me.array
     }
 
-    static func call1571(_ me: CSArraySegment<String>) {
+    static func call1572(_ me: CSArraySegment<String>) {
         let r: [String] = me.items
     }
 
-    static func call1572(_ a: CSPin) {
+    static func call1573(_ a: CSPin) {
     }
 
-    static func call1573(_ a0: Any?, _ a1: Int) {
+    static func call1574(_ a0: Any?, _ a1: Int) {
         let r: CSPin = CSPin(a0!, a1)
     }
 
-    static func call1574(_ a0: Any?) {
+    static func call1575(_ a0: Any?) {
         let r: CSPin = CSPin(a0!)
     }
 
-    static func call1575(_ me: CSPin) {
+    static func call1576(_ me: CSPin) {
         let r: Int = me.address
     }
 
-    static func call1576(_ me: CSPin) {
+    static func call1577(_ me: CSPin) {
         me.free()
     }
 
-    static func call1577(_ me: CSPin) {
+    static func call1578(_ me: CSPin) {
         let r: Any = me.target
     }
 
-    static func call1578(_ me: CSPin) {
+    static func call1579(_ me: CSPin) {
         let r: Bool = me.isAllocated
     }
 
-    static func call1579(_ a: Int) {
-    }
-
-    static func call1580() {
-        let r: Int = 0
+    static func call1580(_ a: Int) {
     }
 
     static func call1581() {
-        let r: Int = 1
-    }
-
-    static func call1582() {
-        let r: Int = 2
-    }
-
-    static func call1583() {
-        let r: Int = 3
-    }
-
-    static func call1584(_ a0: Any.Type) {
-        let r: Int = CS.sizeOf(a0)
-    }
-
-    static func call1585(_ a: Int) {
-    }
-
-    static func call1586() {
         let r: Int = 0
     }
 
-    static func call1587() {
+    static func call1582() {
+        let r: Int = 1
+    }
+
+    static func call1583() {
         let r: Int = 2
     }
 
-    static func call1588() {
+    static func call1584() {
         let r: Int = 3
     }
 
-    static func call1589(_ a: CSRegex) {
+    static func call1585(_ a0: Any.Type) {
+        let r: Int = CS.sizeOf(a0)
     }
 
-    static func call1590(_ a: CSMatch) {
+    static func call1586(_ a: Int) {
     }
 
-    static func call1591(_ a: [CSMatch]) {
+    static func call1587() {
+        let r: Int = 0
     }
 
-    static func call1592(_ a: CSCapture) {
+    static func call1588() {
+        let r: Int = 2
+    }
+
+    static func call1589() {
+        let r: Int = 3
+    }
+
+    static func call1590(_ a: CSRegex) {
+    }
+
+    static func call1591(_ a: CSMatch) {
+    }
+
+    static func call1592(_ a: [CSMatch]) {
     }
 
     static func call1593(_ a: CSCapture) {
     }
 
-    static func call1594(_ a: CSGroups) {
+    static func call1594(_ a: CSCapture) {
     }
 
-    static func call1595(_ a: RegexOptions) {
+    static func call1595(_ a: CSGroups) {
     }
 
-    static func call1596(_ a: @escaping (CSMatch) throws -> String) {
+    static func call1596(_ a: RegexOptions) {
     }
 
-    static func call1597(_ a0: String) throws {
+    static func call1597(_ a: @escaping (CSMatch) throws -> String) {
+    }
+
+    static func call1598(_ a0: String) throws {
         let r = try CSRegex(a0)
     }
 
-    static func call1598(_ a0: String, _ a1: RegexOptions) throws {
+    static func call1599(_ a0: String, _ a1: RegexOptions) throws {
         let r = try CSRegex(a0, a1)
     }
 
-    static func call1599(_ a0: String, _ a1: String) throws {
+    static func call1600(_ a0: String, _ a1: String) throws {
         let r: Bool = try CSRegex(a1).isMatch(a0)
     }
 
-    static func call1600(_ a0: String, _ a1: String, _ a2: RegexOptions) throws {
+    static func call1601(_ a0: String, _ a1: String, _ a2: RegexOptions) throws {
         let r: Bool = try CSRegex(a1, a2).isMatch(a0)
     }
 
-    static func call1601(_ me: CSRegex, _ a0: String) {
+    static func call1602(_ me: CSRegex, _ a0: String) {
         let r: Bool = me.isMatch(a0)
     }
 
-    static func call1602(_ a0: String, _ a1: String) throws {
+    static func call1603(_ a0: String, _ a1: String) throws {
         let r: CSMatch = try CSRegex(a1).match(a0)
     }
 
-    static func call1603(_ a0: String, _ a1: String, _ a2: RegexOptions) throws {
+    static func call1604(_ a0: String, _ a1: String, _ a2: RegexOptions) throws {
         let r: CSMatch = try CSRegex(a1, a2).match(a0)
     }
 
-    static func call1604(_ me: CSRegex, _ a0: String) {
+    static func call1605(_ me: CSRegex, _ a0: String) {
         let r: CSMatch = me.match(a0)
     }
 
-    static func call1605(_ a0: String, _ a1: String) throws {
+    static func call1606(_ a0: String, _ a1: String) throws {
         let r: [CSMatch] = try CSRegex(a1).matches(a0)
     }
 
-    static func call1606(_ a0: String, _ a1: String, _ a2: RegexOptions) throws {
+    static func call1607(_ a0: String, _ a1: String, _ a2: RegexOptions) throws {
         let r: [CSMatch] = try CSRegex(a1, a2).matches(a0)
     }
 
-    static func call1607(_ me: CSRegex, _ a0: String) {
+    static func call1608(_ me: CSRegex, _ a0: String) {
         let r: [CSMatch] = me.matches(a0)
     }
 
-    static func call1608(_ a0: String, _ a1: String, _ a2: String) throws {
+    static func call1609(_ a0: String, _ a1: String, _ a2: String) throws {
         let r: String = try CSRegex(a1).replace(a0, a2)
     }
 
-    static func call1609(_ a0: String, _ a1: String, _ a2: String, _ a3: RegexOptions) throws {
+    static func call1610(_ a0: String, _ a1: String, _ a2: String, _ a3: RegexOptions) throws {
         let r: String = try CSRegex(a1, a3).replace(a0, a2)
     }
 
-    static func call1610(_ a0: String, _ a1: String, _ a2: @escaping (CSMatch) throws -> String) throws {
+    static func call1611(_ a0: String, _ a1: String, _ a2: @escaping (CSMatch) throws -> String) throws {
         let r: String = try CSRegex(a1).replace(a0, a2)
     }
 
-    static func call1611(_ me: CSRegex, _ a0: String, _ a1: String) {
+    static func call1612(_ me: CSRegex, _ a0: String, _ a1: String) {
         let r: String = me.replace(a0, a1)
     }
 
-    static func call1612(_ me: CSRegex, _ a0: String, _ a1: @escaping (CSMatch) throws -> String) throws {
+    static func call1613(_ me: CSRegex, _ a0: String, _ a1: @escaping (CSMatch) throws -> String) throws {
         let r: String = try me.replace(a0, a1)
     }
 
-    static func call1613(_ a0: String, _ a1: String) throws {
+    static func call1614(_ a0: String, _ a1: String) throws {
         let r: [String] = try CSRegex(a1).split(a0)
     }
 
-    static func call1614(_ me: CSRegex, _ a0: String) {
+    static func call1615(_ me: CSRegex, _ a0: String) {
         let r: [String] = me.split(a0)
     }
 
-    static func call1615(_ a0: String) {
+    static func call1616(_ a0: String) {
         let r: String = NSRegularExpression.escapedPattern(for: a0)
     }
 
-    static func call1616(_ me: [CSMatch]) {
+    static func call1617(_ me: [CSMatch]) {
         let r: Int = me.count
     }
 
-    static func call1617(_ me: [CSMatch], _ a0: Int) {
+    static func call1618(_ me: [CSMatch], _ a0: Int) {
         let r: CSMatch = me[a0]
     }
 
-    static func call1618(_ me: CSCapture) {
+    static func call1619(_ me: CSCapture) {
         let r: Bool = me.success
     }
 
-    static func call1619(_ me: CSCapture) {
-        let r: String = me.value
-    }
-
     static func call1620(_ me: CSCapture) {
-        let r: Int = me.index
+        let r: String = me.value
     }
 
     static func call1621(_ me: CSCapture) {
-        let r: Int = me.length
+        let r: Int = me.index
     }
 
     static func call1622(_ me: CSCapture) {
+        let r: Int = me.length
+    }
+
+    static func call1623(_ me: CSCapture) {
         let r: String = me.value
     }
 
-    static func call1623(_ me: CSMatch) {
+    static func call1624(_ me: CSMatch) {
         let r: CSGroups = me.groups
     }
 
-    static func call1624(_ me: CSGroups, _ a0: Int) {
+    static func call1625(_ me: CSGroups, _ a0: Int) {
         let r: CSCapture = me[a0]
     }
 
-    static func call1625(_ me: CSGroups, _ a0: String) {
+    static func call1626(_ me: CSGroups, _ a0: String) {
         let r: CSCapture = me[a0]
     }
 
-    static func call1626(_ me: CSGroups) {
+    static func call1627(_ me: CSGroups) {
         let r: Int = me.count
     }
 
-    static func call1627(_ me: String) {
+    static func call1628(_ me: String) {
         let r: Int = CS.length(me)
     }
 
-    static func call1628(_ me: String, _ a0: Int) {
+    static func call1629(_ me: String, _ a0: Int) {
         let r: Unicode.Scalar = CS.at(me, a0)
     }
 
-    static func call1629() {
+    static func call1630() {
         let r: String = ""
-    }
-
-    static func call1630(_ me: String) {
-        let r: String = me.uppercased()
     }
 
     static func call1631(_ me: String) {
@@ -6366,7 +6367,7 @@ enum Calls {
     }
 
     static func call1632(_ me: String) {
-        let r: String = me.lowercased()
+        let r: String = me.uppercased()
     }
 
     static func call1633(_ me: String) {
@@ -6374,359 +6375,359 @@ enum Calls {
     }
 
     static func call1634(_ me: String) {
+        let r: String = me.lowercased()
+    }
+
+    static func call1635(_ me: String) {
         let r: String = me.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func call1635(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1636(_ me: String, _ a0: Unicode.Scalar) {
         let r: String = CS.trim(me, [a0])
     }
 
-    static func call1636(_ me: String, _ a0: [Unicode.Scalar]) {
+    static func call1637(_ me: String, _ a0: [Unicode.Scalar]) {
         let r: String = CS.trim(me, a0)
     }
 
-    static func call1637(_ me: String) {
+    static func call1638(_ me: String) {
         let r: String = CS.trim(me, nil, end: false)
     }
 
-    static func call1638(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1639(_ me: String, _ a0: Unicode.Scalar) {
         let r: String = CS.trim(me, [a0], end: false)
     }
 
-    static func call1639(_ me: String, _ a0: [Unicode.Scalar]) {
+    static func call1640(_ me: String, _ a0: [Unicode.Scalar]) {
         let r: String = CS.trim(me, a0, end: false)
     }
 
-    static func call1640(_ me: String) {
+    static func call1641(_ me: String) {
         let r: String = CS.trim(me, nil, start: false)
     }
 
-    static func call1641(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1642(_ me: String, _ a0: Unicode.Scalar) {
         let r: String = CS.trim(me, [a0], start: false)
     }
 
-    static func call1642(_ me: String, _ a0: [Unicode.Scalar]) {
+    static func call1643(_ me: String, _ a0: [Unicode.Scalar]) {
         let r: String = CS.trim(me, a0, start: false)
     }
 
-    static func call1643(_ me: String, _ a0: Int) {
+    static func call1644(_ me: String, _ a0: Int) {
         let r: String = CS.substring(me, a0)
     }
 
-    static func call1644(_ me: String, _ a0: Int, _ a1: Int) {
+    static func call1645(_ me: String, _ a0: Int, _ a1: Int) {
         let r: String = CS.substring(me, a0, a1)
     }
 
-    static func call1645(_ me: String, _ a0: Int) {
+    static func call1646(_ me: String, _ a0: Int) {
         let r: String = CS.slice(me, 0, a0)
     }
 
-    static func call1646(_ me: String, _ a0: Int, _ a1: Int) {
+    static func call1647(_ me: String, _ a0: Int, _ a1: Int) {
         let r: String = CS.remove(me, a0, a1)
     }
 
-    static func call1647(_ me: String, _ a0: Int, _ a1: String) {
+    static func call1648(_ me: String, _ a0: Int, _ a1: String) {
         let r: String = CS.insert(me, a0, a1)
     }
 
-    static func call1648(_ me: String, _ a0: String) {
+    static func call1649(_ me: String, _ a0: String) {
         let r: Bool = CS.contains(me, a0)
     }
 
-    static func call1649(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1650(_ me: String, _ a0: Unicode.Scalar) {
         let r: Bool = me.unicodeScalars.contains(a0)
     }
 
-    static func call1650(_ me: String, _ a0: String, _ a1: StringComparison) {
+    static func call1651(_ me: String, _ a0: String, _ a1: StringComparison) {
         let r: Bool = CS.indexOf(me, a0, comparison: a1) >= 0
     }
 
-    static func call1651(_ me: String, _ a0: String) {
+    static func call1652(_ me: String, _ a0: String) {
         let r: Bool = CS.startsWith(me, a0)
     }
 
-    static func call1652(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1653(_ me: String, _ a0: Unicode.Scalar) {
         let r: Bool = me.unicodeScalars.first == a0
     }
 
-    static func call1653(_ me: String, _ a0: String, _ a1: StringComparison) {
+    static func call1654(_ me: String, _ a0: String, _ a1: StringComparison) {
         let r: Bool = CS.startsWith(me, a0, a1)
     }
 
-    static func call1654(_ me: String, _ a0: String) {
+    static func call1655(_ me: String, _ a0: String) {
         let r: Bool = CS.endsWith(me, a0)
     }
 
-    static func call1655(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1656(_ me: String, _ a0: Unicode.Scalar) {
         let r: Bool = me.unicodeScalars.last == a0
     }
 
-    static func call1656(_ me: String, _ a0: String, _ a1: StringComparison) {
+    static func call1657(_ me: String, _ a0: String, _ a1: StringComparison) {
         let r: Bool = CS.endsWith(me, a0, a1)
     }
 
-    static func call1657(_ me: String, _ a0: String) {
+    static func call1658(_ me: String, _ a0: String) {
         let r: Int = CS.indexOf(me, a0)
     }
 
-    static func call1658(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1659(_ me: String, _ a0: Unicode.Scalar) {
         let r: Int = CS.indexOf(me, String(a0))
     }
 
-    static func call1659(_ me: String, _ a0: String, _ a1: Int) {
+    static func call1660(_ me: String, _ a0: String, _ a1: Int) {
         let r: Int = CS.indexOf(me, a0, from: a1)
     }
 
-    static func call1660(_ me: String, _ a0: Unicode.Scalar, _ a1: Int) {
+    static func call1661(_ me: String, _ a0: Unicode.Scalar, _ a1: Int) {
         let r: Int = CS.indexOf(me, String(a0), from: a1)
     }
 
-    static func call1661(_ me: String, _ a0: String, _ a1: StringComparison) {
+    static func call1662(_ me: String, _ a0: String, _ a1: StringComparison) {
         let r: Int = CS.indexOf(me, a0, comparison: a1)
     }
 
-    static func call1662(_ me: String, _ a0: String, _ a1: Int, _ a2: StringComparison) {
+    static func call1663(_ me: String, _ a0: String, _ a1: Int, _ a2: StringComparison) {
         let r: Int = CS.indexOf(me, a0, from: a1, comparison: a2)
     }
 
-    static func call1663(_ me: String, _ a0: String) {
+    static func call1664(_ me: String, _ a0: String) {
         let r: Int = CS.lastIndexOf(me, a0)
     }
 
-    static func call1664(_ me: String, _ a0: Unicode.Scalar) {
+    static func call1665(_ me: String, _ a0: Unicode.Scalar) {
         let r: Int = CS.lastIndexOf(me, String(a0))
     }
 
-    static func call1665(_ me: String, _ a0: [Unicode.Scalar]) {
+    static func call1666(_ me: String, _ a0: [Unicode.Scalar]) {
         let r: Int = CS.indexOfAny(me, a0)
     }
 
-    static func call1666(_ me: String, _ a0: String, _ a1: String) {
+    static func call1667(_ me: String, _ a0: String, _ a1: String) {
         let r: String = me.replacingOccurrences(of: a0, with: a1)
     }
 
-    static func call1667(_ me: String, _ a0: Unicode.Scalar, _ a1: Unicode.Scalar) {
+    static func call1668(_ me: String, _ a0: Unicode.Scalar, _ a1: Unicode.Scalar) {
         let r: String = me.replacingOccurrences(of: String(a0), with: String(a1))
     }
 
-    static func call1668(_ me: String, _ a0: String, _ a1: String, _ a2: StringComparison) {
+    static func call1669(_ me: String, _ a0: String, _ a1: String, _ a2: StringComparison) {
         let r: String = CS.replace(me, a0, a1, a2)
     }
 
-    static func call1669(_ me: String, _ a0: [Unicode.Scalar]) {
+    static func call1670(_ me: String, _ a0: [Unicode.Scalar]) {
         let r: [String] = CS.split(me, a0)
     }
 
-    static func call1670(_ me: String, _ a0: Unicode.Scalar, _ a1: StringSplitOptions) {
+    static func call1671(_ me: String, _ a0: Unicode.Scalar, _ a1: StringSplitOptions) {
         let r: [String] = CS.split(me, [a0], options: a1)
     }
 
-    static func call1671(_ me: String, _ a0: [Unicode.Scalar], _ a1: StringSplitOptions) {
+    static func call1672(_ me: String, _ a0: [Unicode.Scalar], _ a1: StringSplitOptions) {
         let r: [String] = CS.split(me, a0, options: a1)
     }
 
-    static func call1672(_ me: String, _ a0: [Unicode.Scalar], _ a1: Int) {
+    static func call1673(_ me: String, _ a0: [Unicode.Scalar], _ a1: Int) {
         let r: [String] = CS.split(me, a0, count: a1)
     }
 
-    static func call1673(_ me: String, _ a0: Unicode.Scalar, _ a1: Int, _ a2: StringSplitOptions) {
+    static func call1674(_ me: String, _ a0: Unicode.Scalar, _ a1: Int, _ a2: StringSplitOptions) {
         let r: [String] = CS.split(me, [a0], count: a1, options: a2)
     }
 
-    static func call1674(_ me: String, _ a0: String, _ a1: StringSplitOptions) {
+    static func call1675(_ me: String, _ a0: String, _ a1: StringSplitOptions) {
         let r: [String] = CS.split(me, texts: [a0], options: a1)
     }
 
-    static func call1675(_ me: String, _ a0: [String], _ a1: StringSplitOptions) {
+    static func call1676(_ me: String, _ a0: [String], _ a1: StringSplitOptions) {
         let r: [String] = CS.split(me, texts: a0, options: a1)
     }
 
-    static func call1676(_ me: String) {
+    static func call1677(_ me: String) {
         let r: [Unicode.Scalar] = Array(me.unicodeScalars)
     }
 
-    static func call1677(_ me: String, _ a0: Int) {
+    static func call1678(_ me: String, _ a0: Int) {
         let r: String = CS.padLeft(me, a0)
     }
 
-    static func call1678(_ me: String, _ a0: Int, _ a1: Unicode.Scalar) {
+    static func call1679(_ me: String, _ a0: Int, _ a1: Unicode.Scalar) {
         let r: String = CS.padLeft(me, a0, a1)
     }
 
-    static func call1679(_ me: String, _ a0: Int) {
+    static func call1680(_ me: String, _ a0: Int) {
         let r: String = CS.padRight(me, a0)
     }
 
-    static func call1680(_ me: String, _ a0: Int, _ a1: Unicode.Scalar) {
+    static func call1681(_ me: String, _ a0: Int, _ a1: Unicode.Scalar) {
         let r: String = CS.padRight(me, a0, a1)
     }
 
-    static func call1681(_ me: String) {
+    static func call1682(_ me: String) {
         let r: String = me
     }
 
-    static func call1682(_ me: String, _ a0: String) {
+    static func call1683(_ me: String, _ a0: String) {
         let r: Bool = me == a0
     }
 
-    static func call1683(_ me: String, _ a0: String, _ a1: StringComparison) {
+    static func call1684(_ me: String, _ a0: String, _ a1: StringComparison) {
         let r: Bool = CS.compare(me, a0, a1) == 0
     }
 
-    static func call1684(_ a0: String, _ a1: String) {
+    static func call1685(_ a0: String, _ a1: String) {
         let r: Bool = a0 == a1
     }
 
-    static func call1685(_ a0: String, _ a1: String, _ a2: StringComparison) {
+    static func call1686(_ a0: String, _ a1: String, _ a2: StringComparison) {
         let r: Bool = CS.compare(a0, a1, a2) == 0
     }
 
-    static func call1686(_ me: String, _ a0: String) {
+    static func call1687(_ me: String, _ a0: String) {
         let r: Int = CS.compare(me, a0, .currentCulture)
     }
 
-    static func call1687(_ a0: String, _ a1: String) {
+    static func call1688(_ a0: String, _ a1: String) {
         let r: Int = CS.compare(a0, a1, .currentCulture)
-    }
-
-    static func call1688(_ a0: String, _ a1: String, _ a2: Bool) {
-        let r: Int = CS.compare(a0, a1, a2 ? .currentCultureIgnoreCase : .currentCulture)
     }
 
     static func call1689(_ a0: String, _ a1: String, _ a2: Bool) {
         let r: Int = CS.compare(a0, a1, a2 ? .currentCultureIgnoreCase : .currentCulture)
     }
 
-    static func call1690(_ a0: String, _ a1: String, _ a2: StringComparison) {
+    static func call1690(_ a0: String, _ a1: String, _ a2: Bool) {
+        let r: Int = CS.compare(a0, a1, a2 ? .currentCultureIgnoreCase : .currentCulture)
+    }
+
+    static func call1691(_ a0: String, _ a1: String, _ a2: StringComparison) {
         let r: Int = CS.compare(a0, a1, a2)
     }
 
-    static func call1691(_ a0: String, _ a1: String) {
+    static func call1692(_ a0: String, _ a1: String) {
         let r: Int = CS.compare(a0, a1, .ordinal)
     }
 
-    static func call1692(_ a0: String) {
+    static func call1693(_ a0: String) {
         let r: Bool = CS.isNullOrEmpty(a0)
     }
 
-    static func call1693(_ a0: String) {
+    static func call1694(_ a0: String) {
         let r: Bool = CS.isNullOrWhiteSpace(a0)
     }
 
-    static func call1694(_ a0: String, _ a1: [String]) {
+    static func call1695(_ a0: String, _ a1: [String]) {
         let r: String = a1.joined(separator: a0)
     }
 
-    static func call1695(_ a0: String, _ a1: [Any]) {
+    static func call1696(_ a0: String, _ a1: [Any]) {
         let r: String = CS.join(a0, a1)
     }
 
-    static func call1696(_ a0: String, _ a1: [String]) {
+    static func call1697(_ a0: String, _ a1: [String]) {
         let r: String = CS.join(a0, a1)
     }
 
-    static func call1697(_ a0: Unicode.Scalar, _ a1: [String]) {
+    static func call1698(_ a0: Unicode.Scalar, _ a1: [String]) {
         let r: String = a1.joined(separator: String(a0))
     }
 
-    static func call1698(_ a0: Unicode.Scalar, _ a1: [Any]) {
+    static func call1699(_ a0: Unicode.Scalar, _ a1: [Any]) {
         let r: String = CS.join(String(a0), a1)
     }
 
-    static func call1699(_ a0: String, _ a1: String) {
+    static func call1700(_ a0: String, _ a1: String) {
         let r: String = CS.str(a0) + CS.str(a1)
     }
 
-    static func call1700(_ a0: String, _ a1: String, _ a2: String) {
+    static func call1701(_ a0: String, _ a1: String, _ a2: String) {
         let r: String = CS.str(a0) + CS.str(a1) + CS.str(a2)
     }
 
-    static func call1701(_ a0: [String]) {
+    static func call1702(_ a0: [String]) {
         let r: String = a0.joined()
     }
 
-    static func call1702(_ a0: [String]) {
+    static func call1703(_ a0: [String]) {
         let r: String = CS.join("", a0)
     }
 
-    static func call1703(_ a0: [Any]) {
+    static func call1704(_ a0: [Any]) {
         let r: String = CS.join("", a0)
     }
 
-    static func call1704(_ a0: String, _ a1: Any?) {
+    static func call1705(_ a0: String, _ a1: Any?) {
         let r: String = CS.formatText(a0, [a1])
     }
 
-    static func call1705(_ a0: String, _ a1: Any?, _ a2: Any?) {
+    static func call1706(_ a0: String, _ a1: Any?, _ a2: Any?) {
         let r: String = CS.formatText(a0, [a1, a2])
     }
 
-    static func call1706(_ a0: String, _ a1: Any?, _ a2: Any?, _ a3: Any?) {
+    static func call1707(_ a0: String, _ a1: Any?, _ a2: Any?, _ a3: Any?) {
         let r: String = CS.formatText(a0, [a1, a2, a3])
     }
 
-    static func call1707(_ a0: String, _ a1: [Any]) {
+    static func call1708(_ a0: String, _ a1: [Any]) {
         let r: String = CS.formatText(a0, a1)
     }
 
-    static func call1708(_ a1: String, _ a2: Any?) {
+    static func call1709(_ a1: String, _ a2: Any?) {
         let r: String = CS.formatText(a1, [a2])
     }
 
-    static func call1709(_ a1: String, _ a2: [Any]) {
+    static func call1710(_ a1: String, _ a2: [Any]) {
         let r: String = CS.formatText(a1, a2)
     }
 
-    static func call1710(_ a0: Unicode.Scalar, _ a1: Int) {
+    static func call1711(_ a0: Unicode.Scalar, _ a1: Int) {
         let r = String(repeating: String(a0), count: a1)
     }
 
-    static func call1711(_ a0: [Unicode.Scalar]) {
+    static func call1712(_ a0: [Unicode.Scalar]) {
         let r = CS.text(a0)
     }
 
-    static func call1712(_ a0: [Unicode.Scalar], _ a1: Int, _ a2: Int) {
+    static func call1713(_ a0: [Unicode.Scalar], _ a1: Int, _ a2: Int) {
         let r = CS.text(Array(a0[a1..<a1 + a2]))
     }
 
-    static func call1713(_ me: String) {
+    static func call1714(_ me: String) {
         let r: String = me.precomposedStringWithCanonicalMapping
     }
 
-    static func call1714(_ me: Any?) {
+    static func call1715(_ me: Any?) {
         let r: String = CS.str(me)
     }
 
-    static func call1715(_ me: Any?, _ a0: Any?) {
+    static func call1716(_ me: Any?, _ a0: Any?) {
         let r: Bool = CS.same(me!, a0)
-    }
-
-    static func call1716(_ a0: Any?, _ a1: Any?) {
-        let r: Bool = CS.same(a0, a1)
     }
 
     static func call1717(_ a0: Any?, _ a1: Any?) {
         let r: Bool = CS.same(a0, a1)
     }
 
-    static func call1718(_ me: Any?) {
-        let r: Int = CS.hash(me!)
+    static func call1718(_ a0: Any?, _ a1: Any?) {
+        let r: Bool = CS.same(a0, a1)
     }
 
     static func call1719(_ me: Any?) {
+        let r: Int = CS.hash(me!)
+    }
+
+    static func call1720(_ me: Any?) {
         let r: Any.Type = CS.typeOf(me!)
     }
 
-    static func call1720() {
+    static func call1721() {
         let r = NSObject()
     }
 
-    static func call1721(_ me: Any.Type) {
+    static func call1722(_ me: Any.Type) {
         let r: String = String(describing: me)
-    }
-
-    static func call1722(_ a0: Unicode.Scalar) {
-        let r: Bool = a0.properties.numericType == .decimal
     }
 
     static func call1723(_ a0: Unicode.Scalar) {
@@ -6734,43 +6735,43 @@ enum Calls {
     }
 
     static func call1724(_ a0: Unicode.Scalar) {
-        let r: Bool = a0.properties.isAlphabetic
+        let r: Bool = a0.properties.numericType == .decimal
     }
 
     static func call1725(_ a0: Unicode.Scalar) {
-        let r: Bool = CS.isLetterOrDigit(a0)
+        let r: Bool = a0.properties.isAlphabetic
     }
 
     static func call1726(_ a0: Unicode.Scalar) {
-        let r: Bool = a0.properties.isWhitespace
+        let r: Bool = CS.isLetterOrDigit(a0)
     }
 
     static func call1727(_ a0: Unicode.Scalar) {
-        let r: Bool = a0.properties.isUppercase
+        let r: Bool = a0.properties.isWhitespace
     }
 
     static func call1728(_ a0: Unicode.Scalar) {
-        let r: Bool = a0.properties.isLowercase
+        let r: Bool = a0.properties.isUppercase
     }
 
     static func call1729(_ a0: Unicode.Scalar) {
-        let r: Bool = CharacterSet.punctuationCharacters.contains(a0)
+        let r: Bool = a0.properties.isLowercase
     }
 
     static func call1730(_ a0: Unicode.Scalar) {
-        let r: Bool = CharacterSet.symbols.contains(a0)
+        let r: Bool = CharacterSet.punctuationCharacters.contains(a0)
     }
 
     static func call1731(_ a0: Unicode.Scalar) {
-        let r: Bool = CharacterSet.controlCharacters.contains(a0)
+        let r: Bool = CharacterSet.symbols.contains(a0)
     }
 
     static func call1732(_ a0: Unicode.Scalar) {
-        let r: Bool = CharacterSet(charactersIn: "0"..."9").contains(a0)
+        let r: Bool = CharacterSet.controlCharacters.contains(a0)
     }
 
     static func call1733(_ a0: Unicode.Scalar) {
-        let r: Unicode.Scalar = CS.upper(a0)
+        let r: Bool = CharacterSet(charactersIn: "0"..."9").contains(a0)
     }
 
     static func call1734(_ a0: Unicode.Scalar) {
@@ -6778,7 +6779,7 @@ enum Calls {
     }
 
     static func call1735(_ a0: Unicode.Scalar) {
-        let r: Unicode.Scalar = CS.lower(a0)
+        let r: Unicode.Scalar = CS.upper(a0)
     }
 
     static func call1736(_ a0: Unicode.Scalar) {
@@ -6786,31 +6787,31 @@ enum Calls {
     }
 
     static func call1737(_ a0: Unicode.Scalar) {
+        let r: Unicode.Scalar = CS.lower(a0)
+    }
+
+    static func call1738(_ a0: Unicode.Scalar) {
         let r: Double = a0.properties.numericValue ?? -1
     }
 
-    static func call1738(_ me: Unicode.Scalar) {
+    static func call1739(_ me: Unicode.Scalar) {
         let r: String = String(me)
     }
 
-    static func call1739(_ a0: Unicode.Scalar) {
+    static func call1740(_ a0: Unicode.Scalar) {
         let r: String = String(a0)
     }
 
-    static func call1740(_ me: Unicode.Scalar, _ a0: Unicode.Scalar) {
+    static func call1741(_ me: Unicode.Scalar, _ a0: Unicode.Scalar) {
         let r: Bool = me == a0
     }
 
-    static func call1741(_ me: Unicode.Scalar, _ a0: Unicode.Scalar) {
+    static func call1742(_ me: Unicode.Scalar, _ a0: Unicode.Scalar) {
         let r: Int = Int(me.value) - Int(a0.value)
     }
 
-    static func call1742() {
+    static func call1743() {
         let r: Unicode.Scalar = ("\0" as Unicode.Scalar)
-    }
-
-    static func call1743(_ a0: String) throws {
-        let r: Int = try CS.parseInt(a0)
     }
 
     static func call1744(_ a0: String) throws {
@@ -6822,40 +6823,39 @@ enum Calls {
     }
 
     static func call1746(_ a0: String) throws {
-        let r: Int16 = try Int16(CS.parseInt(a0))
+        let r: Int = try CS.parseInt(a0)
     }
 
     static func call1747(_ a0: String) throws {
-        let r: UInt8 = try UInt8(CS.parseInt(a0))
+        let r: Int16 = try Int16(CS.parseInt(a0))
     }
 
     static func call1748(_ a0: String) throws {
-        let r: UInt32 = try UInt32(CS.parseInt(a0))
+        let r: UInt8 = try UInt8(CS.parseInt(a0))
     }
 
     static func call1749(_ a0: String) throws {
-        let r: UInt64 = try UInt64(CS.parseInt(a0))
+        let r: UInt32 = try UInt32(CS.parseInt(a0))
     }
 
     static func call1750(_ a0: String) throws {
-        let r: Int8 = try Int8(CS.parseInt(a0))
+        let r: UInt64 = try UInt64(CS.parseInt(a0))
     }
 
     static func call1751(_ a0: String) throws {
-        let r: UInt16 = try UInt16(CS.parseInt(a0))
+        let r: Int8 = try Int8(CS.parseInt(a0))
     }
 
-    static func call1752(_ a0: String, _ a1: NumberStyles) throws {
-        let r: Int = try CS.parseInt(a0, radix: a1.contains(.allowHexSpecifier) ? 16 : 10)
+    static func call1752(_ a0: String) throws {
+        let r: UInt16 = try UInt16(CS.parseInt(a0))
     }
 
     static func call1753(_ a0: String, _ a1: NumberStyles) throws {
         let r: Int = try CS.parseInt(a0, radix: a1.contains(.allowHexSpecifier) ? 16 : 10)
     }
 
-    static func call1754(_ a0: String) {
-        var a1: Int = 0
-        let r: Bool = CS.tryParse(a0, &a1)
+    static func call1754(_ a0: String, _ a1: NumberStyles) throws {
+        let r: Int = try CS.parseInt(a0, radix: a1.contains(.allowHexSpecifier) ? 16 : 10)
     }
 
     static func call1755(_ a0: String) {
@@ -6863,8 +6863,9 @@ enum Calls {
         let r: Bool = CS.tryParse(a0, &a1)
     }
 
-    static func call1756(_ a0: String) throws {
-        let r: Double = try CS.parseDouble(a0)
+    static func call1756(_ a0: String) {
+        var a1: Int = 0
+        let r: Bool = CS.tryParse(a0, &a1)
     }
 
     static func call1757(_ a0: String) throws {
@@ -6872,475 +6873,475 @@ enum Calls {
     }
 
     static func call1758(_ a0: String) throws {
-        let r: Float = try Float(CS.parseDouble(a0))
+        let r: Double = try CS.parseDouble(a0)
     }
 
     static func call1759(_ a0: String) throws {
         let r: Float = try Float(CS.parseDouble(a0))
     }
 
-    static func call1760(_ a0: String) {
+    static func call1760(_ a0: String) throws {
+        let r: Float = try Float(CS.parseDouble(a0))
+    }
+
+    static func call1761(_ a0: String) {
         var a1: Double = 0
         let r: Bool = CS.tryParse(a0, &a1)
     }
 
-    static func call1761(_ a0: String) {
+    static func call1762(_ a0: String) {
         var a3: Double = 0
         let r: Bool = CS.tryParse(a0, &a3)
-    }
-
-    static func call1762(_ a0: String) throws {
-        let r: Decimal = try CS.parseDecimal(a0)
     }
 
     static func call1763(_ a0: String) throws {
         let r: Decimal = try CS.parseDecimal(a0)
     }
 
-    static func call1764(_ a0: String) {
+    static func call1764(_ a0: String) throws {
+        let r: Decimal = try CS.parseDecimal(a0)
+    }
+
+    static func call1765(_ a0: String) {
         var a1: Decimal = 0
         let r: Bool = CS.tryParse(a0, &a1)
     }
 
-    static func call1765(_ a0: String) throws {
+    static func call1766(_ a0: String) throws {
         let r: Bool = try CS.parseBool(a0)
     }
 
-    static func call1766(_ a0: String) {
+    static func call1767(_ a0: String) {
         var a1: Bool = false
         let r: Bool = CS.tryParse(a0, &a1)
-    }
-
-    static func call1767(_ me: Int, _ a0: String) {
-        let r: String = CS.format(me, a0)
     }
 
     static func call1768(_ me: Int, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1769(_ me: Int16, _ a0: String) {
+    static func call1769(_ me: Int, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1770(_ me: UInt8, _ a0: String) {
+    static func call1770(_ me: Int16, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1771(_ me: UInt32, _ a0: String) {
+    static func call1771(_ me: UInt8, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1772(_ me: UInt64, _ a0: String) {
+    static func call1772(_ me: UInt32, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1773(_ me: Double, _ a0: String) {
+    static func call1773(_ me: UInt64, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1774(_ me: Float, _ a0: String) {
+    static func call1774(_ me: Double, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1775(_ me: Decimal, _ a0: String) {
+    static func call1775(_ me: Float, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1776(_ me: Int, _ a0: String) {
+    static func call1776(_ me: Decimal, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1777(_ me: Double, _ a0: String) {
+    static func call1777(_ me: Int, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1778(_ me: Decimal, _ a0: String) {
+    static func call1778(_ me: Double, _ a0: String) {
         let r: String = CS.format(me, a0)
     }
 
-    static func call1779(_ me: Int) {
+    static func call1779(_ me: Decimal, _ a0: String) {
+        let r: String = CS.format(me, a0)
+    }
+
+    static func call1780(_ me: Int) {
         let r: String = CS.str(me)
     }
 
-    static func call1780(_ me: Double) {
+    static func call1781(_ me: Double) {
         let r: String = CS.str(me)
     }
 
-    static func call1781(_ me: Decimal) {
+    static func call1782(_ me: Decimal) {
         let r: String = CS.str(me)
-    }
-
-    static func call1782(_ me: Int, _ a0: Int) {
-        let r: Int = CS.order(me, a0)
     }
 
     static func call1783(_ me: Int, _ a0: Int) {
         let r: Int = CS.order(me, a0)
     }
 
-    static func call1784(_ me: Double, _ a0: Double) {
+    static func call1784(_ me: Int, _ a0: Int) {
         let r: Int = CS.order(me, a0)
     }
 
-    static func call1785(_ me: Decimal, _ a0: Decimal) {
+    static func call1785(_ me: Double, _ a0: Double) {
         let r: Int = CS.order(me, a0)
     }
 
-    static func call1786(_ me: Float, _ a0: Float) {
+    static func call1786(_ me: Decimal, _ a0: Decimal) {
         let r: Int = CS.order(me, a0)
     }
 
-    static func call1787(_ me: Int, _ a0: Int) {
-        let r: Bool = me == a0
+    static func call1787(_ me: Float, _ a0: Float) {
+        let r: Int = CS.order(me, a0)
     }
 
     static func call1788(_ me: Int, _ a0: Int) {
         let r: Bool = me == a0
     }
 
-    static func call1789(_ me: Double, _ a0: Double) {
+    static func call1789(_ me: Int, _ a0: Int) {
         let r: Bool = me == a0
     }
 
-    static func call1790(_ me: Decimal, _ a0: Decimal) {
+    static func call1790(_ me: Double, _ a0: Double) {
         let r: Bool = me == a0
     }
 
-    static func call1791(_ me: Bool, _ a0: Bool) {
+    static func call1791(_ me: Decimal, _ a0: Decimal) {
         let r: Bool = me == a0
     }
 
-    static func call1792() {
-        let r: Int = Int(Int32.max)
+    static func call1792(_ me: Bool, _ a0: Bool) {
+        let r: Bool = me == a0
     }
 
     static func call1793() {
-        let r: Int = Int(Int32.min)
+        let r: Int = Int(Int32.max)
     }
 
     static func call1794() {
-        let r: Int = Int.max
+        let r: Int = Int(Int32.min)
     }
 
     static func call1795() {
-        let r: Int = Int.min
+        let r: Int = Int.max
     }
 
     static func call1796() {
-        let r: UInt8 = UInt8.max
+        let r: Int = Int.min
     }
 
     static func call1797() {
-        let r: UInt32 = UInt32.max
+        let r: UInt8 = UInt8.max
     }
 
     static func call1798() {
-        let r: UInt64 = UInt64.max
+        let r: UInt32 = UInt32.max
     }
 
     static func call1799() {
-        let r: Int16 = Int16.max
+        let r: UInt64 = UInt64.max
     }
 
     static func call1800() {
-        let r: Int16 = Int16.min
+        let r: Int16 = Int16.max
     }
 
     static func call1801() {
-        let r: Double = Double.greatestFiniteMagnitude
+        let r: Int16 = Int16.min
     }
 
     static func call1802() {
-        let r: Double = -Double.greatestFiniteMagnitude
+        let r: Double = Double.greatestFiniteMagnitude
     }
 
     static func call1803() {
-        let r: Double = Double.leastNonzeroMagnitude
+        let r: Double = -Double.greatestFiniteMagnitude
     }
 
     static func call1804() {
-        let r: Double = Double.nan
+        let r: Double = Double.leastNonzeroMagnitude
     }
 
     static func call1805() {
-        let r: Double = Double.infinity
+        let r: Double = Double.nan
     }
 
     static func call1806() {
+        let r: Double = Double.infinity
+    }
+
+    static func call1807() {
         let r: Double = -Double.infinity
     }
 
-    static func call1807(_ a0: Double) {
+    static func call1808(_ a0: Double) {
         let r: Bool = a0.isNaN
     }
 
-    static func call1808(_ a0: Float) {
+    static func call1809(_ a0: Float) {
         let r: Bool = a0.isNaN
-    }
-
-    static func call1809(_ a0: Double) {
-        let r: Bool = a0.isInfinite
     }
 
     static func call1810(_ a0: Double) {
+        let r: Bool = a0.isInfinite
+    }
+
+    static func call1811(_ a0: Double) {
         let r: Bool = a0.isFinite
     }
 
-    static func call1811() {
+    static func call1812() {
         let r: Float = Float.greatestFiniteMagnitude
     }
 
-    static func call1812() {
+    static func call1813() {
         let r: Float = -Float.greatestFiniteMagnitude
     }
 
-    static func call1813() {
+    static func call1814() {
         let r: Decimal = (0 as Decimal)
     }
 
-    static func call1814() {
+    static func call1815() {
         let r: Decimal = (1 as Decimal)
     }
 
-    static func call1815(_ a0: Decimal) {
+    static func call1816(_ a0: Decimal) {
         let r: Decimal = CS.round(a0, 0)
     }
 
-    static func call1816(_ a0: Decimal, _ a1: Int) {
+    static func call1817(_ a0: Decimal, _ a1: Int) {
         let r: Decimal = CS.round(a0, a1)
     }
 
-    static func call1817(_ a0: Decimal) {
+    static func call1818(_ a0: Decimal) {
         let r: Decimal = CS.truncate(a0)
     }
 
-    static func call1818(_ a0: Decimal) {
+    static func call1819(_ a0: Decimal) {
         let r: Decimal = CS.floor(a0)
-    }
-
-    static func call1819(_ a0: String) throws {
-        let r: Int = try CS.parseInt(a0)
     }
 
     static func call1820(_ a0: String) throws {
         let r: Int = try CS.parseInt(a0)
     }
 
-    static func call1821(_ a0: Double) {
+    static func call1821(_ a0: String) throws {
+        let r: Int = try CS.parseInt(a0)
+    }
+
+    static func call1822(_ a0: Double) {
         let r: Int = Int(a0.rounded(.toNearestOrEven))
     }
 
-    static func call1822(_ a0: Unicode.Scalar) {
+    static func call1823(_ a0: Unicode.Scalar) {
         let r: Int = Int(a0.value)
     }
 
-    static func call1823(_ a0: Bool) {
+    static func call1824(_ a0: Bool) {
         let r: Int = a0 ? 1 : 0
     }
 
-    static func call1824(_ a0: Decimal) {
+    static func call1825(_ a0: Decimal) {
         let r: Int = CS.int(CS.round(a0, 0))
-    }
-
-    static func call1825(_ a0: Int) {
-        let r: Int = a0
     }
 
     static func call1826(_ a0: Int) {
         let r: Int = a0
     }
 
-    static func call1827(_ a0: String, _ a1: Int) throws {
-        let r: Int = try CS.parseInt(a0, radix: a1)
+    static func call1827(_ a0: Int) {
+        let r: Int = a0
     }
 
     static func call1828(_ a0: String, _ a1: Int) throws {
         let r: Int = try CS.parseInt(a0, radix: a1)
     }
 
-    static func call1829(_ a0: String) throws {
-        let r: Double = try CS.parseDouble(a0)
+    static func call1829(_ a0: String, _ a1: Int) throws {
+        let r: Int = try CS.parseInt(a0, radix: a1)
     }
 
     static func call1830(_ a0: String) throws {
         let r: Double = try CS.parseDouble(a0)
     }
 
-    static func call1831(_ a0: Int) {
+    static func call1831(_ a0: String) throws {
+        let r: Double = try CS.parseDouble(a0)
+    }
+
+    static func call1832(_ a0: Int) {
         let r: Double = Double(a0)
     }
 
-    static func call1832(_ a0: Decimal) {
+    static func call1833(_ a0: Decimal) {
         let r: Double = CS.double(a0)
     }
 
-    static func call1833(_ a0: String) throws {
+    static func call1834(_ a0: String) throws {
         let r: Decimal = try CS.parseDecimal(a0)
     }
 
-    static func call1834(_ a0: Int) {
+    static func call1835(_ a0: Int) {
         let r: Decimal = Decimal(a0)
     }
 
-    static func call1835(_ a0: Double) {
+    static func call1836(_ a0: Double) {
         let r: Decimal = Decimal(a0)
     }
 
-    static func call1836(_ a0: String) throws {
+    static func call1837(_ a0: String) throws {
         let r: Bool = try CS.parseBool(a0)
     }
 
-    static func call1837(_ a0: Int) {
+    static func call1838(_ a0: Int) {
         let r: Bool = a0 != 0
     }
 
-    static func call1838(_ a0: Int) {
+    static func call1839(_ a0: Int) {
         let r: Unicode.Scalar = CS.char(a0)
     }
 
-    static func call1839(_ a0: String, _ a1: Int) throws {
+    static func call1840(_ a0: String, _ a1: Int) throws {
         let r: UInt8 = try UInt8(CS.parseInt(a0, radix: a1))
     }
 
-    static func call1840(_ a0: Int, _ a1: Int) {
+    static func call1841(_ a0: Int, _ a1: Int) {
         let r: String = String(a0, radix: a1)
     }
 
-    static func call1841(_ a0: Any?) {
+    static func call1842(_ a0: Any?) {
         let r: String = CS.str(a0)
     }
 
-    static func call1842(_ a0: Int) {
+    static func call1843(_ a0: Int) {
         let r: String = CS.str(a0)
     }
 
-    static func call1843(_ a0: Double) {
+    static func call1844(_ a0: Double) {
         let r: String = CS.str(a0)
     }
 
-    static func call1844(_ a0: Any?) {
+    static func call1845(_ a0: Any?) {
         let r: String = CS.str(a0)
     }
 
-    static func call1845(_ a0: Int) {
+    static func call1846(_ a0: Int) {
         let r: String = CS.str(a0)
     }
 
-    static func call1846(_ a0: Double) {
+    static func call1847(_ a0: Double) {
         let r: String = CS.str(a0)
     }
 
-    static func call1847(_ a0: Bool) {
+    static func call1848(_ a0: Bool) {
         let r: String = CS.str(a0)
     }
 
-    static func call1848(_ a0: [UInt8]) {
+    static func call1849(_ a0: [UInt8]) {
         let r: String = Data(a0).base64EncodedString()
     }
 
-    static func call1849(_ a0: String) throws {
+    static func call1850(_ a0: String) throws {
         let r: [UInt8] = try CS.fromBase64(a0)
     }
 
-    static func call1850(_ a0: [UInt8]) {
+    static func call1851(_ a0: [UInt8]) {
         let r: String = CS.hex(a0)
     }
 
-    static func call1851(_ a0: String) throws {
+    static func call1852(_ a0: String) throws {
         let r: [UInt8] = try CS.fromHex(a0)
     }
 
-    static func call1852(_ a0: [UInt8]) {
+    static func call1853(_ a0: [UInt8]) {
         let r: String = CS.hex(a0, "-")
-    }
-
-    static func call1853() {
-        let r = StringBuilder()
     }
 
     static func call1854() {
         let r = StringBuilder()
     }
 
-    static func call1855(_ a0: String) {
+    static func call1855() {
+        let r = StringBuilder()
+    }
+
+    static func call1856(_ a0: String) {
         let r = StringBuilder(a0)
     }
 
-    static func call1856(_ me: StringBuilder, _ a0: String) {
+    static func call1857(_ me: StringBuilder, _ a0: String) {
         let r: StringBuilder = me.append(a0)
     }
 
-    static func call1857(_ me: StringBuilder, _ a0: Unicode.Scalar, _ a1: Int) {
+    static func call1858(_ me: StringBuilder, _ a0: Unicode.Scalar, _ a1: Int) {
         let r: StringBuilder = me.append(String(repeating: String(a0), count: a1))
     }
 
-    static func call1858(_ me: StringBuilder, _ a0: String, _ a1: Int, _ a2: Int) {
+    static func call1859(_ me: StringBuilder, _ a0: String, _ a1: Int, _ a2: Int) {
         let r: StringBuilder = me.append(CS.substring(a0, a1, a2))
     }
 
-    static func call1859(_ me: StringBuilder) {
+    static func call1860(_ me: StringBuilder) {
         let r: StringBuilder = me.append("\n")
     }
 
-    static func call1860(_ me: StringBuilder, _ a0: String) {
+    static func call1861(_ me: StringBuilder, _ a0: String) {
         let r: StringBuilder = me.append(a0 + "\n")
     }
 
-    static func call1861(_ me: StringBuilder, _ a0: String, _ a1: Any?) {
+    static func call1862(_ me: StringBuilder, _ a0: String, _ a1: Any?) {
         let r: StringBuilder = me.append(CS.formatText(a0, [a1]))
     }
 
-    static func call1862(_ me: StringBuilder, _ a0: String, _ a1: Any?, _ a2: Any?) {
+    static func call1863(_ me: StringBuilder, _ a0: String, _ a1: Any?, _ a2: Any?) {
         let r: StringBuilder = me.append(CS.formatText(a0, [a1, a2]))
     }
 
-    static func call1863(_ me: StringBuilder, _ a0: String, _ a1: [Any]) {
+    static func call1864(_ me: StringBuilder, _ a0: String, _ a1: [Any]) {
         let r: StringBuilder = me.append(CS.formatText(a0, a1))
     }
 
-    static func call1864(_ me: StringBuilder, _ a0: Int, _ a1: String) {
+    static func call1865(_ me: StringBuilder, _ a0: Int, _ a1: String) {
         let r: StringBuilder = me.insert(a0, a1)
     }
 
-    static func call1865(_ me: StringBuilder, _ a0: Int, _ a1: Int) {
+    static func call1866(_ me: StringBuilder, _ a0: Int, _ a1: Int) {
         let r: StringBuilder = me.remove(a0, a1)
     }
 
-    static func call1866(_ me: StringBuilder, _ a0: String, _ a1: String) {
+    static func call1867(_ me: StringBuilder, _ a0: String, _ a1: String) {
         let r: StringBuilder = me.replace(a0, a1)
     }
 
-    static func call1867(_ me: StringBuilder, _ a0: Unicode.Scalar, _ a1: Unicode.Scalar) {
+    static func call1868(_ me: StringBuilder, _ a0: Unicode.Scalar, _ a1: Unicode.Scalar) {
         let r: StringBuilder = me.replace(String(a0), String(a1))
     }
 
-    static func call1868(_ me: StringBuilder) {
+    static func call1869(_ me: StringBuilder) {
         let r: StringBuilder = me.clear()
     }
 
-    static func call1869(_ me: StringBuilder) {
+    static func call1870(_ me: StringBuilder) {
         let r: String = me.text
     }
 
-    static func call1870(_ me: StringBuilder, _ a0: Int, _ a1: Int) {
+    static func call1871(_ me: StringBuilder, _ a0: Int, _ a1: Int) {
         let r: String = CS.substring(me.text, a0, a1)
     }
 
-    static func call1871(_ me: StringBuilder) {
+    static func call1872(_ me: StringBuilder) {
         let r: Int = me.length
     }
 
-    static func call1872(_ me: StringBuilder, _ v: Int) {
+    static func call1873(_ me: StringBuilder, _ v: Int) {
         me.length = v
     }
 
-    static func call1873(_ me: StringBuilder, _ a0: Int) {
+    static func call1874(_ me: StringBuilder, _ a0: Int) {
         let r: Unicode.Scalar = CS.at(me.text, a0)
-    }
-
-    static func call1874() {
-        let r: String.Encoding = String.Encoding.utf8
     }
 
     static func call1875() {
@@ -7348,228 +7349,229 @@ enum Calls {
     }
 
     static func call1876() {
-        let r: String.Encoding = String.Encoding.ascii
+        let r: String.Encoding = String.Encoding.utf8
     }
 
     static func call1877() {
-        let r: String.Encoding = String.Encoding.utf16LittleEndian
+        let r: String.Encoding = String.Encoding.ascii
     }
 
     static func call1878() {
+        let r: String.Encoding = String.Encoding.utf16LittleEndian
+    }
+
+    static func call1879() {
         let r: String.Encoding = String.Encoding.isoLatin1
     }
 
-    static func call1879(_ me: String.Encoding, _ a0: String) {
+    static func call1880(_ me: String.Encoding, _ a0: String) {
         let r = [UInt8](a0.data(using: me, allowLossyConversion: true) ?? Data())
     }
 
-    static func call1880(_ me: String.Encoding, _ a0: [UInt8]) {
+    static func call1881(_ me: String.Encoding, _ a0: [UInt8]) {
         let r: String = CS.decode(a0, me)
     }
 
-    static func call1881(_ me: String.Encoding, _ a0: [UInt8], _ a1: Int, _ a2: Int) {
+    static func call1882(_ me: String.Encoding, _ a0: [UInt8], _ a1: Int, _ a2: Int) {
         let r: String = CS.decode(Array(a0[a1..<a1 + a2]), me)
     }
 
-    static func call1882(_ me: String.Encoding, _ a0: String) {
+    static func call1883(_ me: String.Encoding, _ a0: String) {
         let r: Int = a0.lengthOfBytes(using: me)
-    }
-
-    static func call1883() {
-        let r = String.Encoding.utf8
     }
 
     static func call1884() {
         let r = String.Encoding.utf8
     }
 
-    static func call1885(_ a: String.Encoding) {
+    static func call1885() {
+        let r = String.Encoding.utf8
     }
 
-    static func call1886() {
+    static func call1886(_ a: String.Encoding) {
+    }
+
+    static func call1887() {
         print()
     }
 
-    static func call1887(_ a0: Bool) {
+    static func call1888(_ a0: Bool) {
         print(CS.str(a0))
     }
 
-    static func call1888(_ a0: [Unicode.Scalar]) {
+    static func call1889(_ a0: [Unicode.Scalar]) {
         print(CS.text(a0))
     }
 
-    static func call1889(_ a0: String, _ a1: Any?) {
+    static func call1890(_ a0: String, _ a1: Any?) {
         print(CS.formatText(a0, [a1]))
     }
 
-    static func call1890(_ a0: String, _ a1: Any?, _ a2: Any?) {
+    static func call1891(_ a0: String, _ a1: Any?, _ a2: Any?) {
         print(CS.formatText(a0, [a1, a2]))
     }
 
-    static func call1891(_ a0: String, _ a1: Any?, _ a2: Any?, _ a3: Any?) {
+    static func call1892(_ a0: String, _ a1: Any?, _ a2: Any?, _ a3: Any?) {
         print(CS.formatText(a0, [a1, a2, a3]))
     }
 
-    static func call1892(_ a0: String, _ a1: [Any]) {
+    static func call1893(_ a0: String, _ a1: [Any]) {
         print(CS.formatText(a0, a1))
     }
 
-    static func call1893(_ a0: Bool) {
+    static func call1894(_ a0: Bool) {
         print(CS.str(a0), terminator: "")
     }
 
-    static func call1894(_ a0: String, _ a1: Any?) {
+    static func call1895(_ a0: String, _ a1: Any?) {
         print(CS.formatText(a0, [a1]), terminator: "")
     }
 
-    static func call1895(_ a0: String, _ a1: Any?, _ a2: Any?) {
+    static func call1896(_ a0: String, _ a1: Any?, _ a2: Any?) {
         print(CS.formatText(a0, [a1, a2]), terminator: "")
     }
 
-    static func call1896(_ a0: String, _ a1: [Any]) {
+    static func call1897(_ a0: String, _ a1: [Any]) {
         print(CS.formatText(a0, a1), terminator: "")
     }
 
-    static func call1897() {
+    static func call1898() {
         let r: String? = CS.inputLine()
     }
 
-    static func call1898() {
+    static func call1899() {
         let r: ConsoleKeyInfo = CS.inputKey()
     }
 
-    static func call1899(_ me: ConsoleKeyInfo) {
+    static func call1900(_ me: ConsoleKeyInfo) {
         let r: Unicode.Scalar = me.keyChar
     }
 
-    static func call1900() {
+    static func call1901() {
         print("\u{1B}[2J", terminator: "")
     }
 
-    static func call1901() {
+    static func call1902() {
         CS.unused(nil)
     }
 
-    static func call1902(_ a0: String) {
+    static func call1903(_ a0: String) {
         print(a0)
     }
 
-    static func call1903(_ a0: Any?) {
+    static func call1904(_ a0: Any?) {
         print(CS.str(a0))
     }
 
-    static func call1904(_ a0: String) {
+    static func call1905(_ a0: String) {
         print(a0)
     }
 
-    static func call1905(_ a0: Bool) {
+    static func call1906(_ a0: Bool) {
         CS.check(a0, nil)
     }
 
-    static func call1906(_ a0: Bool, _ a1: String) {
+    static func call1907(_ a0: Bool, _ a1: String) {
         CS.check(a0, a1)
-    }
-
-    static func call1907(_ a: Int) {
     }
 
     static func call1908(_ a: Int) {
     }
 
-    static func call1909(_ a: Int16) {
+    static func call1909(_ a: Int) {
     }
 
-    static func call1910(_ a: UInt8) {
+    static func call1910(_ a: Int16) {
     }
 
-    static func call1911(_ a: Int8) {
+    static func call1911(_ a: UInt8) {
     }
 
-    static func call1912(_ a: UInt16) {
+    static func call1912(_ a: Int8) {
     }
 
-    static func call1913(_ a: UInt32) {
+    static func call1913(_ a: UInt16) {
     }
 
-    static func call1914(_ a: UInt64) {
+    static func call1914(_ a: UInt32) {
     }
 
-    static func call1915(_ a: Double) {
+    static func call1915(_ a: UInt64) {
     }
 
-    static func call1916(_ a: Float) {
+    static func call1916(_ a: Double) {
     }
 
-    static func call1917(_ a: Decimal) {
+    static func call1917(_ a: Float) {
     }
 
-    static func call1918(_ a: Bool) {
+    static func call1918(_ a: Decimal) {
     }
 
-    static func call1919(_ a: Unicode.Scalar) {
+    static func call1919(_ a: Bool) {
     }
 
-    static func call1920(_ a: String) {
+    static func call1920(_ a: Unicode.Scalar) {
     }
 
-    static func call1921(_ a: Any?) {
+    static func call1921(_ a: String) {
     }
 
-    static func call1922(_ a: Date) {
+    static func call1922(_ a: Any?) {
     }
 
     static func call1923(_ a: Date) {
     }
 
-    static func call1924(_ a: TimeSpan) {
+    static func call1924(_ a: Date) {
     }
 
-    static func call1925(_ a: DayOfWeek) {
+    static func call1925(_ a: TimeSpan) {
     }
 
-    static func call1926(_ a: UUID) {
+    static func call1926(_ a: DayOfWeek) {
     }
 
-    static func call1927(_ a: URL) {
+    static func call1927(_ a: UUID) {
     }
 
-    static func call1928(_ a: CSRandom) {
+    static func call1928(_ a: URL) {
     }
 
-    static func call1929(_ a: Any.Type) {
+    static func call1929(_ a: CSRandom) {
     }
 
-    static func call1930(_ a: Exception) {
+    static func call1930(_ a: Any.Type) {
     }
 
-    static func call1931(_ a: EventArgs) {
+    static func call1931(_ a: Exception) {
     }
 
-    static func call1932(_ a: @escaping EventHandler) {
+    static func call1932(_ a: EventArgs) {
     }
 
-    static func call1933(_ a: IDisposable) {
+    static func call1933(_ a: @escaping EventHandler) {
     }
 
-    static func call1934(_ a: StringComparison) {
+    static func call1934(_ a: IDisposable) {
     }
 
-    static func call1935(_ a: StringSplitOptions) {
+    static func call1935(_ a: StringComparison) {
     }
 
-    static func call1936(_ a: MidpointRounding) {
+    static func call1936(_ a: StringSplitOptions) {
     }
 
-    static func call1937(_ a: SpecialFolder) {
+    static func call1937(_ a: MidpointRounding) {
     }
 
-    static func call1938(_ a: ConsoleKeyInfo) {
+    static func call1938(_ a: SpecialFolder) {
     }
 
-    static func call1939(_ a: ConsoleColor) {
+    static func call1939(_ a: ConsoleKeyInfo) {
     }
 
-    static func call1940(_ a: Locale) {
+    static func call1940(_ a: ConsoleColor) {
     }
 
     static func call1941(_ a: Locale) {
@@ -7581,16 +7583,16 @@ enum Calls {
     static func call1943(_ a: Locale) {
     }
 
-    static func call1944(_ a: NumberStyles) {
+    static func call1944(_ a: Locale) {
     }
 
-    static func call1945(_ a: StringBuilder) {
+    static func call1945(_ a: NumberStyles) {
     }
 
-    static func call1946(_ a: String.Encoding) {
+    static func call1946(_ a: StringBuilder) {
     }
 
-    static func call1947(_ a: [String]) {
+    static func call1947(_ a: String.Encoding) {
     }
 
     static func call1948(_ a: [String]) {
@@ -7608,14 +7610,14 @@ enum Calls {
     static func call1952(_ a: [String]) {
     }
 
-    static func call1953(_ a: CSIterator) {
+    static func call1953(_ a: [String]) {
     }
 
-    static func call1954(_ me: CSIterator) {
+    static func call1954(_ a: CSIterator) {
+    }
+
+    static func call1955(_ me: CSIterator) {
         let r: String = me.current as! String
-    }
-
-    static func call1955(_ a: [Int: String]) {
     }
 
     static func call1956(_ a: [Int: String]) {
@@ -7624,16 +7626,16 @@ enum Calls {
     static func call1957(_ a: [Int: String]) {
     }
 
-    static func call1958(_ a: Set<String>) {
+    static func call1958(_ a: [Int: String]) {
     }
 
     static func call1959(_ a: Set<String>) {
     }
 
-    static func call1960(_ a: (key: Int, value: String)) {
+    static func call1960(_ a: Set<String>) {
     }
 
-    static func call1961(_ a: [String]) {
+    static func call1961(_ a: (key: Int, value: String)) {
     }
 
     static func call1962(_ a: [String]) {
@@ -7648,136 +7650,135 @@ enum Calls {
     static func call1965(_ a: [String]) {
     }
 
-    static func call1966(_ a: CSOrdered<String>) {
+    static func call1966(_ a: [String]) {
     }
 
-    static func call1967(_ a: CSGroup<Int, String>) {
+    static func call1967(_ a: CSOrdered<String>) {
     }
 
-    static func call1968(_ a: RegistryKey) {
+    static func call1968(_ a: CSGroup<Int, String>) {
     }
 
-    static func call1969(_ a: RegistryValueKind) {
+    static func call1969(_ a: RegistryKey) {
     }
 
-    static func call1970() {
-        let r: RegistryValueKind = RegistryValueKind.dWord
+    static func call1970(_ a: RegistryValueKind) {
     }
 
     static func call1971() {
-        let r: RegistryValueKind = RegistryValueKind.qWord
+        let r: RegistryValueKind = RegistryValueKind.dWord
     }
 
     static func call1972() {
-        let r: RegistryValueKind = RegistryValueKind.multiString
+        let r: RegistryValueKind = RegistryValueKind.qWord
     }
 
     static func call1973() {
-        let r: RegistryValueKind = RegistryValueKind.expandString
+        let r: RegistryValueKind = RegistryValueKind.multiString
     }
 
     static func call1974() {
-        let r: RegistryKey = RegistryKey.currentUser
+        let r: RegistryValueKind = RegistryValueKind.expandString
     }
 
     static func call1975() {
-        let r: RegistryKey = RegistryKey.localMachine
+        let r: RegistryKey = RegistryKey.currentUser
     }
 
     static func call1976() {
-        let r: RegistryKey = RegistryKey.classesRoot
+        let r: RegistryKey = RegistryKey.localMachine
     }
 
     static func call1977() {
-        let r: RegistryKey = RegistryKey.users
+        let r: RegistryKey = RegistryKey.classesRoot
     }
 
     static func call1978() {
+        let r: RegistryKey = RegistryKey.users
+    }
+
+    static func call1979() {
         let r: RegistryKey = RegistryKey.currentConfig
     }
 
-    static func call1979(_ me: RegistryKey, _ a0: String) {
+    static func call1980(_ me: RegistryKey, _ a0: String) {
         let r: RegistryKey? = me.openSubKey(a0)
     }
 
-    static func call1980(_ me: RegistryKey, _ a0: String, _ a1: Bool) {
+    static func call1981(_ me: RegistryKey, _ a0: String, _ a1: Bool) {
         let r: RegistryKey? = me.openSubKey(a0, a1)
-    }
-
-    static func call1981(_ me: RegistryKey, _ a0: String) {
-        let r: RegistryKey = me.createSubKey(a0)
     }
 
     static func call1982(_ me: RegistryKey, _ a0: String) {
         let r: RegistryKey = me.createSubKey(a0)
     }
 
-    static func call1983(_ me: RegistryKey) {
-        let r: [String] = me.getSubKeyNames()
+    static func call1983(_ me: RegistryKey, _ a0: String) {
+        let r: RegistryKey = me.createSubKey(a0)
     }
 
     static func call1984(_ me: RegistryKey) {
+        let r: [String] = me.getSubKeyNames()
+    }
+
+    static func call1985(_ me: RegistryKey) {
         let r: [String] = me.getValueNames()
     }
 
-    static func call1985(_ me: RegistryKey, _ a0: String) {
+    static func call1986(_ me: RegistryKey, _ a0: String) {
         let r: Any? = me.getValue(a0)
     }
 
-    static func call1986(_ me: RegistryKey, _ a0: String, _ a1: Any?) {
+    static func call1987(_ me: RegistryKey, _ a0: String, _ a1: Any?) {
         let r: Any? = me.getValue(a0, a1)
     }
 
-    static func call1987(_ me: RegistryKey, _ a0: String, _ a1: Any?) throws {
+    static func call1988(_ me: RegistryKey, _ a0: String, _ a1: Any?) throws {
         try me.setValue(a0, a1)
     }
 
-    static func call1988(_ me: RegistryKey, _ a0: String, _ a1: Any?, _ a2: RegistryValueKind) throws {
+    static func call1989(_ me: RegistryKey, _ a0: String, _ a1: Any?, _ a2: RegistryValueKind) throws {
         try me.setValue(a0, a1, a2)
     }
 
-    static func call1989(_ me: RegistryKey, _ a0: String) throws {
+    static func call1990(_ me: RegistryKey, _ a0: String) throws {
         let r: RegistryValueKind = try me.getValueKind(a0)
     }
 
-    static func call1990(_ me: RegistryKey, _ a0: String) throws {
+    static func call1991(_ me: RegistryKey, _ a0: String) throws {
         try me.deleteValue(a0)
     }
 
-    static func call1991(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
+    static func call1992(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
         try me.deleteValue(a0, a1)
     }
 
-    static func call1992(_ me: RegistryKey, _ a0: String) throws {
+    static func call1993(_ me: RegistryKey, _ a0: String) throws {
         try me.deleteSubKey(a0)
     }
 
-    static func call1993(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
+    static func call1994(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
         try me.deleteSubKey(a0, a1)
     }
 
-    static func call1994(_ me: RegistryKey, _ a0: String) throws {
+    static func call1995(_ me: RegistryKey, _ a0: String) throws {
         try me.deleteSubKeyTree(a0)
     }
 
-    static func call1995(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
+    static func call1996(_ me: RegistryKey, _ a0: String, _ a1: Bool) throws {
         try me.deleteSubKeyTree(a0, a1)
     }
 
-    static func call1996(_ me: RegistryKey) {
+    static func call1997(_ me: RegistryKey) {
         let r: String = me.name
     }
 
-    static func call1997(_ me: RegistryKey) {
+    static func call1998(_ me: RegistryKey) {
         let r: Int = me.subKeyCount
     }
 
-    static func call1998(_ me: RegistryKey) {
-        let r: Int = me.valueCount
-    }
-
     static func call1999(_ me: RegistryKey) {
-        me.close()
+        let r: Int = me.valueCount
     }
 
     static func call2000(_ me: RegistryKey) {
@@ -7785,522 +7786,521 @@ enum Calls {
     }
 
     static func call2001(_ me: RegistryKey) {
+        me.close()
+    }
+
+    static func call2002(_ me: RegistryKey) {
         me.flush()
     }
 
-    static func call2002(_ a: CSProcess) {
+    static func call2003(_ a: CSProcess) {
     }
 
-    static func call2003(_ a: ProcessStartInfo) {
+    static func call2004(_ a: ProcessStartInfo) {
     }
 
-    static func call2004(_ a: ProcessWindowStyle) {
+    static func call2005(_ a: ProcessWindowStyle) {
     }
 
-    static func call2005(_ a: ProcessModule) {
+    static func call2006(_ a: ProcessModule) {
     }
 
-    static func call2006(_ a: FileVersionInfo) {
+    static func call2007(_ a: FileVersionInfo) {
     }
 
-    static func call2007(_ a: DataReceivedEventArgs) {
+    static func call2008(_ a: DataReceivedEventArgs) {
     }
 
-    static func call2008(_ a: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
-    }
-
-    static func call2009() {
-        let r = CSProcess()
+    static func call2009(_ a: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
     }
 
     static func call2010() {
+        let r = CSProcess()
+    }
+
+    static func call2011() {
         let r = ProcessStartInfo()
     }
 
-    static func call2011(_ a0: String) {
+    static func call2012(_ a0: String) {
         let r = ProcessStartInfo(a0)
     }
 
-    static func call2012(_ a0: String, _ a1: String) {
+    static func call2013(_ a0: String, _ a1: String) {
         let r = ProcessStartInfo(a0, a1)
     }
 
-    static func call2013(_ a0: ProcessStartInfo) throws {
+    static func call2014(_ a0: ProcessStartInfo) throws {
         try CSProcess.start(a0)
     }
 
-    static func call2014(_ a0: String) throws {
+    static func call2015(_ a0: String) throws {
         try CSProcess.start(a0)
     }
 
-    static func call2015(_ a0: String, _ a1: String) throws {
+    static func call2016(_ a0: String, _ a1: String) throws {
         try CSProcess.start(a0, a1)
     }
 
-    static func call2016(_ me: CSProcess) throws {
+    static func call2017(_ me: CSProcess) throws {
         try me.start()
     }
 
-    static func call2017() {
+    static func call2018() {
         let r: CSProcess = CSProcess.current
     }
 
-    static func call2018() {
+    static func call2019() {
         let r: [CSProcess] = CSProcess.getProcesses()
     }
 
-    static func call2019(_ a0: String) {
+    static func call2020(_ a0: String) {
         let r: [CSProcess] = CSProcess.getProcessesByName(a0)
     }
 
-    static func call2020(_ a0: Int) throws {
+    static func call2021(_ a0: Int) throws {
         let r: CSProcess = try CSProcess.getProcessById(a0)
     }
 
-    static func call2021(_ me: CSProcess) {
+    static func call2022(_ me: CSProcess) {
         let r: ProcessStartInfo = me.startInfo
     }
 
-    static func call2022(_ me: CSProcess, _ v: ProcessStartInfo) {
+    static func call2023(_ me: CSProcess, _ v: ProcessStartInfo) {
         me.startInfo = v
     }
 
-    static func call2023(_ me: CSProcess) {
+    static func call2024(_ me: CSProcess) {
         let r: Int = me.id
     }
 
-    static func call2024(_ me: CSProcess) {
+    static func call2025(_ me: CSProcess) {
         let r: String = me.processName
     }
 
-    static func call2025(_ me: CSProcess) {
+    static func call2026(_ me: CSProcess) {
         let r: Int = me.exitCode
     }
 
-    static func call2026(_ me: CSProcess) {
+    static func call2027(_ me: CSProcess) {
         let r: Bool = me.hasExited
     }
 
-    static func call2027(_ me: CSProcess) {
+    static func call2028(_ me: CSProcess) {
         let r: Date = me.startTime
     }
 
-    static func call2028(_ me: CSProcess) {
+    static func call2029(_ me: CSProcess) {
         let r: Bool = me.enableRaisingEvents
     }
 
-    static func call2029(_ me: CSProcess, _ v: Bool) {
+    static func call2030(_ me: CSProcess, _ v: Bool) {
         me.enableRaisingEvents = v
     }
 
-    static func call2030(_ me: CSProcess) {
+    static func call2031(_ me: CSProcess) {
         let r: StreamReader = me.standardOutput
     }
 
-    static func call2031(_ me: CSProcess) {
+    static func call2032(_ me: CSProcess) {
         let r: StreamReader = me.standardError
     }
 
-    static func call2032(_ me: CSProcess) {
+    static func call2033(_ me: CSProcess) {
         let r: StreamWriter = me.standardInput
     }
 
-    static func call2033(_ me: CSProcess) {
+    static func call2034(_ me: CSProcess) {
         me.waitForExit()
     }
 
-    static func call2034(_ me: CSProcess, _ a0: Int) {
+    static func call2035(_ me: CSProcess, _ a0: Int) {
         me.waitForExit(a0)
     }
 
-    static func call2035(_ me: CSProcess) async {
+    static func call2036(_ me: CSProcess) async {
         await me.waitForExit()
-    }
-
-    static func call2036(_ me: CSProcess) throws {
-        try me.kill()
     }
 
     static func call2037(_ me: CSProcess) throws {
         try me.kill()
     }
 
-    static func call2038(_ me: CSProcess) {
-        me.close()
+    static func call2038(_ me: CSProcess) throws {
+        try me.kill()
     }
 
     static func call2039(_ me: CSProcess) {
+        me.close()
+    }
+
+    static func call2040(_ me: CSProcess) {
         me.refresh()
     }
 
-    static func call2040(_ me: CSProcess) throws {
+    static func call2041(_ me: CSProcess) throws {
         try me.beginOutputReadLine()
     }
 
-    static func call2041(_ me: CSProcess) throws {
+    static func call2042(_ me: CSProcess) throws {
         try me.beginErrorReadLine()
     }
 
-    static func call2042(_ me: CSProcess) {
+    static func call2043(_ me: CSProcess) {
         let r: Bool = me.responding
     }
 
-    static func call2043(_ me: CSProcess) {
+    static func call2044(_ me: CSProcess) {
         let r: String = me.mainWindowTitle
     }
 
-    static func call2044(_ me: CSProcess) {
+    static func call2045(_ me: CSProcess) {
         let r: ProcessModule = me.mainModule
     }
 
-    static func call2045(_ me: CSProcess) {
+    static func call2046(_ me: CSProcess) {
         let r: Int = me.workingSet64
     }
 
-    static func call2046(_ me: CSProcess) {
+    static func call2047(_ me: CSProcess) {
         let r: Int = me.privateMemorySize64
     }
 
-    static func call2047(_ me: CSProcess) {
+    static func call2048(_ me: CSProcess) {
         let r: Int = me.pagedMemorySize64
     }
 
-    static func call2048(_ me: CSProcess) {
+    static func call2049(_ me: CSProcess) {
         let r: Int = me.virtualMemorySize64
     }
 
-    static func call2049(_ me: CSProcess) {
+    static func call2050(_ me: CSProcess) {
         let r: Int = me.nonpagedSystemMemorySize64
     }
 
-    static func call2050(_ me: CSProcess) {
+    static func call2051(_ me: CSProcess) {
         let r: Int = me.handleCount
     }
 
-    static func call2051(_ me: CSProcess) {
+    static func call2052(_ me: CSProcess) {
         let r: TimeSpan = me.totalProcessorTime
     }
 
-    static func call2052(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
+    static func call2053(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
         me.outputDataReceived.append(h)
     }
 
-    static func call2053(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
+    static func call2054(_ me: CSProcess, _ h: @escaping (Any?, DataReceivedEventArgs) throws -> Void) {
         me.errorDataReceived.append(h)
     }
 
-    static func call2054(_ me: CSProcess, _ h: @escaping EventHandler) {
+    static func call2055(_ me: CSProcess, _ h: @escaping EventHandler) {
         me.exited.append(h)
     }
 
-    static func call2055(_ me: ProcessModule) {
-        let r: String = me.fileName
-    }
-
     static func call2056(_ me: ProcessModule) {
-        let r: String = me.moduleName
+        let r: String = me.fileName
     }
 
     static func call2057(_ me: ProcessModule) {
+        let r: String = me.moduleName
+    }
+
+    static func call2058(_ me: ProcessModule) {
         let r: FileVersionInfo = me.fileVersionInfo
     }
 
-    static func call2058(_ a0: String) {
+    static func call2059(_ a0: String) {
         let r: FileVersionInfo = FileVersionInfo.getVersionInfo(a0)
     }
 
-    static func call2059(_ me: FileVersionInfo) {
+    static func call2060(_ me: FileVersionInfo) {
         let r: String = me.companyName
     }
 
-    static func call2060(_ me: FileVersionInfo) {
+    static func call2061(_ me: FileVersionInfo) {
         let r: String = me.fileDescription
     }
 
-    static func call2061(_ me: FileVersionInfo) {
+    static func call2062(_ me: FileVersionInfo) {
         let r: String = me.fileVersion
     }
 
-    static func call2062(_ me: FileVersionInfo) {
+    static func call2063(_ me: FileVersionInfo) {
         let r: String = me.productName
     }
 
-    static func call2063(_ me: FileVersionInfo) {
+    static func call2064(_ me: FileVersionInfo) {
         let r: String = me.productVersion
     }
 
-    static func call2064(_ me: FileVersionInfo) {
+    static func call2065(_ me: FileVersionInfo) {
         let r: String = me.fileName
     }
 
-    static func call2065(_ me: DataReceivedEventArgs) {
+    static func call2066(_ me: DataReceivedEventArgs) {
         let r: String? = me.data
     }
 
-    static func call2066(_ me: ProcessStartInfo) {
+    static func call2067(_ me: ProcessStartInfo) {
         let r: String = me.fileName
     }
 
-    static func call2067(_ me: ProcessStartInfo, _ v: String) {
+    static func call2068(_ me: ProcessStartInfo, _ v: String) {
         me.fileName = v
     }
 
-    static func call2068(_ me: ProcessStartInfo) {
+    static func call2069(_ me: ProcessStartInfo) {
         let r: String = me.arguments
     }
 
-    static func call2069(_ me: ProcessStartInfo, _ v: String) {
+    static func call2070(_ me: ProcessStartInfo, _ v: String) {
         me.arguments = v
     }
 
-    static func call2070(_ me: ProcessStartInfo) {
+    static func call2071(_ me: ProcessStartInfo) {
         var me = me
         let r: [String] = me.argumentList
     }
 
-    static func call2071(_ me: ProcessStartInfo) {
+    static func call2072(_ me: ProcessStartInfo) {
         let r: String = me.workingDirectory
     }
 
-    static func call2072(_ me: ProcessStartInfo, _ v: String) {
+    static func call2073(_ me: ProcessStartInfo, _ v: String) {
         me.workingDirectory = v
     }
 
-    static func call2073(_ me: ProcessStartInfo) {
+    static func call2074(_ me: ProcessStartInfo) {
         let r: String = me.verb
     }
 
-    static func call2074(_ me: ProcessStartInfo, _ v: String) {
+    static func call2075(_ me: ProcessStartInfo, _ v: String) {
         me.verb = v
     }
 
-    static func call2075(_ me: ProcessStartInfo) {
+    static func call2076(_ me: ProcessStartInfo) {
         let r: Bool = me.useShellExecute
     }
 
-    static func call2076(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2077(_ me: ProcessStartInfo, _ v: Bool) {
         me.useShellExecute = v
     }
 
-    static func call2077(_ me: ProcessStartInfo) {
+    static func call2078(_ me: ProcessStartInfo) {
         let r: Bool = me.createNoWindow
     }
 
-    static func call2078(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2079(_ me: ProcessStartInfo, _ v: Bool) {
         me.createNoWindow = v
     }
 
-    static func call2079(_ me: ProcessStartInfo) {
+    static func call2080(_ me: ProcessStartInfo) {
         let r: Bool = me.redirectStandardOutput
     }
 
-    static func call2080(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2081(_ me: ProcessStartInfo, _ v: Bool) {
         me.redirectStandardOutput = v
     }
 
-    static func call2081(_ me: ProcessStartInfo) {
+    static func call2082(_ me: ProcessStartInfo) {
         let r: Bool = me.redirectStandardError
     }
 
-    static func call2082(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2083(_ me: ProcessStartInfo, _ v: Bool) {
         me.redirectStandardError = v
     }
 
-    static func call2083(_ me: ProcessStartInfo) {
+    static func call2084(_ me: ProcessStartInfo) {
         let r: Bool = me.redirectStandardInput
     }
 
-    static func call2084(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2085(_ me: ProcessStartInfo, _ v: Bool) {
         me.redirectStandardInput = v
     }
 
-    static func call2085(_ me: ProcessStartInfo) {
+    static func call2086(_ me: ProcessStartInfo) {
         let r: String.Encoding? = me.standardOutputEncoding
     }
 
-    static func call2086(_ me: ProcessStartInfo, _ v: String.Encoding) {
+    static func call2087(_ me: ProcessStartInfo, _ v: String.Encoding) {
         me.standardOutputEncoding = v
     }
 
-    static func call2087(_ me: ProcessStartInfo) {
+    static func call2088(_ me: ProcessStartInfo) {
         let r: String.Encoding? = me.standardErrorEncoding
     }
 
-    static func call2088(_ me: ProcessStartInfo, _ v: String.Encoding) {
+    static func call2089(_ me: ProcessStartInfo, _ v: String.Encoding) {
         me.standardErrorEncoding = v
     }
 
-    static func call2089(_ me: ProcessStartInfo) {
+    static func call2090(_ me: ProcessStartInfo) {
         let r: ProcessWindowStyle = me.windowStyle
     }
 
-    static func call2090(_ me: ProcessStartInfo, _ v: ProcessWindowStyle) {
+    static func call2091(_ me: ProcessStartInfo, _ v: ProcessWindowStyle) {
         me.windowStyle = v
     }
 
-    static func call2091(_ me: ProcessStartInfo) {
+    static func call2092(_ me: ProcessStartInfo) {
         let r: Bool = me.errorDialog
     }
 
-    static func call2092(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2093(_ me: ProcessStartInfo, _ v: Bool) {
         me.errorDialog = v
     }
 
-    static func call2093(_ me: ProcessStartInfo) {
+    static func call2094(_ me: ProcessStartInfo) {
         let r: Bool = me.loadUserProfile
     }
 
-    static func call2094(_ me: ProcessStartInfo, _ v: Bool) {
+    static func call2095(_ me: ProcessStartInfo, _ v: Bool) {
         me.loadUserProfile = v
     }
 
-    static func call2095(_ me: ProcessStartInfo) {
+    static func call2096(_ me: ProcessStartInfo) {
         let r: String = me.userName
     }
 
-    static func call2096(_ me: ProcessStartInfo, _ v: String) {
+    static func call2097(_ me: ProcessStartInfo, _ v: String) {
         me.userName = v
     }
 
-    static func call2097(_ a: ManagementObjectSearcher) {
+    static func call2098(_ a: ManagementObjectSearcher) {
     }
 
-    static func call2098(_ a: [ManagementObject]) {
-    }
-
-    static func call2099(_ a: ManagementObject) {
+    static func call2099(_ a: [ManagementObject]) {
     }
 
     static func call2100(_ a: ManagementObject) {
     }
 
-    static func call2101(_ a: String) {
+    static func call2101(_ a: ManagementObject) {
     }
 
-    static func call2102(_ a: [PropertyData]) {
+    static func call2102(_ a: String) {
     }
 
-    static func call2103(_ a: PropertyData) {
+    static func call2103(_ a: [PropertyData]) {
     }
 
-    static func call2104(_ a: CimType) {
+    static func call2104(_ a: PropertyData) {
     }
 
-    static func call2105() {
-        let r: CimType = CimType.dateTime
+    static func call2105(_ a: CimType) {
     }
 
     static func call2106() {
+        let r: CimType = CimType.dateTime
+    }
+
+    static func call2107() {
         let r: CimType = CimType.string
     }
 
-    static func call2107(_ a0: String) {
+    static func call2108(_ a0: String) {
         let r = ManagementObjectSearcher(a0)
     }
 
-    static func call2108(_ a0: String, _ a1: String) {
+    static func call2109(_ a0: String, _ a1: String) {
         let r = ManagementObjectSearcher(a0, a1)
     }
 
-    static func call2109(_ me: ManagementObjectSearcher) {
+    static func call2110(_ me: ManagementObjectSearcher) {
         let r: [ManagementObject] = me.get()
     }
 
-    static func call2110(_ me: ManagementObject) {
+    static func call2111(_ me: ManagementObject) {
         let r: [PropertyData] = me.properties
     }
 
-    static func call2111(_ me: ManagementObject, _ a0: String) {
+    static func call2112(_ me: ManagementObject, _ a0: String) {
         let r: Any? = me[a0]
     }
 
-    static func call2112(_ me: ManagementObject) {
+    static func call2113(_ me: ManagementObject) {
         let r: String = me.className
     }
 
-    static func call2113(_ me: String) {
+    static func call2114(_ me: String) {
         let r: String = me
     }
 
-    static func call2114(_ me: ManagementObject) {
+    static func call2115(_ me: ManagementObject) {
         let r: String = me.path
     }
 
-    static func call2115(_ me: String) {
+    static func call2116(_ me: String) {
         let r: String = me
     }
 
-    static func call2116(_ me: ManagementObject) {
+    static func call2117(_ me: ManagementObject) {
         me.dispose()
     }
 
-    static func call2117(_ me: PropertyData) {
+    static func call2118(_ me: PropertyData) {
         let r: String = me.name
     }
 
-    static func call2118(_ me: PropertyData) {
+    static func call2119(_ me: PropertyData) {
         let r: Any? = me.value
     }
 
-    static func call2119(_ me: PropertyData) {
+    static func call2120(_ me: PropertyData) {
         let r: CimType = me.type
     }
 
-    static func call2120(_ a0: String) throws {
+    static func call2121(_ a0: String) throws {
         let r: Date = try ManagementDateTimeConverter.toDateTime(a0)
     }
 
-    static func call2121(_ a0: String) throws {
+    static func call2122(_ a0: String) throws {
         let r: TimeSpan = try ManagementDateTimeConverter.toTimeSpan(a0)
     }
 
-    static func call2122(_ a: BlockingCollection<String>) {
+    static func call2123(_ a: BlockingCollection<String>) {
     }
 
-    static func call2123() {
+    static func call2124() {
         let r = BlockingCollection<String>()
     }
 
-    static func call2124(_ me: BlockingCollection<String>, _ a0: String) throws {
+    static func call2125(_ me: BlockingCollection<String>, _ a0: String) throws {
         try me.add(a0)
     }
 
-    static func call2125(_ me: BlockingCollection<String>) {
+    static func call2126(_ me: BlockingCollection<String>) {
         me.completeAdding()
     }
 
-    static func call2126(_ me: BlockingCollection<String>) {
+    static func call2127(_ me: BlockingCollection<String>) {
         let r: String = me.take()!
     }
 
-    static func call2127(_ me: BlockingCollection<String>) {
+    static func call2128(_ me: BlockingCollection<String>) {
         var a0: String? = nil
         let r: Bool = me.tryTake(&a0)
     }
 
-    static func call2128(_ me: BlockingCollection<String>) {
+    static func call2129(_ me: BlockingCollection<String>) {
         let r: Any = me.getConsumingEnumerable()
     }
 
-    static func call2129(_ me: BlockingCollection<String>) {
+    static func call2130(_ me: BlockingCollection<String>) {
         let r: Int = me.count
     }
 
-    static func call2130(_ me: BlockingCollection<String>) {
+    static func call2131(_ me: BlockingCollection<String>) {
         let r: Bool = me.isCompleted
     }
 
-    static func call2131(_ me: BlockingCollection<String>) {
+    static func call2132(_ me: BlockingCollection<String>) {
         let r: Bool = me.isAddingCompleted
     }
 
-    static func call2132(_ me: BlockingCollection<String>) {
+    static func call2133(_ me: BlockingCollection<String>) {
         me.dispose()
-    }
-
-    static func call2133(_ a0: Int) {
-        var a0 = a0
-        let r: Int = CS.interlocked(&a0, add: 1)
     }
 
     static func call2134(_ a0: Int) {
@@ -8310,7 +8310,7 @@ enum Calls {
 
     static func call2135(_ a0: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&a0, add: -1)
+        let r: Int = CS.interlocked(&a0, add: 1)
     }
 
     static func call2136(_ a0: Int) {
@@ -8318,9 +8318,9 @@ enum Calls {
         let r: Int = CS.interlocked(&a0, add: -1)
     }
 
-    static func call2137(_ a0: Int, _ a1: Int) {
+    static func call2137(_ a0: Int) {
         var a0 = a0
-        let r: Int = CS.interlocked(&a0, add: a1)
+        let r: Int = CS.interlocked(&a0, add: -1)
     }
 
     static func call2138(_ a0: Int, _ a1: Int) {
@@ -8330,7 +8330,7 @@ enum Calls {
 
     static func call2139(_ a0: Int, _ a1: Int) {
         var a0 = a0
-        let r: Int = CS.exchange(&a0, a1)
+        let r: Int = CS.interlocked(&a0, add: a1)
     }
 
     static func call2140(_ a0: Int, _ a1: Int) {
@@ -8338,9 +8338,9 @@ enum Calls {
         let r: Int = CS.exchange(&a0, a1)
     }
 
-    static func call2141(_ a0: Int, _ a1: Int, _ a2: Int) {
+    static func call2141(_ a0: Int, _ a1: Int) {
         var a0 = a0
-        let r: Int = CS.compareExchange(&a0, a1, a2)
+        let r: Int = CS.exchange(&a0, a1)
     }
 
     static func call2142(_ a0: Int, _ a1: Int, _ a2: Int) {
@@ -8348,11 +8348,12 @@ enum Calls {
         let r: Int = CS.compareExchange(&a0, a1, a2)
     }
 
-    static func call2143(_ a: Int) {
+    static func call2143(_ a0: Int, _ a1: Int, _ a2: Int) {
+        var a0 = a0
+        let r: Int = CS.compareExchange(&a0, a1, a2)
     }
 
-    static func call2144() {
-        let r: Int = 0
+    static func call2144(_ a: Int) {
     }
 
     static func call2145() {
@@ -8363,233 +8364,234 @@ enum Calls {
         let r: Int = 0
     }
 
-    static func call2147(_ me: Thread, _ a0: Int) {
+    static func call2147() {
+        let r: Int = 0
+    }
+
+    static func call2148(_ me: Thread, _ a0: Int) {
         CS.unused(a0)
     }
 
-    static func call2148(_ me: Thread) {
+    static func call2149(_ me: Thread) {
         CS.unused(me)
     }
 
-    static func call2149(_ a: TaskCompletionSource<Void>) {
+    static func call2150(_ a: TaskCompletionSource<Void>) {
     }
 
-    static func call2150() {
+    static func call2151() {
         let r = TaskCompletionSource<Void>()
     }
 
-    static func call2151(_ me: TaskCompletionSource<Void>) throws {
+    static func call2152(_ me: TaskCompletionSource<Void>) throws {
         try me.setResult(())
     }
 
-    static func call2152(_ me: TaskCompletionSource<Void>) {
+    static func call2153(_ me: TaskCompletionSource<Void>) {
         let r: Bool = me.trySetResult(())
     }
 
-    static func call2153(_ me: TaskCompletionSource<Void>, _ a0: Exception) throws {
+    static func call2154(_ me: TaskCompletionSource<Void>, _ a0: Exception) throws {
         try me.setException(a0)
     }
 
-    static func call2154(_ me: TaskCompletionSource<Void>, _ a0: Exception) {
+    static func call2155(_ me: TaskCompletionSource<Void>, _ a0: Exception) {
         let r: Bool = me.trySetException(a0)
     }
 
-    static func call2155(_ me: TaskCompletionSource<Void>) throws {
+    static func call2156(_ me: TaskCompletionSource<Void>) throws {
         try me.setCanceled()
     }
 
-    static func call2156(_ me: TaskCompletionSource<Void>) {
+    static func call2157(_ me: TaskCompletionSource<Void>) {
         let r: Bool = me.trySetCanceled()
     }
 
-    static func call2157(_ me: TaskCompletionSource<Void>) {
+    static func call2158(_ me: TaskCompletionSource<Void>) {
         let r: Task<Void, Error> = me.task
     }
 
-    static func call2158(_ me: Task<Int, Error>) throws {
+    static func call2159(_ me: Task<Int, Error>) throws {
         let r: Int = try CS.wait(me)
     }
 
-    static func call2159(_ me: Task<Void, Error>) throws {
+    static func call2160(_ me: Task<Void, Error>) throws {
         try CS.wait(me)
     }
 
-    static func call2160(_ me: Task<Void, Error>, _ a0: Int) throws {
+    static func call2161(_ me: Task<Void, Error>, _ a0: Int) throws {
         try CS.wait(me, a0)
     }
 
-    static func call2161(_ a: CSFormattable) {
+    static func call2162(_ a: CSFormattable) {
     }
 
-    static func call2162(_ me: CSFormattable, _ a0: String) {
+    static func call2163(_ me: CSFormattable, _ a0: String) {
         let r: String = CS.formatted(me, a0)
     }
 
-    static func call2163(_ a: CSEnumValue) {
+    static func call2164(_ a: CSEnumValue) {
     }
 
-    static func call2164() {
+    static func call2165() {
         let r: ConsoleColor = CS.consoleColor
     }
 
-    static func call2165(_ v: ConsoleColor) {
+    static func call2166(_ v: ConsoleColor) {
         CS.consoleColor = v
     }
 
-    static func call2166() {
+    static func call2167() {
         let r: ConsoleColor = CS.consoleBackground
     }
 
-    static func call2167(_ v: ConsoleColor) {
+    static func call2168(_ v: ConsoleColor) {
         CS.consoleBackground = v
     }
 
-    static func call2168(_ a: IPAddress) {
+    static func call2169(_ a: IPAddress) {
     }
 
-    static func call2169(_ a0: String) throws {
+    static func call2170(_ a0: String) throws {
         let r: IPAddress = try IPAddress.parse(a0)
     }
 
-    static func call2170(_ a0: String) {
+    static func call2171(_ a0: String) {
         var a1: IPAddress? = nil
         let r: Bool = IPAddress.tryParse(a0, &a1)
     }
 
-    static func call2171() {
+    static func call2172() {
         let r: IPAddress = IPAddress.loopback
     }
 
-    static func call2172() {
+    static func call2173() {
         let r: IPAddress = IPAddress.any
     }
 
-    static func call2173() {
+    static func call2174() {
         let r: IPAddress = IPAddress.ipv6Loopback
     }
 
-    static func call2174(_ me: IPAddress) {
+    static func call2175(_ me: IPAddress) {
         let r: String = me.description
     }
 
-    static func call2175(_ a: DataTable) {
+    static func call2176(_ a: DataTable) {
     }
 
-    static func call2176(_ a: DataRow) {
+    static func call2177(_ a: DataRow) {
     }
 
-    static func call2177(_ a: DataColumn) {
+    static func call2178(_ a: DataColumn) {
     }
 
-    static func call2178(_ a: [DataColumn]) {
+    static func call2179(_ a: [DataColumn]) {
     }
 
-    static func call2179(_ a: [DataRow]) {
+    static func call2180(_ a: [DataRow]) {
     }
 
-    static func call2180() {
+    static func call2181() {
         let r = DataTable()
     }
 
-    static func call2181(_ a0: String) {
+    static func call2182(_ a0: String) {
         let r = DataTable(a0)
     }
 
-    static func call2182(_ me: DataTable) {
+    static func call2183(_ me: DataTable) {
         let r: [DataColumn] = me.columns
     }
 
-    static func call2183(_ me: DataTable) {
+    static func call2184(_ me: DataTable) {
         let r: [DataRow] = me.rows
     }
 
-    static func call2184(_ me: DataTable) {
+    static func call2185(_ me: DataTable) {
         let r: String = me.tableName
     }
 
-    static func call2185(_ me: DataTable, _ v: String) {
+    static func call2186(_ me: DataTable, _ v: String) {
         me.tableName = v
     }
 
-    static func call2186(_ me: DataTable) {
+    static func call2187(_ me: DataTable) {
         let r: DataRow = me.newRow()
     }
 
-    static func call2187(_ me: DataRow) {
+    static func call2188(_ me: DataRow) {
         let r: DataTable = me.table
     }
 
-    static func call2188(_ me: DataRow, _ a0: String) {
+    static func call2189(_ me: DataRow, _ a0: String) {
         let r: Any? = me[a0]
     }
 
-    static func call2189(_ me: DataRow, _ a0: String, _ v: Any?) {
+    static func call2190(_ me: DataRow, _ a0: String, _ v: Any?) {
         me[a0] = v
     }
 
-    static func call2190(_ me: [DataColumn], _ a0: String) {
+    static func call2191(_ me: [DataColumn], _ a0: String) {
         let r: Bool = me.contains(where: { c in c.columnName.lowercased() == a0.lowercased() })
     }
 
-    static func call2191(_ me: [DataRow]) {
+    static func call2192(_ me: [DataRow]) {
         let r: Int = me.count
     }
 
-    static func call2192(_ me: DataColumn) {
+    static func call2193(_ me: DataColumn) {
         let r: String = me.columnName
-    }
-
-    static func call2193(_ a: Int) {
     }
 
     static func call2194(_ a: Int) {
     }
 
-    static func call2195() {
-        let r: Int = 0
+    static func call2195(_ a: Int) {
     }
 
     static func call2196() {
         let r: Int = 0
     }
 
-    static func call2197(_ a0: XmlNode) throws {
+    static func call2197() {
+        let r: Int = 0
+    }
+
+    static func call2198(_ a0: XmlNode) throws {
         let r: Any = try CSXaml.load(a0)
     }
 
-    static func call2198(_ a0: String) throws {
+    static func call2199(_ a0: String) throws {
         let r: Any = try CSXaml.load(a0)
-    }
-
-    static func call2199(_ a: XmlNode) {
     }
 
     static func call2200(_ a: XmlNode) {
     }
 
-    static func call2201(_ a0: XmlNode) {
-        let r = a0
+    static func call2201(_ a: XmlNode) {
     }
 
-    static func call2202(_ a: CSBrushConverter) {
+    static func call2202(_ a0: XmlNode) {
+        let r = a0
     }
 
     static func call2203(_ a: CSBrushConverter) {
     }
 
-    static func call2204() {
-        let r = CSBrushConverter()
+    static func call2204(_ a: CSBrushConverter) {
     }
 
     static func call2205() {
         let r = CSBrushConverter()
     }
 
-    static func call2206(_ a0: String) throws {
-        let r: Any = try CSBrush.parse(a0)
+    static func call2206() {
+        let r = CSBrushConverter()
     }
 
-    static func call2207(_ a: CSBrush) {
+    static func call2207(_ a0: String) throws {
+        let r: Any = try CSBrush.parse(a0)
     }
 
     static func call2208(_ a: CSBrush) {
@@ -8598,47 +8600,46 @@ enum Calls {
     static func call2209(_ a: CSBrush) {
     }
 
-    static func call2210(_ a0: CSBrush) {
+    static func call2210(_ a: CSBrush) {
+    }
+
+    static func call2211(_ a0: CSBrush) {
         let r = a0
     }
 
-    static func call2211(_ a: CSXamlNode) {
+    static func call2212(_ a: CSXamlNode) {
     }
 
-    static func call2212(_ a: CSVisualBrush) {
+    static func call2213(_ a: CSVisualBrush) {
     }
 
-    static func call2213(_ a0: CSXamlNode) {
+    static func call2214(_ a0: CSXamlNode) {
         let r = CSVisualBrush(a0)
     }
 
-    static func call2214(_ a: CSDrawingVisual) {
+    static func call2215(_ a: CSDrawingVisual) {
     }
 
-    static func call2215() {
+    static func call2216() {
         let r = CSDrawingVisual()
     }
 
-    static func call2216(_ me: CSDrawingVisual) {
+    static func call2217(_ me: CSDrawingVisual) {
         let r: CSDrawingContext = me.renderOpen()
     }
 
-    static func call2217(_ a: CSDrawingContext) {
+    static func call2218(_ a: CSDrawingContext) {
     }
 
-    static func call2218(_ me: CSDrawingContext, _ a0: CSBrush, _ a2: CGRect) {
+    static func call2219(_ me: CSDrawingContext, _ a0: CSBrush, _ a2: CGRect) {
         me.drawRectangle(a0, a2)
     }
 
-    static func call2219(_ me: CSDrawingContext) {
+    static func call2220(_ me: CSDrawingContext) {
         me.close()
     }
 
-    static func call2220(_ a: Int) {
-    }
-
-    static func call2221() {
-        let r: Int = 0
+    static func call2221(_ a: Int) {
     }
 
     static func call2222() {
@@ -8653,7 +8654,8 @@ enum Calls {
         let r: Int = 0
     }
 
-    static func call2225(_ a: CSBitmap) {
+    static func call2225() {
+        let r: Int = 0
     }
 
     static func call2226(_ a: CSBitmap) {
@@ -8662,89 +8664,89 @@ enum Calls {
     static func call2227(_ a: CSBitmap) {
     }
 
-    static func call2228(_ a0: Int, _ a1: Int) {
+    static func call2228(_ a: CSBitmap) {
+    }
+
+    static func call2229(_ a0: Int, _ a1: Int) {
         let r = CSBitmap(a0, a1)
     }
 
-    static func call2229(_ me: CSBitmap, _ a0: CSXamlNode) throws {
+    static func call2230(_ me: CSBitmap, _ a0: CSXamlNode) throws {
         try me.render(a0)
     }
 
-    static func call2230(_ a0: CSBitmap) {
+    static func call2231(_ a0: CSBitmap) {
         let r: CSBitmap = a0
-    }
-
-    static func call2231(_ a: CSPngEncoder) {
     }
 
     static func call2232(_ a: CSPngEncoder) {
     }
 
-    static func call2233() {
+    static func call2233(_ a: CSPngEncoder) {
+    }
+
+    static func call2234() {
         let r = CSPngEncoder()
     }
 
-    static func call2234(_ me: CSPngEncoder) {
+    static func call2235(_ me: CSPngEncoder) {
         let r: Any = me.frames
     }
 
-    static func call2235(_ me: CSPngEncoder, _ a0: CSStream) throws {
+    static func call2236(_ me: CSPngEncoder, _ a0: CSStream) throws {
         try me.save(a0)
     }
 
-    static func call2236(_ a: CSBrushConverter) {
+    static func call2237(_ a: CSBrushConverter) {
     }
 
-    static func call2237(_ me: CSBrushConverter, _ a0: Any?) throws {
+    static func call2238(_ me: CSBrushConverter, _ a0: Any?) throws {
         let r: Any = try me.convertFrom(a0!)
     }
 
-    static func call2238(_ me: CSBrushConverter, _ a0: String) throws {
+    static func call2239(_ me: CSBrushConverter, _ a0: String) throws {
         let r: Any = try me.convertFromString(a0)
     }
 
-    static func call2239(_ a: CGPoint) {
+    static func call2240(_ a: CGPoint) {
     }
 
-    static func call2240(_ a0: Double, _ a1: Double) {
+    static func call2241(_ a0: Double, _ a1: Double) {
         let r = CGPoint(x: a0, y: a1)
     }
 
-    static func call2241(_ me: CGPoint) {
+    static func call2242(_ me: CGPoint) {
         let r: Double = Double(me.x)
     }
 
-    static func call2242(_ me: CGPoint) {
+    static func call2243(_ me: CGPoint) {
         let r: Double = Double(me.y)
     }
 
-    static func call2243(_ a: CGRect) {
+    static func call2244(_ a: CGRect) {
     }
 
-    static func call2244(_ a0: Double, _ a1: Double, _ a2: Double, _ a3: Double) {
+    static func call2245(_ a0: Double, _ a1: Double, _ a2: Double, _ a3: Double) {
         let r = CGRect(x: a0, y: a1, width: a2, height: a3)
     }
 
-    static func call2245(_ a: String) {
-    }
-
-    static func call2246() {
-        let r: String = "None"
+    static func call2246(_ a: String) {
     }
 
     static func call2247() {
-        let r: String = "Arrow"
+        let r: String = "None"
     }
 
     static func call2248() {
-        let r: String = "Hand"
+        let r: String = "Arrow"
     }
 
     static func call2249() {
-        let r: String = "Wait"
+        let r: String = "Hand"
     }
 
-    static func call2250(_ a: CSXamlNode) {
+    static func call2250() {
+        let r: String = "Wait"
     }
 
     static func call2251(_ a: CSXamlNode) {
@@ -8769,6 +8771,9 @@ enum Calls {
     }
 
     static func call2258(_ a: CSXamlNode) {
+    }
+
+    static func call2259(_ a: CSXamlNode) {
     }
 }
 
@@ -11178,6 +11183,8 @@ class CSForm: CSControl {
 }
 
 class CSControl: NSObject, ObservableObject, Identifiable {
+    /// Written out, as no property here is @Published: the views of this control listen to exactly this one.
+    let objectWillChange = ObservableObjectPublisher()
     var text = "" { didSet { if text != oldValue { redraw(); fire(textChanged) } } }
     var name = ""
     var visible = true { didSet { redraw() } }
@@ -11191,6 +11198,16 @@ class CSControl: NSObject, ObservableObject, Identifiable {
     var foreColor: CSColor? { didSet { redraw() } }
     var font: CSFont? { didSet { redraw() } }
     var click = [EventHandler]()
+    var doubleClick = [EventHandler]()
+    private var lastTap = Date.distantPast, lastPlace = -1
+    /// A tap is a click, and a second one soon after it on the same place is a double click, as with a mouse.
+    func tapped(_ place: Int = 0) {
+        let now = Date(), again = place == lastPlace && now.timeIntervalSince(lastTap) < 0.5
+        lastTap = again ? .distantPast : now
+        lastPlace = place
+        fire(click)
+        if again { fire(doubleClick) }
+    }
     var textChanged = [EventHandler]()
     var changed = [EventHandler]()
     /// Only the Enter key: the return key of the keyboard of the phone.
@@ -11306,7 +11323,8 @@ extension CSControl: CSDynamic {
         if n.hasPrefix("add_") {
             guard let h = (a.first ?? nil) as? EventHandler else { throw InvalidCastException("The handler of " + n.dropFirst(4) + " must be a script block or a function.") }
             switch n.dropFirst(4) {
-            case "click", "doubleclick", "mouseclick": click.append(h)
+            case "click", "mouseclick": click.append(h)
+            case "doubleclick", "mousedoubleclick": doubleClick.append(h)
             case "textchanged": textChanged.append(h)
             case "keydown", "keyup", "keypress": keyDown.append(h)
             case "selectedindexchanged", "valuechanged", "checkedchanged", "scroll": changed.append(h)
@@ -11347,7 +11365,7 @@ class CSButton: CSControl {
     /// When it is not None, a click closes the form with this result.
     var dialogResult = DialogResult.none
     func pressed() {
-        fire(click)
+        tapped()
         if dialogResult != .none, let f = form { f.dialogResult = dialogResult; CSScreen.close(f) }
     }
 }
@@ -11370,10 +11388,17 @@ class CSRadioButton: CSControl {
 class CSComboBox: CSListBox { }
 
 class CSListBox: CSControl {
+    /// A row was tapped: it is selected first, so that a Click or DoubleClick finds it as SelectedItem.
+    func tappedRow(_ i: Int) {
+        guard enabled, items.all.indices.contains(i) else { return }
+        selectedIndex = i
+        tapped(i)
+    }
     lazy var items = CSListItems(self)
     /// The property of the items that is shown, as DisplayMember.
     var displayMember = "" { didSet { redraw() } }
     func label(_ i: Int) -> String {
+        guard items.all.indices.contains(i) else { return "" }
         let item = items.all[i]
         if displayMember == "" { return CS.str(item) }
         let n = displayMember.lowercased()
@@ -13211,7 +13236,6 @@ enum CSReflect {
         case "byte": return UInt8.self
         case "hashtable", "collections.hashtable": return Hashtable.self
         case "collections.arraylist", "arraylist": return ArrayList.self
-        case "object", "psobject", "pscustomobject": return PSObj.self
         case "uri": return URL.self
         case "math": return CSMath.self
         case "type": return Any.Type.self
@@ -15369,15 +15393,7 @@ struct CSControlView: View {
                 ForEach(0..<c.items.count, id: \.self) { i in Text(c.label(i)).tag(i) }
             }
             .pickerStyle(.menu)
-        case let c as CSListBox:
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<c.items.count, id: \.self) { i in
-                    Button { c.selectedIndex = i } label: { Text(c.label(i)).frame(maxWidth: .infinity, alignment: .leading).padding(8) }
-                        .background(c.selectedIndex == i ? Color.accentColor.opacity(0.2) : Color.clear)
-                }
-            }
-            .frame(minHeight: 40)
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.5)))
+        case let c as CSListBox: CSListBoxView(box: c)
         case let c as CSNumeric:
             Stepper(CS.str(c.value), onIncrement: { c.value = Swift.min(c.maximum, c.value + c.increment) }, onDecrement: { c.value = Swift.max(c.minimum, c.value - c.increment) })
         case let c as CSSlider:
@@ -15393,7 +15409,7 @@ struct CSControlView: View {
             .padding(c.backColor == nil ? 0 : 8)
             .background(c.backColor?.color ?? Color.clear)
         default:
-            Text(control.text).background(control.backColor?.color ?? Color.clear).onTapGesture { control.fire(control.click) }
+            Text(control.text).background(control.backColor?.color ?? Color.clear).onTapGesture { control.tapped() }
         }
     }
 }
@@ -15619,5 +15635,29 @@ struct CSTextBoxView: View {
         } else {
             TextField(box.placeholder, text: text).textFieldStyle(.roundedBorder).autocorrectionDisabled().onSubmit { box.pressEnter() }
         }
+    }
+}
+
+struct CSListBoxView: View {
+    @ObservedObject var box: CSListBox
+    /// The row tapped last. Changing it draws the list again, so the highlight always follows the finger.
+    @State private var touched = (row: -1, count: 0)
+    var body: some View {
+        let selected = touched.count >= 0 ? box.selectedIndex : -1
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<box.items.count, id: \.self) { i in
+                Text(box.label(i))
+                    .foregroundColor(selected == i ? Color.white : box.foreColor?.color ?? Color.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(selected == i ? Color.accentColor : Color.clear)
+                    // The whole row, not only its letters.
+                    .contentShape(Rectangle())
+                    .onTapGesture { box.tappedRow(i); touched = (row: i, count: touched.count + 1) }
+                    .accessibilityAddTraits(selected == i ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.5)).allowsHitTesting(false))
     }
 }

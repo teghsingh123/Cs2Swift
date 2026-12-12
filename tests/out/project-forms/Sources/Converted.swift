@@ -1,6 +1,7 @@
 // Converted from 14-forms.cs by cs2swift. Swift 5, iOS 16 or later.
 // To start it: Program.main()
 
+import Combine
 import Foundation
 import SwiftUI
 
@@ -33,6 +34,8 @@ class MainForm: CSForm {
         self.loud.changed.append({ s, e in self.greet() })
         self.kind.items.addRange((["Hello", "Bye"] as [Any]))
         self.kind.selectedIndex = 0
+        //= self.list.doubleClick.append(
+        self.list.doubleClick.append({ s, e in self._name.text = (self.list.selectedItem as! String?)! })
         //! count in seconds
         self.timer.interval = 1000
         self.timer.tick.append({ _, _ in self.text = CS.format(Date(), "HH:mm:ss") })
@@ -696,16 +699,23 @@ class CSButton: CSControl {
     /// When it is not None, a click closes the form with this result.
     var dialogResult = DialogResult.none
     func pressed() {
-        fire(click)
+        tapped()
         if dialogResult != .none, let f = form { f.dialogResult = dialogResult; CSScreen.close(f) }
     }
 }
 
 class CSListBox: CSControl {
+    /// A row was tapped: it is selected first, so that a Click or DoubleClick finds it as SelectedItem.
+    func tappedRow(_ i: Int) {
+        guard enabled, items.all.indices.contains(i) else { return }
+        selectedIndex = i
+        tapped(i)
+    }
     lazy var items = CSListItems(self)
     /// The property of the items that is shown, as DisplayMember.
     var displayMember = "" { didSet { redraw() } }
     func label(_ i: Int) -> String {
+        guard items.all.indices.contains(i) else { return "" }
         let item = items.all[i]
         if displayMember == "" { return CS.str(item) }
         let n = displayMember.lowercased()
@@ -845,6 +855,8 @@ struct FontStyle: OptionSet {
 }
 
 class CSControl: NSObject, ObservableObject, Identifiable {
+    /// Written out, as no property here is @Published: the views of this control listen to exactly this one.
+    let objectWillChange = ObservableObjectPublisher()
     var text = "" { didSet { if text != oldValue { redraw(); fire(textChanged) } } }
     var name = ""
     var visible = true { didSet { redraw() } }
@@ -858,6 +870,16 @@ class CSControl: NSObject, ObservableObject, Identifiable {
     var foreColor: CSColor? { didSet { redraw() } }
     var font: CSFont? { didSet { redraw() } }
     var click = [EventHandler]()
+    var doubleClick = [EventHandler]()
+    private var lastTap = Date.distantPast, lastPlace = -1
+    /// A tap is a click, and a second one soon after it on the same place is a double click, as with a mouse.
+    func tapped(_ place: Int = 0) {
+        let now = Date(), again = place == lastPlace && now.timeIntervalSince(lastTap) < 0.5
+        lastTap = again ? .distantPast : now
+        lastPlace = place
+        fire(click)
+        if again { fire(doubleClick) }
+    }
     var textChanged = [EventHandler]()
     var changed = [EventHandler]()
     /// Only the Enter key: the return key of the keyboard of the phone.
@@ -973,7 +995,8 @@ extension CSControl: CSDynamic {
         if n.hasPrefix("add_") {
             guard let h = (a.first ?? nil) as? EventHandler else { throw InvalidCastException("The handler of " + n.dropFirst(4) + " must be a script block or a function.") }
             switch n.dropFirst(4) {
-            case "click", "doubleclick", "mouseclick": click.append(h)
+            case "click", "mouseclick": click.append(h)
+            case "doubleclick", "mousedoubleclick": doubleClick.append(h)
             case "textchanged": textChanged.append(h)
             case "keydown", "keyup", "keypress": keyDown.append(h)
             case "selectedindexchanged", "valuechanged", "checkedchanged", "scroll": changed.append(h)
@@ -1198,7 +1221,6 @@ enum CSReflect {
         case "byte": return UInt8.self
         case "hashtable", "collections.hashtable": return Hashtable.self
         case "collections.arraylist", "arraylist": return ArrayList.self
-        case "object", "psobject", "pscustomobject": return PSObj.self
         case "uri": return URL.self
         case "math": return CSMath.self
         case "type": return Any.Type.self
@@ -2000,15 +2022,7 @@ struct CSControlView: View {
                 ForEach(0..<c.items.count, id: \.self) { i in Text(c.label(i)).tag(i) }
             }
             .pickerStyle(.menu)
-        case let c as CSListBox:
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<c.items.count, id: \.self) { i in
-                    Button { c.selectedIndex = i } label: { Text(c.label(i)).frame(maxWidth: .infinity, alignment: .leading).padding(8) }
-                        .background(c.selectedIndex == i ? Color.accentColor.opacity(0.2) : Color.clear)
-                }
-            }
-            .frame(minHeight: 40)
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.5)))
+        case let c as CSListBox: CSListBoxView(box: c)
         case let c as CSNumeric:
             Stepper(CS.str(c.value), onIncrement: { c.value = Swift.min(c.maximum, c.value + c.increment) }, onDecrement: { c.value = Swift.max(c.minimum, c.value - c.increment) })
         case let c as CSSlider:
@@ -2024,7 +2038,7 @@ struct CSControlView: View {
             .padding(c.backColor == nil ? 0 : 8)
             .background(c.backColor?.color ?? Color.clear)
         default:
-            Text(control.text).background(control.backColor?.color ?? Color.clear).onTapGesture { control.fire(control.click) }
+            Text(control.text).background(control.backColor?.color ?? Color.clear).onTapGesture { control.tapped() }
         }
     }
 }
@@ -2107,6 +2121,30 @@ struct CSTextBoxView: View {
         } else {
             TextField(box.placeholder, text: text).textFieldStyle(.roundedBorder).autocorrectionDisabled().onSubmit { box.pressEnter() }
         }
+    }
+}
+
+struct CSListBoxView: View {
+    @ObservedObject var box: CSListBox
+    /// The row tapped last. Changing it draws the list again, so the highlight always follows the finger.
+    @State private var touched = (row: -1, count: 0)
+    var body: some View {
+        let selected = touched.count >= 0 ? box.selectedIndex : -1
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<box.items.count, id: \.self) { i in
+                Text(box.label(i))
+                    .foregroundColor(selected == i ? Color.white : box.foreColor?.color ?? Color.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(selected == i ? Color.accentColor : Color.clear)
+                    // The whole row, not only its letters.
+                    .contentShape(Rectangle())
+                    .onTapGesture { box.tappedRow(i); touched = (row: i, count: touched.count + 1) }
+                    .accessibilityAddTraits(selected == i ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.5)).allowsHitTesting(false))
     }
 }
 

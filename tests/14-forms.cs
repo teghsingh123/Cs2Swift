@@ -31,6 +31,7 @@ class MainForm : Form                                              //= class Mai
         loud.CheckedChanged += (s, e) => Greet();
         kind.Items.AddRange(new object[] { "Hello", "Bye" });
         kind.SelectedIndex = 0;
+        list.DoubleClick += (s, e) => name.Text = (string)list.SelectedItem;   //= self.list.doubleClick.append(
         timer.Interval = 1000;                                     //! count in seconds
         timer.Tick += delegate { Text = DateTime.Now.ToString("HH:mm:ss"); };
         timer.Start();

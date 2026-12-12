@@ -462,6 +462,9 @@ swift: {this}.stop()
 [event Control.Click]
 [event Button.Click]
 swift: {this}.click.append({value})
+[event Control.DoubleClick]
+swift: {this}.doubleClick.append({value})
+note: Two quick taps on the same place.
 [event Control.TextChanged]
 swift: {this}.textChanged.append({value})
 [event CheckBox.CheckedChanged]
@@ -492,7 +495,6 @@ instead: Save when something changes.
 [event Control.MouseLeave]
 [event Control.Paint]
 [event Control.Resize]
-[event Control.DoubleClick]
 unsupported: Mouse, key and paint events do not exist on a phone.
 instead: Use Click and TextChanged, or a gesture in SwiftUI.
 
