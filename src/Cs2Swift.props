@@ -20,6 +20,6 @@
   <ItemGroup>
     <Reference Include="..\lib\Microsoft.CodeAnalysis.dll" />
     <Reference Include="..\lib\Microsoft.CodeAnalysis.CSharp.dll" />
-    <Compile Include="Database.cs;Result.cs;Converter.cs;Expressions.cs;Statements.cs;Declarations.cs;Includes.cs;UnknownLog.cs;Project.cs" />
+    <Compile Include="Database.cs;Result.cs;Converter.cs;Expressions.cs;Statements.cs;Declarations.cs;Includes.cs;UnknownLog.cs;Project.cs;LocalBuild.cs" />
   </ItemGroup>
 </Project>

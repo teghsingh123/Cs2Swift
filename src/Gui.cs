@@ -68,7 +68,8 @@ namespace Cs2Swift
             Add(bar, "Convert (F5)", Go);
             Add(bar, "Copy Swift", () => { if (code.Text != "") Clipboard.SetText(code.Text); });
             Add(bar, "Save Swift...", () => { if (Ready()) using (var d = new SaveFileDialog { Filter = "Swift file|*.swift", FileName = BaseName() + ".swift" }) if (d.ShowDialog(this) == DialogResult.OK) File.WriteAllText(d.FileName, last.Code, new UTF8Encoding(false)); });
-            Add(bar, "Make iPhone project...", Build);
+            Add(bar, "Make iPhone project...", () => { string f = MakeProject(); if (f != null) Send(f); });
+            Add(bar, "Build .ipa on this PC", () => { string f = MakeProject(); if (f != null) BuildHere(f); });
             Add(bar, "Copy report", () => { if (last != null && last.Report() != "") Clipboard.SetText(last.Report()); });
             Add(bar, "Clear", () => { file = null; last = null; source.Text = code.Text = bad.Text = notes.Text = status.Text = ""; source.Focus(); });
             bar.Controls.Add(status);
@@ -118,27 +119,62 @@ namespace Cs2Swift
             status.ForeColor = last.Complete ? Color.DarkGreen : Color.Firebrick;
         }
 
-        void Build()
+        /// <summary>Writes the project of the C# on screen; gives back its folder, or null if it was cancelled.</summary>
+        string MakeProject()
         {
-            if (!Ready()) return;
+            if (!Ready()) return null;
             string folder = ProjectFolder();
-            if (folder == null) return;
+            if (folder == null) return null;
             bool update = File.Exists(Path.Combine(folder, "project.yml"));
             {
                 string icon = null;
                 var answer = MessageBox.Show(this, update ? "Give the app a new icon (.ico file)? No keeps the one it has." : "Do you want to give the app an icon (.ico file)?", "Icon", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                if (answer == DialogResult.Cancel) return;
+                if (answer == DialogResult.Cancel) return null;
                 if (answer == DialogResult.Yes)
                     using (var o = new OpenFileDialog { Title = "Choose an icon", Filter = "Icons|*.ico" })
                     {
-                        if (o.ShowDialog(this) != DialogResult.OK) return;
+                        if (o.ShowDialog(this) != DialogResult.OK) return null;
                         icon = o.FileName;
                     }
                 var errors = IPhoneProject.Write(home, last, folder, BaseName(), icon);
-                if (errors.Count > 0) { MessageBox.Show(this, string.Join("\n", errors.Take(12)), "cs2swift"); return; }
+                if (errors.Count > 0) { MessageBox.Show(this, string.Join("\n", errors.Take(12)), "cs2swift"); return null; }
                 Remember(folder);
-                Send(folder);
+                return folder;
             }
+        }
+
+        /// <summary>Builds the .ipa with xtool in WSL, in a window that shows what it prints and can stop it.</summary>
+        void BuildHere(string folder)
+        {
+            using var f = new Form { Text = "Building the .ipa", ClientSize = new Size(760, 420), StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, ShowInTaskbar = false, Icon = Icon, Font = Font };
+            var text = Box();
+            text.ReadOnly = text.WordWrap = true; text.BackColor = SystemColors.Window;
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(4), FlowDirection = FlowDirection.RightToLeft };
+            var stop = new System.Threading.CancellationTokenSource();
+            string ipa = null;
+            bool done = false;
+            var close = Add(bar, "Stop", () => { if (done) f.Close(); else stop.Cancel(); });
+            var show = Add(bar, "Show the .ipa", () => System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + ipa + "\""));
+            show.Enabled = false;
+            var copy = Add(bar, "Copy text", () => { if (text.Text != "") Clipboard.SetText(text.Text); });
+            f.Controls.Add(text);
+            f.Controls.Add(bar);
+            f.FormClosing += (s, e) => { if (!done) { e.Cancel = true; stop.Cancel(); } };
+            text.Text = "Building " + folder + "\r\nThe first time takes a few minutes, after that it is faster.\r\n\r\n";
+            f.Shown += async (s, e) =>
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                System.Collections.Generic.List<string> log;
+                try { log = await System.Threading.Tasks.Task.Run(() => LocalBuild.Build(home, folder, l => f.BeginInvoke(() => text.AppendText(l + "\r\n")), stop.Token, out ipa)); }
+                catch (Exception x) { log = new System.Collections.Generic.List<string> { x.Message }; }
+                done = true;
+                text.AppendText("\r\n" + string.Join("\r\n", log) + "\r\n");
+                if (ipa != null) text.AppendText("It took " + (int)watch.Elapsed.TotalSeconds + " seconds.\r\n");
+                f.Text = ipa != null ? "The .ipa is ready" : stop.IsCancellationRequested ? "Stopped" : "The .ipa could not be built";
+                close.Text = "Close";
+                show.Enabled = ipa != null;
+            };
+            f.ShowDialog(this);
         }
 
         /// <summary>
