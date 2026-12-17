@@ -40,7 +40,7 @@ namespace Cs2Swift
             {
                 string to = Path.Combine(folder, Path.GetRelativePath(template, f).Replace("_github", ".github").Replace("_gitignore", ".gitignore"));
                 Directory.CreateDirectory(Path.GetDirectoryName(to));
-                string text = File.ReadAllText(f).Replace("\r", "").Replace("__NAME__", id).Replace("__TITLE__", name.Replace("\"", "'")).Replace("__START__", r.Start ?? "print(\"Nothing to start: this code has no Main method.\")");
+                string text = File.ReadAllText(f).Replace("\r", "").Replace("__NAME__", id).Replace("__TITLE__", f.EndsWith(".plist") ? System.Security.SecurityElement.Escape(name) : name.Replace("\"", "'")).Replace("__START__", r.Start ?? "print(\"Nothing to start: this code has no Main method.\")");
                 // The screen for a window of the program, or the one that shows what it prints.
                 text = Regex.Replace(text, r.UsesForms ? @"(?s)[ \t]*// IF CONSOLE\n.*?// END\n" : @"(?s)[ \t]*// IF FORMS\n.*?// END\n", "");
                 text = Regex.Replace(text, @"[ \t]*// (IF (CONSOLE|FORMS)|END)\n", "");

@@ -41,3 +41,13 @@ Use Sideloadly (sideloadly.io) or AltStore (altstore.io). Both sign the app with
 - `Sources/Converted.swift`: your program. Search it for `TODO` to find what could not be converted.
 - `Sources/App.swift`: starts the program and shows its screen. For a program without windows that is its text, with a box to type in when it asks for something.
 - `project.yml`: name, version and settings of the app. `Info.plist` is made from it during the build.
+
+## Without a Mac: xtool
+
+Package.swift, xtool.yml and xtool-Info.plist are for [xtool](https://github.com/xtool-org/xtool), which builds the app on
+Linux, or on Windows inside WSL. Set it up once (Swift, xtool, and `xtool sdk install Xcode_27.3.xip`), then in this folder:
+
+    xtool dev build --configuration release --ipa
+
+The app is in the folder xtool. `--ipa` needs the program `zip` (`sudo apt-get install zip`). No Apple sign-in is needed
+to build; AltStore signs the app when it installs it.

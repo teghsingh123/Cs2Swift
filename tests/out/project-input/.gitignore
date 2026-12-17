@@ -1,7 +1,9 @@
-# Made by XcodeGen and Xcode
+# Made by XcodeGen, Xcode and xtool
 *.xcodeproj/
 Sources/Info.plist
 build/
 Payload/
 *.ipa
 .DS_Store
+.build/
+xtool/

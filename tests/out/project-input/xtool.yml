@@ -1,0 +1,7 @@
+# Only for building on Windows or Linux with xtool. Keep bundleID the same as in project.yml.
+version: 1
+bundleID: com.local.App17input
+product: App17input
+infoPath: xtool-Info.plist
+iconPath: Sources/Assets.xcassets/AppIcon.appiconset/icon.png
+skipLSP: true
